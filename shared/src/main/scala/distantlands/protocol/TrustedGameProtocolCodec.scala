@@ -61,6 +61,11 @@ object TrustedGameCreateRequestCodec:
         color <- text(obj, "color", path).flatMap(key =>
           distantlands.model.PlayerColor.fromKey(key).toRight(
             InvalidValue(s"$path.color", s"unknown player color '$key'")))
+        // Purple is the Chancellor's, as the Empire's warbands are: a
+        // lineage in purple would draw an Exile's warbands as the Empire's.
+        _ <- Either.cond(color != distantlands.model.PlayerColor.Purple, (),
+          InvalidValue(s"$path.color",
+            "purple is the Chancellor's colour, not a lineage's"))
       yield BootstrapParticipantRequest(player, color) }
       chronicle <- root("chronicle") match
         case obj: ujson.Obj if obj.value.get("kind").contains(ujson.Str("new")) =>
