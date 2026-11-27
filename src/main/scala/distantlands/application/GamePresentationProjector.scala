@@ -56,8 +56,17 @@ private[application] final class GamePresentationProjector(
 
   def readyPlayers(ready: ReadyGame) = ready.game.current.players.map { player =>
     SetupPlayerProjection(player.player.value, playerLabel(player.player),
-      roleKey(ready, player.player), ready.playerColors(player.player))
+      roleKey(ready, player.player), shownColor(ready, player.player))
   }
+
+  /** The colour `player` is drawn in: the Chancellor's purple while they
+    * hold that role, which can change mid-game, else their lineage's
+    * (product owner's request, 2026-11-27). Citizens keep their lineage's
+    * colour and pawn; only their warbands are purple. */
+  private def shownColor(ready: ReadyGame, player: PlayerId): PlayerColor =
+    if Imperials.role(ready, player).contains(Role.Chancellor) then
+      PlayerColor.Purple
+    else ready.playerColors(player)
 
   private def roleKey(ready: ReadyGame, player: PlayerId): String =
     Imperials.role(ready, player) match
@@ -270,7 +279,8 @@ private[application] final class GamePresentationProjector(
   private def withTracking(details: CardDetailsProjection, ready: ReadyGame,
       holder: PlayerId, card: CardId): CardDetailsProjection =
     TrackerWake.tracked(ready, holder, card).flatMap(target =>
-      ready.playerColors.get(target).map(color => details.copy(tracking =
+      ready.playerColors.get(target).map(_ => shownColor(ready, target))
+        .map(color => details.copy(tracking =
         Some(TrackedPawnProjection(target.value, color,
           s"Tracking ${color.key.capitalize}")))))
       .getOrElse(details)
