@@ -478,6 +478,14 @@ The first task of the second slice fixes this in the operation application
   and the pile shows it faceup to them. A shuffle of a discard pile still
   clears its cards. (Discard piles exempted on 2026-10-06, at the product
   owner's request.)
+- A temporary hand can be shuffled, so cards in it that share a back are
+  cleared for every player once two or more of them lie there together:
+  Denizens with Denizens, Visions with Visions. A card alone with its back
+  stays known, such as a single card drawn from a discard pile or one
+  Vision drawn beside Denizens. The holder knows its hand without a record,
+  and leaving the hand records it again. A reveal after the draw, such as
+  the Truthful Harp's, still tells everyone. (Added on 2026-11-27, at the
+  product owner's request.)
 
 `knowledge` is derived during replay and never journaled, so no migration is
 needed: existing games re-derive the fuller knowledge on load. A follow-up on
