@@ -44,13 +44,14 @@ private[frontend] object SitePieces:
     pawns.foreach(row.appendChild)
     row
 
-  /** A force of this many warbands or fewer is drawn one picture a
-    * warband; a larger one as one picture and its count (R63). */
-  val WarbandsDrawnSingly = 5
+  /** The most warband pictures a site shows: fewer warbands are drawn
+    * one picture each, and this many or more as this many pictures and
+    * the count (game art ruling R70, which rewrites R63). */
+  val WarbandsDrawn = 3
 
-  /** The row a site's warbands stand in: the ruler's pieces side by side,
-    * one a warband up to [[WarbandsDrawnSingly]], or one piece and how
-    * many, "x6", beyond that. The site holds one force (R49); the row is
+  /** The row a site's warbands stand in: the ruler's pieces, each after
+    * the first half under the one before, one a warband below
+    * [[WarbandsDrawn]], or that many pieces and how many, "x6", from it. The site holds one force (R49); the row is
     * there, empty, when it holds none, so the site's shape does not
     * depend on it. The force's words ("Red Exile x2") are its name and
     * its hover note, whichever way it is drawn. */
@@ -73,16 +74,30 @@ private[frontend] object SitePieces:
         val drawn = RulesTextRenderer.warband(forceKey(forces))
         drawn.setAttribute("aria-hidden", "true")
         group.appendChild(drawn)
-      if forces.count <= WarbandsDrawnSingly then
-        (0 until forces.count).foreach(_ => piece())
-      else
-        piece()
+      (0 until math.min(forces.count, WarbandsDrawn)).foreach(_ => piece())
+      if forces.count >= WarbandsDrawn then
         val count = text("span", "site-force-count", s"x${forces.count}")
         count.setAttribute("aria-hidden", "true")
         group.appendChild(count)
       row.appendChild(group)
     }
     row
+
+  /** The die `site`'s card prints, magnified (game art ruling R71): a
+    * box of the die's shape that holds the card's own image, cropped to
+    * the die by the stylesheet from `MatLayout.dieCropStyle`. Without the
+    * image it draws nothing; the heading's defense is what assistive
+    * technology reads, so this is for the eye, with the number as its
+    * hover note. */
+  def defenseDie(site: GameSite): dom.Element =
+    val die = element("span", "site-die")
+    die.setAttribute("aria-hidden", "true")
+    HoverTip.set(die, s"Defense ${site.defense}")
+    val style = die.asInstanceOf[dom.html.Element].style
+    MatLayout.dieCropStyle.foreach((name, value) =>
+      style.setProperty(name, value))
+    ArtLayer.attach(die, ArtCatalog.cardFace(site.label))
+    die
 
   /** The shield a site's card prints its powers in, for the site in
     * `column` and `row`: one button a power, on the part of the shield

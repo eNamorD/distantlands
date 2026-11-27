@@ -23,6 +23,8 @@
      pushed to a pure red and Hearth to an orange. Shape still identifies a
      suit; colour only has to stop them blurring together. */
   --token-favor: #e4ba5a;
+  /* The Empire's edge on a site: its gold, the favor's (R72). */
+  --empire-edge: var(--token-favor);
   --token-favor-burnt: #a28a5a;
   --token-secret: #66a8d8;
   --token-secret-burnt: #60849c;
@@ -506,41 +508,54 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   right: calc(100% - var(--face-left) - var(--face-w) + 8px); }
 /* The pieces on a site are a fixed share of the site at every zoom (game
    art rulings R48 to R52): each row is a box MatLayout places on the
-   card, and every length inside it is a share of that box. A pawn's box
-   is a sixth of its row whoever else stands there; its piece is drawn as
-   a disc of its player's colour, and its player's name stands under it. */
-.mat-board .site-pawns { display: flex; margin: 0; min-height: 0;
+   card, and every length inside it is a share of that box. The pawns
+   stand in two rows of three (game art ruling R69): a pawn takes two of
+   seven columns, the upper row from the first and the lower from the
+   second, so the lower row stands half a place right, a little over the
+   upper. With three or fewer the upper row alone is used. A pawn's piece
+   is drawn as a disc of its player's colour, and its player's name
+   stands under it. */
+.mat-board .site-pawns { display: grid; grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(2, 1fr); margin: 0; min-height: 0;
   container-type: size; }
 .mat-board .pawn { position: relative; isolation: isolate; display: flex;
-  flex: 0 0 calc(100% / 6);
-  flex-direction: column; align-items: center; min-width: 0;
-  box-sizing: border-box; border-radius: 6cqh; font-size: 20cqh;
+  grid-row: 1; flex-direction: column; align-items: center; min-width: 0;
+  box-sizing: border-box; border-radius: 3cqh; font-size: 10cqh;
   line-height: 1.2; }
+.mat-board .pawn:nth-child(1) { grid-column: 1 / 3; }
+.mat-board .pawn:nth-child(2) { grid-column: 3 / 5; }
+.mat-board .pawn:nth-child(3) { grid-column: 5 / 7; }
+.mat-board .pawn:nth-child(n+4) { grid-row: 2; margin-top: -6cqh; }
+.mat-board .pawn:nth-child(4) { grid-column: 2 / 4; }
+.mat-board .pawn:nth-child(5) { grid-column: 4 / 6; }
+.mat-board .pawn:nth-child(6) { grid-column: 6 / 8; }
 /* The ground under a pawn's piece and name together: a layer of the
-   pawn's own box, painted over art alone. On an offered pawn it ends
-   inside the ring, which is the pawn's own; a selected, locked or played
-   pawn has none, and shows its fill. */
+   pawn's own box. On an offered pawn it ends inside the ring, which is
+   the pawn's own; a selected, locked or played pawn has none, and shows
+   its fill. */
 .mat-board .pawn-ground { position: absolute; inset: 0; z-index: -1;
   border-radius: inherit; }
 .mat-board .pawn[class*="board-option"] > .pawn-ground {
   inset: var(--option-ring); }
 .mat-board .pawn-piece { position: relative; display: flex; flex: none;
-  align-items: center; justify-content: center; width: 100%; height: 73cqh; }
+  align-items: center; justify-content: center; width: 100%; height: 36.5cqh; }
 .mat-board .pawn-piece::before { content: ""; height: 74%; aspect-ratio: 1;
   border-radius: 50%; background: currentColor; }
 .mat-board .pawn-name { max-width: 100%; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-/* A site's warbands: each piece as tall as its row, side by side up to
-   five, or one piece and how many (R63). Five pieces and their gaps are
-   5.12 of the row's height, and the row is six wide. */
-.mat-board .site-warbands { display: flex; align-items: center; gap: 12cqh;
+/* A site's warbands (game art ruling R70): each piece as tall as its
+   row, each after the first half under the one before, up to three, and
+   from three on how many. The row is as long as three pieces and the
+   count, and the pieces start at its left, so a piece keeps its place
+   however many stand there. */
+.mat-board .site-warbands { display: flex; align-items: center;
   container-type: size; }
-.mat-board .site-force { display: flex; align-items: center; gap: 3cqh;
-  height: 100%; border-radius: 8cqh; font-size: 55cqh; font-weight: 700;
-  line-height: 1; }
-.mat-board .site-force-count { margin-left: 5cqh; }
-.mat-board .site-force > .token-warband { flex: none; width: 100cqh;
-  height: 100cqh; }
+.mat-board .site-force { display: flex; align-items: center; height: 100%;
+  font-size: 55cqh; font-weight: 700; line-height: 1; }
+.mat-board .site-force-count { margin-left: 8cqh; }
+.mat-board .site-force > .token-warband { position: relative; flex: none;
+  width: 100cqh; height: 100cqh; }
+.mat-board .site-force > .token-warband + .token-warband { margin-left: -50cqh; }
 /* The shield a site card prints its powers in: each power is a button on
    its part of the shield, no larger, so it takes no click from the pieces
    beside it (R54). Drawn, each part is an outlined box with the power's
@@ -865,7 +880,7 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .card-face.board-option-selected::before, .site.board-option-selected::before,
 .card-face.board-option-locked::before, .site.board-option-locked::before,
 .card-face.board-option-played::before, .site.board-option-played::before {
-  position: absolute; top: 3px; left: 3px; z-index: 1;
+  position: absolute; top: 3px; left: 3px; z-index: 2;
   display: flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; border-radius: 50%;
   background: var(--selection); color: var(--base); font-size: 12px; font-weight: 800; }
@@ -876,6 +891,36 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 /* A played pick is numbered in play order, not locked: the player chose it. */
 .card-face.board-option-played::before,
 .site.board-option-played::before { content: attr(data-played-order); }
+/* A card's image covers a ring drawn inside the card, and a thin ring
+   was hard to find on a busy face (game art ruling R73). On a card the
+   ring is drawn twice as wide, over the image, on a layer that takes no
+   pointer and lies under the badge; outside the card a line and a glow
+   show at rest, brighter under the pointer. */
+.card-face.board-option {
+  box-shadow: 0 0 0 var(--option-ring) var(--option-line),
+    0 0 calc(var(--option-ring) * 6) calc(var(--option-ring) * 1.5) var(--option-glow); }
+.card-face.board-option::after { content: ""; position: absolute; inset: 0;
+  z-index: 1; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--option-line); }
+.card-face.board-option:is(:hover, :focus-visible, .board-option-hover) {
+  box-shadow: 0 0 0 calc(var(--option-ring) * 1.5) var(--cream-bright),
+    0 0 calc(var(--option-ring) * 8) calc(var(--option-ring) * 2.5) var(--option-glow); }
+.card-face.board-option:is(:hover, :focus-visible, .board-option-hover)::after {
+  box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--cream-bright); }
+.card-face:is(.board-option-selected, .board-option-locked,
+  .board-option-played) {
+  box-shadow: 0 0 0 var(--option-ring) var(--selection); }
+.card-face:is(.board-option-selected, .board-option-locked,
+  .board-option-played)::after {
+  box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--selection);
+  background: color-mix(in srgb, var(--selection-fill) 45%, transparent); }
+.card-face.board-option-askable {
+  box-shadow: 0 0 0 var(--option-ring) var(--consent-amber),
+    0 0 calc(var(--option-ring) * 6) calc(var(--option-ring) * 1.5) rgba(232, 163, 61, 0.5); }
+.card-face.board-option-askable::after {
+  box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--consent-amber); }
+.card-face.board-option-unavailable { box-shadow: none; }
+.card-face.board-option-unavailable::after { content: none; }
 /* On the mat a site's face and its three slots, and a deck's card, fill
    the option box and would cover a ring drawn on it. There the ring and the
    selected fill are drawn over them, on a layer that takes no pointer and
@@ -1003,11 +1048,10 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .force-yellow { color: var(--player-yellow); }
 .force-purple, .force-empire { color: var(--player-purple); }
 /* A force drawn as its warband glyph takes the force's colour, glyph and
-   count alike, on a site and on a card. The Empire's purple is a player's
-   purple too, so its glyph also wears a ring (ruling R7). */
+   count alike, on a site and on a card. Purple is the Empire's alone: no
+   lineage is purple (game art ruling R68), so the Empire's glyph needs
+   no mark of its own. */
 :is(.site-force, .card-warbands) .token-warband { color: inherit; }
-:is(.site-force, .card-warbands).force-empire .token-warband {
-  border-radius: 50%; box-shadow: 0 0 0 0.09em currentColor; }
 .force-white { color: #ffffff; }
 .force-black { color: var(--player-black); }
 .force-pink { color: var(--player-pink); }
@@ -2451,26 +2495,31 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
   border-color: transparent; background: none; }
 /* What lies on a site's card in play keeps a ground of its own over the
    art: the chips' see-through Base, a fill and a shadow of one colour,
-   so nothing moves. The loose tokens' line has one; a pawn has one
-   behind its piece and its name together, and a warband entry one
-   behind its pieces and its count (R61). The pawn's is a layer inside
-   it, so an offered pawn has it too, inside its ring, which stays the
-   pawn's own; a selected pawn shows its fill in the ground's place.
-   Each of the tracker's lines, which lie on the mat's picture, is a chip
-   on Base that hugs its words (R41). */
+   so nothing moves. The loose tokens' line has one, and so do a pawn's
+   name and a force's count. The pieces have none: each is outlined along
+   its own shape, in Bright Cream, and the Empire's in gold (site pieces
+   ruling R72, which rewrites R61). Each of the tracker's lines, which lie
+   on the mat's picture, is a chip on Base that hugs its words (R41). */
 .site.art-ready .site-tokens {
   border-radius: 3px; background: var(--chip-ground);
   box-shadow: 0 0 0 3px var(--chip-ground);
   color: var(--cream-bright); text-shadow: var(--chip-text-edge); }
-.site.art-ready .pawn-ground { background: var(--chip-ground); }
-/* A pawn a decision has selected, locked or played shows its own fill:
-   that is its ground. */
-.site.art-ready .pawn:is(.board-option-selected, .board-option-locked,
-  .board-option-played) > .pawn-ground { background: none; }
-.site.art-ready .site-force { background: var(--chip-ground);
-  box-shadow: 0 0 0 4cqh var(--chip-ground); }
-.site.art-ready :is(.pawn-name, .site-force-count) {
+.site.art-ready :is(.pawn-name, .site-force-count) { border-radius: 0.2em;
+  background: var(--chip-ground); box-shadow: 0 0 0 0.15em var(--chip-ground);
   color: var(--cream-bright); text-shadow: var(--chip-text-edge); }
+/* The outline is four hard shadows, one each way, a share of the piece's
+   row like everything in it. */
+.site.art-ready .pawn-piece > .art { --edge: 0.85cqh;
+  --edge-colour: var(--cream-bright); }
+.site.art-ready .site-force .art { --edge: 2.4cqh;
+  --edge-colour: var(--cream-bright); }
+.site.art-ready .site-force.force-empire .art { --edge: 3.2cqh;
+  --edge-colour: var(--empire-edge); }
+.site.art-ready :is(.pawn-piece, .site-force) .art {
+  filter: drop-shadow(var(--edge) 0 0 var(--edge-colour))
+    drop-shadow(calc(var(--edge) * -1) 0 0 var(--edge-colour))
+    drop-shadow(0 var(--edge) 0 var(--edge-colour))
+    drop-shadow(0 calc(var(--edge) * -1) 0 var(--edge-colour)); }
 /* Over art the words on a chip are Bright Cream, whatever player they
    name (R65): a player's colour does not read on the see-through ground
    over bright art (black measured 2.6 : 1), and the piece's picture
@@ -2498,18 +2547,21 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 /* A Vision tile's eye shows the Visions Drawn marker; the drawn eye hides
    once it has loaded. */
 .vision-eye.art-ready > .vision-eye-drawn { opacity: 0; }
+/* A site's die is its card's own image, laid at the size and offset
+   that put the printed die in the box, and cut to the die's outline
+   (game art ruling R71). */
+.site-die > .art { inset: auto; left: var(--crop-x); top: var(--crop-y);
+  width: var(--crop-w); height: auto; max-width: none; object-fit: fill; }
+.site-die.art-ready { overflow: hidden;
+  clip-path: polygon(14% 26%, 58% 9%, 90% 30%, 84% 76%, 44% 100%, 8% 76%); }
 /* A pawn's piece holds the pawn's picture, fitted to the piece's own box:
    the drawn disc keeps its room and hides. */
 .pawn-piece.art-ready::before { opacity: 0; }
-/* The black pieces would vanish on the dark table: a light edge (R27). */
+/* The black pieces would vanish on the dark table: a light edge (R27).
+   On a site every piece has its outline instead. */
 .token-warband > .art[href$="warband-black.png"],
 .pawn-piece > .art[src$="pawn-black.png"] {
   filter: drop-shadow(0 0 1px var(--cream)); }
-/* On a site the black pieces stand on the chips' dark ground: a brighter,
-   doubled edge, so the silhouette reads (R66). */
-.site.art-ready .site-force .art[href$="warband-black.png"],
-.site.art-ready .pawn-piece > .art[src$="pawn-black.png"] {
-  filter: drop-shadow(0 0 1px var(--cream-bright)) drop-shadow(0 0 2px var(--cream-bright)); }
 /* The Visions Drawn marker, the Usurper's mark on the wheel and the whole
    festival marker in the overlay: each hides what it draws itself when
    its picture has loaded. */

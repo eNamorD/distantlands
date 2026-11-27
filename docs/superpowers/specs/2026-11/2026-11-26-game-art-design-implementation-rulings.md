@@ -656,3 +656,66 @@ Decision: removed. The hover note stays on the wedge; the tracker's
 label and its line carry the lock for assistive technology. R58's
 clause on the accessible name is rewritten.
 Slice/files: slice 6 review; `WorldBoardRenderer.roundTracker`.
+
+## Site pieces and offered cards (2026-11-27)
+
+The owner's review of Malleable Frog's mock-up of a site, mocked up in the
+browser and approved by the owner.
+
+**R68. Purple is the Empire's alone.**
+Question: the Empire's warband glyph wore a ring so it would not be
+mistaken for a purple player's (slice 1's R7).
+Decision: no lineage is purple. Purple is the Chancellor's, and every
+purple warband is the Empire's, the Chancellor's and the Citizens' alike.
+The new-game page never offered purple; the server now refuses it as a
+participant's colour too. The ring is removed.
+Slice/files: `TrustedGameProtocolCodec`, `frontend/styles.css`.
+
+**R69. Pawns in two staggered rows.**
+Decision: rewrites R48. A site's pawns stand in two rows of three on a
+grid of seven columns: a pawn takes two, the upper row starts at the
+first column and the lower row at the second, half a place right and a
+little over the upper. With three or fewer only the upper row is used,
+at the same size. The box runs from 25.5% to 83% of the frame's height,
+under the warbands and the die, and its lower row starts right of the
+power shield. The names stay shown.
+Slice/files: `MatLayout.sitePawnRow`, `frontend/styles.css`.
+
+**R70. Overlapping warbands inside the top edge.**
+Decision: rewrites R49's place and R63. The warband row lies inside the
+card's top edge, a fifth of the frame's height tall, and ends just left
+of the die. One warband is one picture, two are two overlapping, three
+or more are three overlapping and an "x#" chip; each picture after the
+first lies half under the one before. The row is as long as three
+pictures and the chip whatever the count, and the pictures start at its
+left, so a picture keeps its place.
+Slice/files: `MatLayout.siteWarbandRow`, `SitePieces.warbandRow`,
+`frontend/styles.css`.
+
+**R71. The printed die, magnified.**
+Question: the defense number is printed on the site card's art, and at
+table zoom it could not be read; the drawn defense hides under art.
+Decision: every site card prints its die at the same place (x 666 to
+754, y 14 to 102 of the 770 by 596 image, checked on all 24). The site
+shows that crop of its own image, 1.6 times the print's size, grown left
+and down from the print's top right corner, cut to the die's outline.
+Its hover note is "Defense N"; the heading's defense stays what
+assistive technology reads. With art off it draws nothing.
+Slice/files: `MatLayout.siteDefenseDie`, `SitePieces.defenseDie`,
+`frontend/styles.css`.
+
+**R72. Outlines, not boxes.**
+Decision: rewrites R61 and R66. Over art a site's pieces lose their dark
+chip and are outlined along their own shape, Bright Cream, and the
+Empire's warbands in gold (the favor's gold). A pawn's name and a
+force's count keep a dark chip; R65's Bright Cream words stand.
+Slice/files: `frontend/styles.css`.
+
+**R73. An offered card's ring.**
+Question: a card's image covered the 2px ring drawn inside it, so the
+battle plans a player could pick were hard to find.
+Decision: on a card the ring is drawn over the image, twice as wide, on
+a layer that takes no pointer and lies under the pick's badge, and a
+line and a glow stand outside the card at rest, brighter under the
+pointer. Every offered card gets it, not only battle plans.
+Slice/files: `frontend/styles.css`.

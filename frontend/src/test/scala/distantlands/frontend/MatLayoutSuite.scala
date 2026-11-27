@@ -80,24 +80,35 @@ class MatLayoutSuite extends munit.FunSuite:
     assertEqualsDouble(actual.w, w, 0.01, actual.toString)
     assertEqualsDouble(actual.h, h, 0.01, actual.toString)
 
-  /** The pieces on a site stand in two rows on its card (game art
-    * rulings R48, R49): pawns from 19% of the frame's height for 30%,
-    * warbands from 50% for 20%, both 4% in from each side. The card
-    * prints its resources and its die above them and its power shield
-    * and name below. */
-  test("a site's pawns and warbands have a row each on its card, between " +
-      "the print's resources and its power shield"):
-    assertRect(sitePawnRow(0, 0), 97.76, 524.71, 615.48, 152.7)
-    assertRect(siteWarbandRow(0, 0), 97.76, 682.5, 615.48, 101.8)
+  /** The pieces on a site (game art rulings R69 to R71): the warbands
+    * and a magnified copy of the die the card prints stand inside the
+    * card's top edge, the die at the print's place and the warbands in a
+    * row ending at the die; the pawns take two rows below them. */
+  test("a site's warbands and its die stand inside the card's top edge, " +
+      "and its pawns take the rows below them"):
+    assertRect(siteDefenseDie(0, 0), 608.51, 429.85, 125.26, 125.26)
+    assertRect(siteWarbandRow(0, 0), 249.08, 435.63, 352.74, 106.89)
+    assertRect(sitePawnRow(0, 0), 124.52, 557.8, 588.72, 292.67)
     sites.foreach { (column, row) =>
       val frame = siteFrame(column, row)
-      val pawns = sitePawnRow(column, row)
+      val card = siteCard(column, row)
+      val die = siteDefenseDie(column, row)
       val warbands = siteWarbandRow(column, row)
-      assert(pawns.within(frame) && warbands.within(frame))
-      assert(!pawns.overlaps(warbands))
-      // The print's coins and die end 18% down the card.
-      assert(pawns.y >= frame.y + frame.h * 0.18)
-      assert(warbands.bottom <= sitePowerShield(column, row).y)
+      val pawns = sitePawnRow(column, row)
+      assert(die.within(card), die.toString)
+      // Its right and top edges are the print's: it grows left and down.
+      assertEqualsDouble(die.right, card.x + 754 * card.w / 770, 0.01)
+      assert(warbands.within(frame) && pawns.within(frame))
+      assert(warbands.y <= frame.y + frame.h * 0.02, warbands.toString)
+      assert(warbands.right < die.x, warbands.toString)
+      // Three warbands, the second and third each half under the one
+      // before, and the count's chip.
+      assert(warbands.w >= warbands.h * 3.3, warbands.toString)
+      assert(pawns.y > die.bottom && pawns.y > warbands.bottom)
+      // The lower row of pawns starts half a place in, right of the
+      // power shield the card prints at its lower left.
+      assert(pawns.x + pawns.w / PawnGridColumns >=
+        sitePowerShield(column, row).right, pawns.toString)
     }
 
   /** The shield a site card prints its powers in is the same on all 24
