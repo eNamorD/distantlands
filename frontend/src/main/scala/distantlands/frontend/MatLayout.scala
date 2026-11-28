@@ -268,6 +268,22 @@ private[frontend] object MatLayout:
   def regionName(column: Int): MatRect =
     MatRect(FrameLeft(column) - 25, 60, 900, 240)
 
+  /** The chip under a region's name that prints the cost to travel from
+    * it: from the boot to the cost of its farthest region. Its top meets
+    * the name's band. */
+  def regionTravelCosts(column: Int): MatRect =
+    MatRect(FrameLeft(column) + 78, 300, 490, 86)
+
+  /** The chip that prints the cost to search a region's discard, left of
+    * the discard and level with the travel chip. */
+  def regionSearchCost(column: Int): MatRect =
+    MatRect(FrameLeft(column) + 705, 300, 170, 86)
+
+  /** The chips over the Visions Drawn cells that print the world deck's
+    * search cost: over the first cell, the next two and the last three. */
+  val worldSearchCosts: Vector[MatRect] = Vector(MatRect(768, 1590, 177, 97),
+    MatRect(983, 1590, 264, 97), MatRect(1278, 1590, 375, 97))
+
   val relicDeck: MatRect = MatRect(881, 1913, CardW, CardW)
   /** The world deck lies on its side, as the discards do. */
   val worldDeck: MatRect = MatRect(1278, 1913, CardH, CardW)

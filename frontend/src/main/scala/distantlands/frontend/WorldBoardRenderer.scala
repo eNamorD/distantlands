@@ -284,6 +284,8 @@ private[frontend] object WorldBoardRenderer:
       val header = element("div", "region-header")
       header.appendChild(place(text("h3", "region-label printed", name),
         MatLayout.regionName(column)))
+      header.appendChild(MatCostStrips.travel(column))
+      header.appendChild(MatCostStrips.discardSearch(column))
       val discardTitle = s"$name discard pile"
       val discardKeys = Vector(BoardOptionViews.key("discard-pile",
         region.regionId))
@@ -458,9 +460,14 @@ private[frontend] object WorldBoardRenderer:
     val track = element("div", "visions-drawn")
     track.setAttribute("role", "img")
     track.setAttribute("aria-label", s"Visions Drawn $count")
-    MatLayout.visionCells.zipWithIndex.foreach((cell, at) =>
-      track.appendChild(place(text("span", "vision-cell printed",
-        at.toString), cell)))
+    // The mat prints the world deck's search cost over the cells (R84).
+    MatCostStrips.worldSearch.foreach(track.appendChild)
+    MatLayout.visionCells.zipWithIndex.foreach { (cell, at) =>
+      val printed = place(text("span", "vision-cell printed", at.toString),
+        cell)
+      HoverTip.set(printed, MatCostStrips.visionCellNote(at))
+      track.appendChild(printed)
+    }
     track.appendChild(place(text("span", "visions-drawn-label printed",
       "Visions Drawn"), MatLayout.visionsLabel))
     val current = math.max(0, math.min(count, MatLayout.visionCells.size - 1))

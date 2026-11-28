@@ -829,3 +829,23 @@ saturated, so sites keep their card's colour; several share yellows, as
 their cards do. Over art the image covers the fill.
 Slice/files: `SiteTints`, `WorldBoardRenderer.siteRow`,
 `frontend/styles.css`.
+
+**R84. The mat's cost reminders, drawn and described.**
+Question: with art off, the board lacked the travel and search costs the
+mat prints under each region's name and over the Visions Drawn cells.
+Decision: draw them as printed content in the places the mat prints them,
+measured from the image: a travel chip per region (boot, then one arrow
+and cost per region, left to right), a discard search chip per region and
+three world deck search chips over the cells. The boot and spyglass are the
+Travel and Search modifiers' emblems. The chip is a size container, so its
+contents are a share of it at every zoom. Every chip, and every Visions
+Drawn cell, carries a hover note in both modes: "Travel from the
+Cradle..." with one line per region, "Searching the Cradle discard pile
+costs 2 Supply", and for each world deck bracket, and the cells under it,
+what its own counts cost: "With 0 Visions Drawn...", "With 1 or 2 Visions
+Drawn...", "With 3 or more Visions Drawn...". The brackets are three
+places, so each says what it means rather than the current count. The numbers are the mat's, held in the
+frontend, which cannot use the engine's `TravelRules` and `SearchRules`;
+they agree today.
+Slice/files: `MatCostStrips`, `MatLayout`, `PowerMarks.actionEmblem`,
+`WorldBoardRenderer`, `frontend/styles.css`.
