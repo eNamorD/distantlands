@@ -6,7 +6,8 @@ import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.gameplay.walker.WalkerPowers
 import distantlands.model.Answered
 import distantlands.testkit.Table
-import distantlands.gameplay.powerresolver.ModifierPicks
+import distantlands.gameplay.powerresolver.{ContributingPower, ModifierPicks,
+  TakesBurns}
 
 /** The powers instance every caller of one catalog shares (walker menu
   * performance design, "One long-lived powers instance"). */
@@ -34,3 +35,10 @@ class WalkerPowersInstanceSuite extends munit.FunSuite:
     val first = powers.withAnswers(picked)
     assertEquals(first.modifiers, Vector(HuntingParty.id))
     assert(first eq powers.withAnswers(picked))
+
+  test("the burn takers are the powers that take burns, in chaining order"):
+    val powers = WalkerPowerCatalog.default(catalog).automatic
+    val chained = powers.powers.sortBy(ContributingPower.sortKey)
+      .collect { case power: TakesBurns => power }
+    assert(chained.nonEmpty)
+    assertEquals(powers.burnTakers, chained)

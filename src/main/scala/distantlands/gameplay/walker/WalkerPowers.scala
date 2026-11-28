@@ -5,7 +5,7 @@ import distantlands.gameplay.cards.NewFoundations
 import distantlands.gameplay.operations.OperationRestrictions
 import distantlands.gameplay.powerresolver.{ContributingPower, DiscardsItself,
   ModifierPicks,
-  PowerUseRestriction, PowerWindowIndex}
+  PowerUseRestriction, PowerWindowIndex, TakesBurns}
 import distantlands.model.{ActionRef, Answered, CardId, OperationRestriction,
   PowerId, PowerResolution, ProcedureRef}
 
@@ -62,6 +62,12 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
     * looks each contribution's power up here. */
   lazy val powerById: Map[PowerId, ContributingPower] =
     powers.map(power => power.id -> power).toMap
+
+  /** The powers that take burns, in the order contributions chain, built
+    * once per instance. `BurnTakes` offers each burn to them in turn. */
+  lazy val burnTakers: Vector[TakesBurns] =
+    powers.collect { case power: TakesBurns => power }
+      .sortBy(ContributingPower.sortKey)
 
   /** Whether any power can reject an action through a tree-level
     * `Restriction`. The search's tree check has nothing to find without one.

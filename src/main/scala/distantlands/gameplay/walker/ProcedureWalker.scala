@@ -284,7 +284,7 @@ object ProcedureWalker extends DecideNarrowing:
       // `BurnTakes` replaces it: walked as its child moves, it would lose
       // its burner.
       case core @ (_: Burn | _: PayCost) if cursor.isEmpty &&
-          BurnTakes.takes(ctx.state, ctx.powers.powers, core) =>
+          BurnTakes.takes(ctx.state, ctx.powers.burnTakers, core) =>
         // It starts no trigger's follow-up: a resume addresses a
         // composite's children, not follow-ups.
         WalkerSteps.runBuildOps(BuildOps((_, _) =>
