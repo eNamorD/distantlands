@@ -387,6 +387,17 @@ class StylesheetArtSuite extends StylesheetText:
     assert(rule(".mat-board .site-name-band").contains(
       "left: calc(var(--face-left) + var(--shield-reach, 0%))"))
 
+  /** The mat's cost strips: dark chips like the mat's, whose glyphs and
+    * numbers are a share of the chip at every zoom, so they keep the place
+    * the mat prints them in. */
+  test("the mat's cost strips are chips whose contents scale with them"):
+    val strip = rule(".mat-board :is(.travel-costs, .search-cost)")
+    Vector("display: flex", "container-type: size", "align-items: center")
+      .foreach(part => assert(strip.contains(part), part))
+    assert(rule(".mat-board .cost-number").contains("font-size: 88cqh"))
+    assert(rule(".mat-board .search-cost").contains("justify-content: center"))
+    assert(rule(".mat-board .cost-emblem").contains("height: 80cqh"))
+
   /** The review's finding: the requirement's footer spanned the face's
     * width over the name band and covered the top third of every power
     * button on a site with a requirement. The footer has no action: it

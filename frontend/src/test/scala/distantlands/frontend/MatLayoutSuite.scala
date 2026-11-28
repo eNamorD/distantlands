@@ -21,7 +21,8 @@ class MatLayoutSuite extends munit.FunSuite:
     sites.map(siteFrame).toVector ++ slots ++
       (0 until 3).map(discard) ++ (0 until 3).map(regionName) ++
       Vector(relicDeck, worldDeck, roundWheel, trackNote, visionsLabel) ++
-      visionCells ++ banks
+      visionCells ++ banks ++ (0 until 3).map(regionTravelCosts) ++
+      (0 until 3).map(regionSearchCost) ++ worldSearchCosts
 
   private def near(actual: Double, expected: Double): Boolean =
     math.abs(actual / expected - 1) < 0.01
@@ -329,6 +330,15 @@ class MatLayoutSuite extends munit.FunSuite:
     assertEquals((0 until 3).map(regionName),
       Vector(MatRect(46, 60, 900, 240), MatRect(1969, 60, 900, 240),
         MatRect(3920, 60, 900, 240)))
+    // The cost strips under each region's name, measured from the image.
+    assertEquals((0 until 3).map(regionTravelCosts),
+      Vector(MatRect(149, 300, 490, 86), MatRect(2072, 300, 490, 86),
+        MatRect(4023, 300, 490, 86)))
+    assertEquals((0 until 3).map(regionSearchCost),
+      Vector(MatRect(776, 300, 170, 86), MatRect(2699, 300, 170, 86),
+        MatRect(4650, 300, 170, 86)))
+    assertEquals(worldSearchCosts, Vector(MatRect(768, 1590, 177, 97),
+      MatRect(983, 1590, 264, 97), MatRect(1278, 1590, 375, 97)))
     assertEquals(visionCells.map(_.x),
       Vector(805.0, 1000.0, 1120.0, 1295.0, 1415.0, 1535.0))
     visionCells.foreach(cell =>

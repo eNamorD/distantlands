@@ -547,7 +547,14 @@ slot. The site and its slots are one option target, and the ring a decision
 draws on it, like a deck's, is laid over the pieces that fill it. An empty
 site slot is the mat's frame, dashed. Each region's discard, the relic deck,
 the world deck, the round wheel, the Visions Drawn track with its marker and
-the six favor banks stand where the mat prints them. In an Empire game the
+the six favor banks stand where the mat prints them. So do the mat's cost
+reminders (R84): under each region's name, a dark chip with the Travel
+modifier's boot and the Supply to travel from that region to each region,
+by arrows in the mat's order, and a chip with the Search modifier's spyglass
+and the Supply to search its discard; over the Visions Drawn cells, three
+spyglass chips with the world deck's search cost. They are printed content,
+hidden under the mat's image, and each has a hover note in both modes that
+says its costs in words, the world deck's for the current count. In an Empire game the
 wheel also prints the end die's Stable Regime targets as the mat does: a
 die in the round die's purple with brass pips on the line after rounds 5, 6 and 7,
 showing 6, 5 and 3, its rule in its hover note. The dice dim while the

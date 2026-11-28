@@ -119,7 +119,8 @@ class WorldArtSuite extends munit.FunSuite:
       "no box of its own"):
     val board = one(boardWithTheWorld(), ".mat-board")
     val boxes = ".card-face, .card-hover-summary, .site, .deck-card"
-    Vector(".region-label", ".deck-caption", ".vision-cell",
+    Vector(".region-label", ".deck-caption", ".vision-cell", ".travel-costs",
+      ".search-cost",
       ".visions-drawn-label", ".round-segment",
       ".round-number:not(.round-number-current)",
       ".site-slot-empty").foreach { selector =>

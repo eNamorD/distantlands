@@ -32,11 +32,12 @@ class DeckFigureSuite extends munit.FunSuite:
   private def region(root: dom.Element, label: String): dom.Element =
     one(root, s"""section.region[aria-label="$label"]""")
 
-  test("a region's discard sits in its header, after the region's name"):
+  test("a region's discard sits in its header, after the region's name " +
+      "and the costs the mat prints under it"):
     val header = one(region(WorldBoardRenderer.world(table, BoardOptions.none),
       "Hinterland"), ":scope > .region-header")
     assertEquals(all(header, ":scope > *").map(_.classList.item(0)),
-      Vector("region-label", "deck-figure"))
+      Vector("region-label", "travel-costs", "search-cost", "deck-figure"))
     assertEquals(one(header, ".deck-caption").textContent, "Discard")
 
   test("the world deck and the relic deck stand in the Cradle's foot"):

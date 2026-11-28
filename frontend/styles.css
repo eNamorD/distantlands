@@ -658,6 +658,29 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .visions-drawn-label { display: flex; align-items: center;
   color: var(--parchment-dim); font-family: Georgia, serif; line-height: 1.1; }
 .vision-marker { pointer-events: none; }
+/* The mat's cost reminders (R84): dark chips under each region's name and
+   over the Visions Drawn cells. Each chip is a size container, so its
+   emblem, arrows and numbers are a share of it at every zoom and keep the
+   place the mat prints them in. The emblems are the Travel and Search
+   modifiers' own. */
+.mat-board :is(.travel-costs, .search-cost) { display: flex;
+  align-items: center; justify-content: space-evenly; container-type: size;
+  border-radius: 4% / 16%; background: #2a2724; color: var(--cream-bright);
+  font-family: Georgia, serif; line-height: 1; }
+.mat-board .travel-cost { display: flex; align-items: center; gap: 4cqh; }
+.mat-board .cost-number { font-size: 88cqh; }
+/* A search chip holds its emblem and number together at its middle, as
+   the mat prints the wide brackets over the cells. */
+.mat-board .search-cost { justify-content: center; }
+.mat-board .search-cost > .cost-number { margin-left: 10cqh; }
+.mat-board .cost-emblem { flex: none; width: auto; height: 80cqh;
+  aspect-ratio: 1; }
+.mat-board .travel-arrow { flex: none; width: auto; height: 50cqh; }
+.mat-board .travel-arrow-stay { height: 58cqh; }
+.mat-board .travel-arrow:is(.travel-arrow-left-far, .travel-arrow-right-far) {
+  aspect-ratio: 34 / 24; }
+.mat-board .travel-arrow:not(.travel-arrow-left-far, .travel-arrow-right-far) {
+  aspect-ratio: 1; }
 /* The marker is the cell's box; its dot sits near the cell's foot, under
    the number the cell prints. */
 .vision-marker::after { content: ""; position: absolute; bottom: 8%;

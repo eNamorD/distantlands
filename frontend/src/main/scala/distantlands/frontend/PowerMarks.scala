@@ -139,6 +139,17 @@ private[frontend] object PowerMarks:
     mark.appendChild(emblem(action, 4.5, 7.5, 15))
     mark
 
+  /** An action's emblem alone, as a modifier's tab holds it, for a place
+    * that names the action without being a modifier: the mat's cost
+    * strips. It is decoration; its place says what it means. */
+  def actionEmblem(action: String, classes: String): dom.Element =
+    val node = ServerUiSupport.svgElement("svg")
+    node.setAttribute("class", classes)
+    node.setAttribute("viewBox", "0 0 24 24")
+    node.setAttribute("aria-hidden", "true")
+    node.appendChild(emblem(action, 0, 0, 24))
+    node
+
   /** A battle plan's crowned tab, for the sides of a Campaign it is played
     * on ("attack", "defense"). */
   def plan(sides: Vector[String]): dom.Element =
