@@ -2,7 +2,8 @@ package distantlands.frontend
 
 import Dom.{all, click, one, press}
 import distantlands.protocol.projection.FoundationProjection
-import distantlands.protocol.reference.ReferenceText
+import distantlands.protocol.reference.{ReferenceBlock, ReferenceMark,
+  ReferenceText}
 import org.scalajs.dom
 
 /** The Reference panel (player aid design, "ReferencePanel"): the whole
@@ -35,6 +36,11 @@ class ReferencePanelSuite extends munit.FunSuite:
   test("every bracketed word in the reference is a glyph the table draws"):
     val tokens = ReferenceText.texts.flatMap(text =>
       """\[([a-z0-9-]+)\]""".r.findAllMatchIn(text).map(_.group(1)))
+    val marked = ReferenceText.sections.flatMap(_.blocks).collect {
+      case ReferenceBlock.Marked(ReferenceMark.Glyph(token), _) => token
+    }
+    assert(marked.nonEmpty)
+    assertEquals(marked.filterNot(TokenSprite.isToken), Vector.empty[String])
     assert(tokens.nonEmpty)
     assertEquals(tokens.filterNot(TokenSprite.isToken).distinct,
       Vector.empty[String])
@@ -73,6 +79,16 @@ class ReferencePanelSuite extends munit.FunSuite:
       assertEquals(focused, origin)
     }
 
+  test("closing after the opener left the page returns focus to the toggle"):
+    withPanel { (_, panel, _) =>
+      val origin = ServerUiSupport.button("?", "")
+      mount.appendChild(origin)
+      panel.open(None, origin)
+      origin.remove()
+      panel.close()
+      assertEquals(focused, panel.toggle)
+    }
+
   test("a jump link moves focus to its section heading"):
     withPanel { (_, panel, _) =>
       panel.toggle.click()
@@ -98,11 +114,20 @@ class ReferencePanelSuite extends munit.FunSuite:
   test("an entry shows its name, its cost line and its text"):
     withPanel { (_, panel, _) =>
       val search = one(panel.node, "#reference-action-search")
-      assertEquals(one(search, ".reference-entry-name").firstChild
-        .textContent, "Search")
-      assertEquals(one(search, ".reference-cost").textContent, "2–4 Supply")
+      assertEquals(one(search, ".reference-entry-name").textContent, "Search")
+      val head = one(search, ".reference-entry-head")
+      assertEquals(one(head, ".reference-cost").textContent, "2–4 Supply")
+      assertEquals(head.firstElementChild.tagName, "H4")
       assert(one(search, ".rules-power").textContent
         .startsWith("Draw 3 cards"))
+    }
+
+  test("a section heading's name excludes its cost, drawn beside it"):
+    withPanel { (_, panel, _) =>
+      val minor = one(panel.node, "#reference-minor-actions")
+      assertEquals(one(minor, "h3").textContent, "Minor actions")
+      assertEquals(one(minor, ".reference-entry-head > .reference-cost")
+        .textContent, "0 Supply")
     }
 
   test("the Campaign summary is a table whose cells carry their column " +

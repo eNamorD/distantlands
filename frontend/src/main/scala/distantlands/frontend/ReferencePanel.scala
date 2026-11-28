@@ -53,16 +53,18 @@ private[frontend] final class ReferencePanel(mount: dom.Element,
     made.tabIndex = -1
     made
 
-  /** A heading's name, then its cost line, if any, in its own span. */
+  /** A heading holding only its name, so the accessible name stays the name,
+    * beside its cost line, if any, in a row of their own. */
   private def named(tag: String, classes: String, name: String,
-      cost: Option[String]): dom.html.Element =
-    val made = focusable(tag, classes, name)
+      cost: Option[String]): dom.Element =
+    val head = element("div", "reference-entry-head")
+    head.appendChild(focusable(tag, classes, name))
     cost.foreach { line =>
       val span = element("span", "reference-cost")
       RulesTextRenderer.inline(line, span)
-      made.appendChild(span)
+      head.appendChild(span)
     }
-    made
+    head
 
   private def block(value: ReferenceBlock): dom.Element = value match
     case ReferenceBlock.Entry(anchor, name, cost, paragraphs, foundation) =>
@@ -153,8 +155,8 @@ private[frontend] final class ReferencePanel(mount: dom.Element,
     target(anchor).foreach { found =>
       val focus =
         if found.hasAttribute("tabindex") then found
-        else found.querySelector("[tabindex='-1']")
-          .asInstanceOf[dom.html.Element]
+        else Option(found.querySelector("[tabindex='-1']"))
+          .map(_.asInstanceOf[dom.html.Element]).getOrElse(found)
       val scrolling = found.asInstanceOf[js.Dynamic]
       if !js.isUndefined(scrolling.scrollIntoView) then
         scrolling.scrollIntoView(js.Dynamic.literal(block = "start"))
@@ -180,7 +182,7 @@ private[frontend] final class ReferencePanel(mount: dom.Element,
     val wasOpen = isOpen
     node.setAttribute("hidden", "")
     toggle.setAttribute("aria-expanded", "false")
-    if wasOpen && returnFocus then opener.getOrElse(toggle).focus()
+    if wasOpen && returnFocus then opener.filter(_.isConnected).getOrElse(toggle).focus()
 
   /** Shows Explore when Foundation I is Wide Horizons. */
   def showWideHorizons(on: Boolean): Unit =

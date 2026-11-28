@@ -57,14 +57,20 @@ class SettingsDialogSuite extends munit.FunSuite:
         .asInstanceOf[dom.html.Button]
       reference.click()
       assert(!referencePanel.hasAttribute("hidden"))
+      assertEquals(reference.getAttribute("aria-expanded"), "true")
       toggle(browser).click()
       assert(referencePanel.hasAttribute("hidden"))
+      assertEquals(reference.getAttribute("aria-expanded"), "false")
       assert(!panel(browser).hasAttribute("hidden"))
       reference.click()
       assert(panel(browser).hasAttribute("hidden"))
       assert(!referencePanel.hasAttribute("hidden"))
       dev.click()
       assert(referencePanel.hasAttribute("hidden"))
+      reference.click()
+      assert(!referencePanel.hasAttribute("hidden"))
+      assert(one(browser.mount, ".development-panel")
+        .hasAttribute("hidden"))
     }
 
   test("the button opens a dialog headed Settings and moves focus to " +

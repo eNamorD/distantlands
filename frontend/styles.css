@@ -2391,9 +2391,12 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .reference-jump a { color: var(--brass-bright); }
 .reference-section { margin-top: 12px; padding-top: 8px;
   border-top: 1px solid var(--brass-line); }
-.reference-section-heading, .reference-entry-name, .reference-subheading {
+.reference-entry-head {
   display: flex; justify-content: space-between; align-items: baseline;
   gap: 8px; margin: 0 0 4px; }
+.reference-section-heading, .reference-entry-name, .reference-subheading {
+  margin: 0; }
+.reference-subheading { margin-bottom: 4px; }
 .reference-section-heading { font-size: 1rem; }
 .reference-entry-name, .reference-subheading { font-size: .9rem; }
 .reference-cost { flex: 0 0 auto; font-weight: 400; font-size: .78rem;
@@ -2948,7 +2951,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    the 44px minimum wherever the main pointer is coarse, desktop or not. */
 @media (pointer: coarse) {
   .map-control, .dev-toggle, .dev-close, .settings-toggle, .settings-close,
+  .reference-toggle, .reference-close,
   .log-new, .log-overlay-close, .chronicle-details-close, .card-overlay-close, .pane-switch-option, .overlay-confirm button,
   .consent-grid-choice, .consent-request-change { min-width: 44px; min-height: 44px; }
   .pane-header { min-height: 52px; }
+  .reference-jump ul { gap: 4px 16px; }
+  .reference-jump a { display: inline-flex; align-items: center;
+    min-height: 44px; }
 }
