@@ -303,7 +303,7 @@ private[frontend] object WorldBoardRenderer:
         val pawns = value.pawnLocations.filter(_.siteId == site.siteId)
           .map(pawn => SitePieces.pawn(value, pawn.playerId, options))
         sites.appendChild(siteRow(site, column, row, MatLayout.Mat, options,
-          links, pawns))
+          links, pawns, coverPrintedResources = true))
       }
       // A slot no site fills is the frame the mat prints for it.
       (0 until region.emptySlots).foreach(extra =>
@@ -329,10 +329,14 @@ private[frontend] object WorldBoardRenderer:
     * relative to the row `MatLayout.siteRow(column, row)`. `world()`
     * passes the mat; the Chronicle Details overlay passes the row itself,
     * so the row fills a box of its ratio. `links` opens the site's powers;
-    * `options` marks what the parked decision offers. */
+    * `options` marks what the parked decision offers.
+    * `coverPrintedResources` covers the starting resources the card
+    * prints, for a site in play, whose live tokens stand there instead;
+    * a stored site holds none, and its print is what it brings back. */
   private[frontend] def siteRow(site: GameSite, column: Int, row: Int,
       within: MatRect, options: BoardOptions, links: SitePowerLinks,
-      pawns: Vector[dom.Element]): dom.Element =
+      pawns: Vector[dom.Element], coverPrintedResources: Boolean)
+      : dom.Element =
     val rowRect = MatLayout.siteRow(column, row)
     val faceRect = MatLayout.siteCard(column, row)
     val control = place(element("article", "site site-readonly"), rowRect,
@@ -360,7 +364,7 @@ private[frontend] object WorldBoardRenderer:
     ArtLayer.attach(face, ArtCatalog.cardFace(site.label), Some(control))
     // The starting resources the card prints, covered under the live
     // tokens (game art ruling R76). The stylesheet shows it over art only.
-    if site.printsStartingResources then
+    if coverPrintedResources && site.printsStartingResources then
       val cover = place(element("div", "site-print-cover"),
         MatLayout.sitePrintedResources(column, row), rowRect)
       cover.setAttribute("aria-hidden", "true")
