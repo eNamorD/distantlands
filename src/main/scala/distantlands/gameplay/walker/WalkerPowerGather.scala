@@ -346,24 +346,24 @@ private[walker] object WalkerPowerGather:
           actor, powers, path, node.children,
           procedure, answered)._1)
       own ++ nested
-    val windows = windowsIn(tree, Vector.empty)
-    val rejected = windows.flatMap:
+    // Each window is gathered once: its restrictions reject, and a
+    // decision's option restrictions say whether it was emptied.
+    val gathered = windowsIn(tree, Vector.empty).map:
       case (window, path, operation) =>
         val ctx = ctxFor(window, path, operation)
-        ContributionCollector.gather(window, powers.windowIndex, ctx,
-            power => deniedUse(powers)(power, ctx(power))).restrictions
-          .flatMap { case (powerId, restriction) =>
-            val at = ctx(byId(powerId))
-            restriction.fn(at, tree).filterNot(_ => waived(powerId,
-              restriction, at)).map(Attributed(powerId, at, restriction, _))
-          }
-    val emptied = windows.flatMap:
-      case (window, path, decide: Decide) =>
-        val ctx = ctxFor(window, path, decide)
-        emptiedDecision(decide, ContributionCollector.gather(window,
-          powers.windowIndex, ctx, power =>
-            deniedUse(powers)(power, ctx(power))).optionRestrictions, ctx,
-          byId)
+        (operation, ctx, ContributionCollector.gather(window,
+          powers.windowIndex, ctx,
+          power => deniedUse(powers)(power, ctx(power))))
+    val rejected = gathered.flatMap:
+      case (_, ctx, found) =>
+        found.restrictions.flatMap { case (powerId, restriction) =>
+          val at = ctx(byId(powerId))
+          restriction.fn(at, tree).filterNot(_ => waived(powerId,
+            restriction, at)).map(Attributed(powerId, at, restriction, _))
+        }
+    val emptied = gathered.flatMap:
+      case (decide: Decide, ctx, found) =>
+        emptiedDecision(decide, found.optionRestrictions, ctx, byId)
       case _ => Vector.empty
     (rejected, emptied)
 

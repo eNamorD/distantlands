@@ -1,6 +1,6 @@
 # Walker menu performance
 
-Date: 2026-11-28. Status: approved design; not implemented.
+Date: 2026-11-28. Status: approved design; implemented 2026-11-28.
 
 ## Problem
 
@@ -182,6 +182,12 @@ warm.
 
 After slice 1: the command took 574 ms cold and 11 ms warm; reads took 2, 0,
 2 and 2 ms on the four boards.
+
+After slice 2: the command took 472 ms cold and 10 ms warm (three runs: 473,
+470 and 472 ms cold); parks took 2, 0, 2 and 2 ms on the four boards. In the
+profile (101 samples, so the shares are rough),
+`WalkerPowerGather.attributed` is 2% of the samples (37% before), and
+`QueuedStart.needs` with `waiting` is 1% (24% before).
 
 **Budget.** A warm read takes under 50 ms; the benchmark fails otherwise. A
 cold run is reported with no hard limit. After slice 2 the cold number goes
