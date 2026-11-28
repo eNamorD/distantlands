@@ -99,7 +99,7 @@ private[frontend] object MatLayout:
   val PawnGridColumns = 7
 
   /** The box a site's pawns stand in, on its card: two rows under its
-    * warbands and its die, the lower row starting right of the power
+    * warbands, the lower row starting right of the power
     * shield the card prints (game art ruling R69). */
   def sitePawnRow(column: Int, row: Int): MatRect =
     inFrame(column, row, 0.08, 0.255, 0.88, 0.575)
@@ -110,32 +110,23 @@ private[frontend] object MatLayout:
   private val WarbandRowLength = 3.3
 
   /** The row a site's warbands stand in: inside the card's top edge, a
-    * fifth of its height, ending just left of its die (site pieces
-    * ruling R70). It is as long as three pieces and the count, however
-    * many stand there, so a piece keeps its place. */
+    * fifth of its height, ending just left of the die the card prints
+    * (site pieces ruling R70). It is as long as three pieces and the
+    * count, however many stand there, so a piece keeps its place. */
   def siteWarbandRow(column: Int, row: Int): MatRect =
     val frame = siteFrame(column, row)
-    val die = siteDefenseDie(column, row)
+    val die = onSiteCard(column, row, DieLeft, DieTop, DieRight, DieBottom)
     val height = frame.h * 0.21
     val width = height * WarbandRowLength
     MatRect(die.x - frame.w * 0.01 - width, frame.y + frame.h * 0.015,
       width, height)
 
-  /** Where every site card prints its die, in the image's own pixels: the
-    * same on all 24 (game art ruling R71). */
-  val DieCrop: (Double, Double, Double, Double) = (666.0, 14.0, 754.0, 102.0)
-
-  /** How much larger than the print a site's die is drawn. */
-  private val DieScale = 1.6
-
-  /** The die a site's card prints, magnified about its top right corner,
-    * so it grows left and down from the print's place (game art ruling
-    * R71). It holds the card's own image, cropped to the die. */
-  def siteDefenseDie(column: Int, row: Int): MatRect =
-    val (left, top, right, bottom) = DieCrop
-    val printed = onSiteCard(column, row, left, top, right, bottom)
-    val width = printed.w * DieScale
-    MatRect(printed.right - width, printed.y, width, printed.h * DieScale)
+  /** Where every site card prints its die, in the image's own pixels:
+    * the same on all 24. */
+  private val DieLeft = 666.0
+  private val DieTop = 14.0
+  private val DieRight = 754.0
+  private val DieBottom = 102.0
 
   /** A site card's image, in its own pixels, and the shield it prints its
     * powers in at its lower left: the same on every site card
@@ -162,18 +153,6 @@ private[frontend] object MatLayout:
       card.y + math.max(0, math.min(card.h, value * scale - trim))
     MatRect(card.x + left * scale, y(top), (right - left) * scale,
       y(bottom) - y(top))
-
-  /** The crop of a site card's image that shows its die in a box of the
-    * die's shape: the image's width and its offsets, each a percentage of
-    * the box, as the stylesheet's `--crop-w`, `--crop-x` and `--crop-y`. */
-  def dieCropStyle: Vector[(String, String)] =
-    val (left, top, right, bottom) = DieCrop
-    def percent(value: Double): String =
-      BigDecimal(value * 100).setScale(4, BigDecimal.RoundingMode.HALF_UP)
-        .bigDecimal.stripTrailingZeros.toPlainString + "%"
-    Vector("--crop-w" -> percent(SiteImageW / (right - left)),
-      "--crop-x" -> percent(-left / (right - left)),
-      "--crop-y" -> percent(-top / (bottom - top)))
 
   /** The shield a site's card prints its powers in. */
   def sitePowerShield(column: Int, row: Int): MatRect =

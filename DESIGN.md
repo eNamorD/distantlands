@@ -874,26 +874,25 @@ A site is the board's unit: a site card of the real ratio in the frame the
 mat prints for it, with its three card slots to its right (Layout). On the
 card: Site fill, Line border, 9px radius; loose tokens in the upper left
 and defense in the upper right, as the card prints its resources and its
-die; inside its top edge the warbands, and the print's die magnified at
-its place; then two rows of pawns; then the print's band at
-its foot, the power shield at the lower left and the name right of it; the
+die; inside its top edge the warbands, left of the die; then two rows
+of pawns; then the print's band at its foot, the power shield at the
+lower left and the name right of it; the
 requirement stands at the face's right over the name band, at its own
-width, and takes no pointer, so it never covers the shield. The pawns,
-the warbands and the die are boxes the mat's layout places on the card,
+width, and takes no pointer, so it never covers the shield. The pawns
+and the warbands are boxes the mat's layout places on the card,
 and every length inside them is a share of the box, so a piece is the
 same share of its site at every zoom (game art rulings R48 to R52, R69
-to R71). The pawns stand in two rows of three on seven columns: a pawn
+and R70). The pawns stand in two rows of three on seven columns: a pawn
 takes two, the lower row starts half a place right of the upper and a
 little over it, and three or fewer use the upper row alone, at the same
 size (R69). A pawn is its piece, a disc of its player's colour, over its
 player's name, cut with an ellipsis. A site's warbands stand in a row
-inside the card's top edge that ends at the die: one picture, two
-overlapping, or three overlapping and "x#", each picture after the first
-half under the one before, starting at the row's left so a picture keeps
-its place (R70), in the force's colour; purple is the Empire's alone
-(R68). The die is the card's own image cropped to the die the card
-prints, 1.6 times its size, with "Defense N" as its hover note (R71);
-the force's words are its name and hover note. Each
+inside the card's top edge that ends at the die the card prints: one
+picture, two overlapping, or three overlapping and "x#", each picture
+after the first half under the one before, starting at the row's left
+so a picture keeps its place (R70), in the force's colour; purple is the Empire's alone
+(R68). The site shows only the die its card prints (R71); the
+force's words are its name and hover note. Each
 power is a button on the part of the shield the card prints it in: the
 whole shield for one, left and right of the shield's line for two, the
 Coast above the Island on an island (R55). Drawn, a part is a Line

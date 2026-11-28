@@ -83,22 +83,6 @@ private[frontend] object SitePieces:
     }
     row
 
-  /** The die `site`'s card prints, magnified (game art ruling R71): a
-    * box of the die's shape that holds the card's own image, cropped to
-    * the die by the stylesheet from `MatLayout.dieCropStyle`. Without the
-    * image it draws nothing; the heading's defense is what assistive
-    * technology reads, so this is for the eye, with the number as its
-    * hover note. */
-  def defenseDie(site: GameSite): dom.Element =
-    val die = element("span", "site-die")
-    die.setAttribute("aria-hidden", "true")
-    HoverTip.set(die, s"Defense ${site.defense}")
-    val style = die.asInstanceOf[dom.html.Element].style
-    MatLayout.dieCropStyle.foreach((name, value) =>
-      style.setProperty(name, value))
-    ArtLayer.attach(die, ArtCatalog.cardFace(site.label))
-    die
-
   /** The shield a site's card prints its powers in, for the site in
     * `column` and `row`: one button a power, on the part of the shield
     * the card prints that power in (R55), in the projection's order for

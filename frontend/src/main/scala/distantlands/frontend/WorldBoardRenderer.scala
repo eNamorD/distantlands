@@ -358,8 +358,6 @@ private[frontend] object WorldBoardRenderer:
       MatLayout.sitePawnRow(column, row), rowRect))
     control.appendChild(place(SitePieces.warbandRow(site),
       MatLayout.siteWarbandRow(column, row), rowRect))
-    control.appendChild(place(SitePieces.defenseDie(site),
-      MatLayout.siteDefenseDie(column, row), rowRect))
     val shield = MatLayout.sitePowerShield(column, row)
     control.appendChild(place(SitePieces.powerShield(site, links, column,
       row), shield, rowRect))

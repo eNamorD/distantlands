@@ -677,14 +677,15 @@ grid of seven columns: a pawn takes two, the upper row starts at the
 first column and the lower row at the second, half a place right and a
 little over the upper. With three or fewer only the upper row is used,
 at the same size. The box runs from 25.5% to 83% of the frame's height,
-under the warbands and the die, and its lower row starts right of the
+under the warbands, and its lower row starts right of the
 power shield. The names stay shown.
 Slice/files: `MatLayout.sitePawnRow`, `frontend/styles.css`.
 
 **R70. Overlapping warbands inside the top edge.**
 Decision: rewrites R49's place and R63. The warband row lies inside the
 card's top edge, a fifth of the frame's height tall, and ends just left
-of the die. One warband is one picture, two are two overlapping, three
+of the die the card prints (x 666 to 754, y 14 to 102 of the 770 by
+596 image, the same on all 24). One warband is one picture, two are two overlapping, three
 or more are three overlapping and an "x#" chip; each picture after the
 first lies half under the one before. The row is as long as three
 pictures and the chip whatever the count, and the pictures start at its
@@ -692,17 +693,14 @@ left, so a picture keeps its place.
 Slice/files: `MatLayout.siteWarbandRow`, `SitePieces.warbandRow`,
 `frontend/styles.css`.
 
-**R71. The printed die, magnified.**
+**R71. No magnified die.**
 Question: the defense number is printed on the site card's art, and at
-table zoom it could not be read; the drawn defense hides under art.
-Decision: every site card prints its die at the same place (x 666 to
-754, y 14 to 102 of the 770 by 596 image, checked on all 24). The site
-shows that crop of its own image, 1.6 times the print's size, grown left
-and down from the print's top right corner, cut to the die's outline.
-Its hover note is "Defense N"; the heading's defense stays what
-assistive technology reads. With art off it draws nothing.
-Slice/files: `MatLayout.siteDefenseDie`, `SitePieces.defenseDie`,
-`frontend/styles.css`.
+table zoom it is hard to read; the drawn defense hides under art.
+Decision: the site shows only the die its card prints. A copy of the
+printed die, cut from the card's image and drawn 1.6 times its size, was
+built and withdrawn on the owner's review: it did not look good enough.
+The heading's defense stays what assistive technology reads.
+Slice/files: none.
 
 **R72. Outlines, not boxes.**
 Decision: rewrites R61 and R66. Over art a site's pieces lose their dark

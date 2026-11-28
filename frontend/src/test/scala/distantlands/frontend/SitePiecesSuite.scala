@@ -114,25 +114,6 @@ class SitePiecesSuite extends munit.FunSuite:
         s"Bandit Warbands x$count")
     }
 
-  /** R71: the die the card prints, magnified, at its place on the card.
-    * It is the card's own image, cropped to the die; the site's defense
-    * keeps its accessible name in the heading. */
-  test("a site shows the die its card prints, magnified, cut from the " +
-      "card's image"):
-    val drawn = one(siteWithPieces(Vector.empty), ":scope > .site-die")
-    assertEquals(box(drawn), MatLayout.siteDefenseDie(1, 0).percentOf(row))
-    assertEquals(drawn.getAttribute("aria-hidden"), "true")
-    assertEquals(drawn.getAttribute(HoverTip.Attribute), "Defense 0")
-    assertEquals(all(drawn, "*"), Vector.empty)
-    val style = drawn.asInstanceOf[dom.html.Element].style
-    // The image is 770 by 596; the die lies at x 666 to 754, y 14 to 102.
-    assertEquals(Vector("--crop-w", "--crop-x", "--crop-y")
-      .map(style.getPropertyValue), Vector("875%", "-756.8182%", "-15.9091%"))
-    TestArt.listingWholeCatalog()
-    val withArt = one(siteWithPieces(Vector.empty), ".site-die")
-    assertEquals(all(withArt, ":scope > img.art").map(_.getAttribute("src")),
-      Vector("/art/cards/Mines%20(NF).png"))
-
   test("the Empire's and the bandits' warbands carry their kind and " +
       "their colour class"):
     Vector(SiteForces.Imperial(10, "Imperial Warbands") ->

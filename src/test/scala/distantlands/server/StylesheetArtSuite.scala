@@ -427,7 +427,6 @@ class StylesheetArtSuite extends StylesheetText:
       ".card-overlay-body > .card-face-vision:not(.card-face-down) > .art",
       ".card-overlay-body > .card-face-vision.card-face-down > .art",
       ".mat-board .deck-sideways > .art",
-      ".site-die > .art",
       ".card-plate-oathkeeper-title > .art"))
     val source = Files.readString(Path.of("frontend", "src", "main", "scala",
       "distantlands", "frontend", "ArtLayer.scala"))

@@ -80,31 +80,28 @@ class MatLayoutSuite extends munit.FunSuite:
     assertEqualsDouble(actual.w, w, 0.01, actual.toString)
     assertEqualsDouble(actual.h, h, 0.01, actual.toString)
 
-  /** The pieces on a site (game art rulings R69 to R71): the warbands
-    * and a magnified copy of the die the card prints stand inside the
-    * card's top edge, the die at the print's place and the warbands in a
-    * row ending at the die; the pawns take two rows below them. */
-  test("a site's warbands and its die stand inside the card's top edge, " +
-      "and its pawns take the rows below them"):
-    assertRect(siteDefenseDie(0, 0), 608.51, 429.85, 125.26, 125.26)
-    assertRect(siteWarbandRow(0, 0), 249.08, 435.63, 352.74, 106.89)
+  /** The pieces on a site (game art rulings R69 and R70): the warbands
+    * stand inside the card's top edge, in a row ending just left of the
+    * die the card prints at x 666 of its 770-pixel image; the pawns take
+    * two rows below them. */
+  test("a site's warbands stand inside the card's top edge, left of its " +
+      "printed die, and its pawns take the rows below them"):
+    assertRect(siteWarbandRow(0, 0), 296.05, 435.63, 352.74, 106.89)
     assertRect(sitePawnRow(0, 0), 124.52, 557.8, 588.72, 292.67)
     sites.foreach { (column, row) =>
       val frame = siteFrame(column, row)
       val card = siteCard(column, row)
-      val die = siteDefenseDie(column, row)
+      val printedDie = card.x + 666 * card.w / 770
       val warbands = siteWarbandRow(column, row)
       val pawns = sitePawnRow(column, row)
-      assert(die.within(card), die.toString)
-      // Its right and top edges are the print's: it grows left and down.
-      assertEqualsDouble(die.right, card.x + 754 * card.w / 770, 0.01)
       assert(warbands.within(frame) && pawns.within(frame))
       assert(warbands.y <= frame.y + frame.h * 0.02, warbands.toString)
-      assert(warbands.right < die.x, warbands.toString)
+      assert(warbands.right < printedDie, warbands.toString)
+      assertEqualsDouble(printedDie - warbands.right, frame.w * 0.01, 0.01)
       // Three warbands, the second and third each half under the one
       // before, and the count's chip.
       assert(warbands.w >= warbands.h * 3.3, warbands.toString)
-      assert(pawns.y > die.bottom && pawns.y > warbands.bottom)
+      assert(pawns.y > warbands.bottom)
       // The lower row of pawns starts half a place in, right of the
       // power shield the card prints at its lower left.
       assert(pawns.x + pawns.w / PawnGridColumns >=
