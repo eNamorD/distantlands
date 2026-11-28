@@ -656,3 +656,85 @@ Decision: removed. The hover note stays on the wedge; the tracker's
 label and its line carry the lock for assistive technology. R58's
 clause on the accessible name is rewritten.
 Slice/files: slice 6 review; `WorldBoardRenderer.roundTracker`.
+
+## Site pieces and offered cards (2026-11-27)
+
+The owner's review of Malleable Frog's mock-up of a site, mocked up in the
+browser and approved by the owner.
+
+**R68. Purple is the Empire's alone.**
+Question: the Empire's warband glyph wore a ring so it would not be
+mistaken for a purple player's (slice 1's R7).
+Decision: no lineage is purple. Purple is the Chancellor's, and every
+purple warband is the Empire's, the Chancellor's and the Citizens' alike.
+The new-game page never offered purple; the server now refuses it as a
+participant's colour too. The ring is removed.
+Slice/files: `TrustedGameProtocolCodec`, `frontend/styles.css`.
+
+**R69. Pawns in two staggered rows.**
+Decision: rewrites R48. A site's pawns stand in two rows of three on a
+grid of seven columns: a pawn takes two, the upper row starts at the
+first column and the lower row at the second, half a place right and a
+little over the upper. With three or fewer only the upper row is used,
+at the same size. The box runs from 25.5% to 83% of the frame's height,
+under the warbands, and its lower row starts right of the
+power shield. The names stay shown.
+Slice/files: `MatLayout.sitePawnRow`, `frontend/styles.css`.
+
+**R70. Overlapping warbands inside the top edge.**
+Decision: rewrites R49's place and R63. The warband row lies inside the
+card's top edge, a fifth of the frame's height tall, and ends just left
+of the die the card prints (x 666 to 754, y 14 to 102 of the 770 by
+596 image, the same on all 24). One warband is one picture, two are two overlapping, three
+or more are three overlapping and an "x#" chip; each picture after the
+first lies half under the one before. The row is as long as three
+pictures and the chip whatever the count, and the pictures start at its
+left, so a picture keeps its place.
+Slice/files: `MatLayout.siteWarbandRow`, `SitePieces.warbandRow`,
+`frontend/styles.css`.
+
+**R71. No magnified die.**
+Question: the defense number is printed on the site card's art, and at
+table zoom it is hard to read; the drawn defense hides under art.
+Decision: the site shows only the die its card prints. A copy of the
+printed die, cut from the card's image and drawn 1.6 times its size, was
+built and withdrawn on the owner's review: it did not look good enough.
+The heading's defense stays what assistive technology reads.
+Slice/files: none.
+
+**R72. Outlines, not boxes.**
+Decision: rewrites R61 and R66. Over art a site's pieces lose their dark
+chip and are outlined along their own shape, Bright Cream, and the
+Empire's warbands in gold (the favor's gold). A pawn's name and a
+force's count keep a dark chip; R65's Bright Cream words stand.
+Slice/files: `frontend/styles.css`.
+
+**R73. An offered card's ring.**
+Question: a card's image covered the 2px ring drawn inside it, so the
+battle plans a player could pick were hard to find.
+Decision: on a card the ring is drawn over the image, twice as wide, on
+a layer that takes no pointer and lies under the pick's badge, and a
+line and a glow stand outside the card at rest, brighter under the
+pointer. Every offered card gets it, not only battle plans.
+Slice/files: `frontend/styles.css`.
+
+**R74. Loose tokens kept in their corner.**
+Question: on the zoomed-out map the loose tokens are set at the glance
+size, up to 3.6 times larger, and ran over the warbands at the card's top
+edge.
+Decision: the tokens stand in a corner the mat places on the card, from
+its left to just short of the warbands and as tall as their row. Their
+size is the glance size, but no more than 60% of the corner's height or
+24% of its width, so zoomed out they shrink with the site. The owner
+accepted that they read less well there.
+Slice/files: `MatLayout.siteTokenCorner`, `ServerUiSupport.siteHeading`,
+`frontend/styles.css`.
+
+**R75. A board's warbands as their piece.**
+Decision: the players pane shows a board's warbands as the piece the
+player places and the count, like favor and secrets, in place of the word
+"Warbands". An Exile's piece is their colour; the Chancellor's and a
+Citizen's are the Empire's purple, since a Citizen's warbands are the
+Chancellor's Imperial warbands. The figure's accessible name stays
+"Warbands N" and its hover note is unchanged.
+Slice/files: `WorldBoardRenderer.playerBoards`.

@@ -92,7 +92,7 @@ class PlayerBoardSuite extends munit.FunSuite:
   /** The track has a ceiling, so Supply reads against it: "7/7" says the
     * Act cannot buy any more of it, where "7" alone says nothing.
     */
-  test("favor and secrets are glyphs, warbands and supply stay words"):
+  test("warbands, favor and secrets are glyphs, supply stays words"):
     // Red has 3 warbands, 2 favor and 1 of 2 secrets faceup, and 7 Supply
     // against a track that holds 7.
     val tracked = board.withWarbands(3).withFavor(2)
@@ -100,9 +100,32 @@ class PlayerBoardSuite extends munit.FunSuite:
     val resources = firstMatch(render(tracked, supplyMaximum = 7),
       ".resources").getOrElse(fail("no resources"))
     assertEquals(all(resources, ".token-glyph").map(_.getAttribute("aria-label")),
-      Vector("favor", "secret"))
+      Vector("warband", "favor", "secret"))
     assertEquals(all(resources, ".resource").map(_.textContent),
-      Vector("Warbands 3", "2", "1/2", "Supply 7/7"))
+      Vector("3", "2", "1/2", "Supply 7/7"))
+    assertEquals(all(resources, ".resource").head.getAttribute("aria-label"),
+      "Warbands 3")
+
+  /** Game art ruling R75: the warbands on a board are drawn as the piece
+    * the player places, in their own colour for an Exile and in the
+    * Empire's purple for the Chancellor and a Citizen, whose warbands are
+    * Imperial. */
+  test("a board's warbands are the piece in the colour its player places"):
+    def warbandGlyph(player: GamePlayer): dom.Element =
+      val node = WorldBoardRenderer.playerBoards(
+        TestProjections.actingProjection(players = Vector(player))
+          .copy(playerBoards = Vector(quietBoard(player.playerId)
+            .withWarbands(2))), player.playerId)
+      firstMatch(node, ".resources .token-warband")
+        .getOrElse(fail("no warband"))
+    Vector(redExile -> "force-red",
+      GamePlayer("blue", "Blue", "Chancellor", PlayerColor.Blue) ->
+        "force-empire",
+      GamePlayer("blue", "Blue", "Citizen", PlayerColor.Blue) ->
+        "force-empire").foreach { (player, colour) =>
+      assert(warbandGlyph(player).classList.contains(colour),
+        s"${player.role}: ${warbandGlyph(player).getAttribute("class")}")
+    }
 
   /** Two labelled rows cost more height than the pane has, and the box shape
     * already says which card is a relic, exactly as it does at a site. A

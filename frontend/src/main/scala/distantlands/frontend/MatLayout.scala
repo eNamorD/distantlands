@@ -93,15 +93,52 @@ private[frontend] object MatLayout:
     * (game art ruling R48). */
   val PawnsPerSite = 6
 
-  /** The row a site's pawns stand in, on its card: under the resources
-    * and the die the card prints. */
-  def sitePawnRow(column: Int, row: Int): MatRect =
-    inFrame(column, row, 0.04, 0.19, 0.92, 0.30)
+  /** The columns of a site's pawn grid (game art ruling R69): a pawn
+    * takes two, the upper row of three from the first and the lower row
+    * of three from the second, half a place right and over the upper. */
+  val PawnGridColumns = 7
 
-  /** The row a site's warbands stand in, under its pawns and over the
-    * shield and the name the card prints. */
+  /** The box a site's pawns stand in, on its card: two rows under its
+    * warbands, the lower row starting right of the power
+    * shield the card prints (game art ruling R69). */
+  def sitePawnRow(column: Int, row: Int): MatRect =
+    inFrame(column, row, 0.08, 0.255, 0.88, 0.575)
+
+  /** How many row heights a site's warband row is long: three pieces,
+    * each after the first half under the one before, then the count's
+    * chip (game art ruling R70). */
+  private val WarbandRowLength = 3.3
+
+  /** The row a site's warbands stand in: inside the card's top edge, a
+    * fifth of its height, ending just left of the die the card prints
+    * (site pieces ruling R70). It is as long as three pieces and the
+    * count, however many stand there, so a piece keeps its place. */
   def siteWarbandRow(column: Int, row: Int): MatRect =
-    inFrame(column, row, 0.04, 0.50, 0.92, 0.20)
+    val frame = siteFrame(column, row)
+    val die = onSiteCard(column, row, DieLeft, DieTop, DieRight, DieBottom)
+    val height = frame.h * 0.21
+    val width = height * WarbandRowLength
+    MatRect(die.x - frame.w * 0.01 - width, frame.y + frame.h * 0.015,
+      width, height)
+
+  /** The corner a site's loose tokens stand in, where the card prints
+    * its starting resources: inside its top edge, from its left to just
+    * short of the warbands, as tall as their row (game art ruling R74).
+    * Its size caps the tokens', so tokens set large on the zoomed-out
+    * map never reach the warbands. */
+  def siteTokenCorner(column: Int, row: Int): MatRect =
+    val frame = siteFrame(column, row)
+    val warbands = siteWarbandRow(column, row)
+    val gap = frame.w * 0.01
+    MatRect(frame.x + gap, warbands.y, warbands.x - gap - (frame.x + gap),
+      warbands.h)
+
+  /** Where every site card prints its die, in the image's own pixels:
+    * the same on all 24. */
+  private val DieLeft = 666.0
+  private val DieTop = 14.0
+  private val DieRight = 754.0
+  private val DieBottom = 102.0
 
   /** A site card's image, in its own pixels, and the shield it prints its
     * powers in at its lower left: the same on every site card

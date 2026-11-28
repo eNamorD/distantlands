@@ -55,11 +55,11 @@ class SitePiecesSuite extends munit.FunSuite:
     assertEquals(pawn.textContent, "Red")
     assertEquals(pawn.getAttribute(HoverTip.Attribute), "Red")
 
-  /** R48: the row has six places; a pawn takes one from the left, in the
-    * order the projection gives, and the markup of one pawn is the same
-    * among six as alone. */
-  test("six pawns stand in one row, and one pawn is drawn the same " +
-      "alone as among six"):
+  /** R48, rewritten by R69: the pawns stand in two rows of three, in
+    * the order the projection gives; the markup of one pawn is the same
+    * among six as alone, and the stylesheet places each. */
+  test("six pawns stand in the order given, and one pawn is drawn the " +
+      "same alone as among six"):
     val alone = one(siteWithPieces(Vector("red")), ".pawn").outerHTML
     val six = all(siteWithPieces(colours.map(_.key)), ".site-pawns > .pawn")
     assertEquals(six.map(_.textContent),
@@ -80,21 +80,21 @@ class SitePiecesSuite extends munit.FunSuite:
     assertEquals(force.getAttribute(HoverTip.Attribute), "Red Exile x2")
     assertEquals(force.getAttribute("data-ruler-kind"), "player")
     assertEquals(force.getAttribute("data-ruler-player-id"), "red")
-    // Five or fewer are drawn singly, side by side (R63): no count.
+    // One or two are drawn singly, overlapping (R70): no count.
     assertEquals(all(force, ":scope > *").map(_.getAttribute("class")),
       Vector("token-glyph token-warband", "token-glyph token-warband"))
     assertEquals(all(force, ":scope > *").map(_.getAttribute("aria-hidden")),
       Vector("true", "true"))
 
-  /** R63: the number that decides is the force's warbands on the site.
-    * One to five are that many pictures; six or more are one picture and
-    * the count. The name and the note always state the number. */
-  test("up to five warbands are drawn one a picture, more as one " +
-      "picture and a count"):
+  /** R70, which rewrites R63: one or two warbands are that many
+    * pictures; three or more are three pictures and the count. The name
+    * and the note always state the number. */
+  test("one or two warbands are drawn one a picture, three or more as " +
+      "three pictures and a count"):
     def forceOf(count: Int): dom.Element =
       one(siteWithPieces(Vector.empty, Some(SiteForces.Bandit(count,
         "Bandit Warbands"))), ".site-force")
-    (1 to 5).foreach { count =>
+    (1 to 2).foreach { count =>
       val force = forceOf(count)
       assertEquals(all(force, ":scope > .token-warband").size, count)
       assertEquals(all(force, ".site-force-count"), Vector.empty)
@@ -103,16 +103,27 @@ class SitePiecesSuite extends munit.FunSuite:
       assertEquals(force.getAttribute(HoverTip.Attribute),
         s"Bandit Warbands x$count")
     }
-    Vector(6, 12).foreach { count =>
+    Vector(3, 6, 12).foreach { count =>
       val force = forceOf(count)
       assertEquals(all(force, ":scope > *").map(_.getAttribute("class")),
-        Vector("token-glyph token-warband", "site-force-count"))
+        Vector.fill(3)("token-glyph token-warband") :+ "site-force-count")
       assertEquals(one(force, ".site-force-count").textContent, s"x$count")
       assertEquals(one(force, ".site-force-count")
         .getAttribute("aria-hidden"), "true")
       assertEquals(force.getAttribute("aria-label"),
         s"Bandit Warbands x$count")
     }
+
+  /** R74: the loose tokens stand in the corner MatLayout places on the
+    * card, in the heading's order, before the site's name. */
+  test("a site's loose tokens stand in the corner MatLayout places on " +
+      "its card"):
+    val site = siteWithPieces(Vector.empty)
+    val corner = one(site, ".site-heading > .site-token-corner")
+    assertEquals(box(corner), MatLayout.siteTokenCorner(1, 0).percentOf(row))
+    assertEquals(all(corner, ":scope > *").map(_.getAttribute("class")),
+      Vector("site-tokens"))
+    assertEquals(one(site, ".site-heading").firstElementChild, corner)
 
   test("the Empire's and the bandits' warbands carry their kind and " +
       "their colour class"):

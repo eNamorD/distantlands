@@ -352,7 +352,9 @@ the log, and never stand for a suit, a player or a die. Every tag clears
 **The Shape First Rule.** Every suit, token and die has its own glyph. Color
 only keeps them from blurring; it never carries meaning alone. A token glyph
 is 1.25em of its line (`.token-glyph`); the strip's resource figures carry
-it at 1.3em and a card header at 1.5em. A cost names its favor and secrets
+it at 1.3em and a card header at 1.5em. The strip's warbands are the
+piece the player places, an Exile's in their colour and an Imperial
+player's in purple, before the count (game art ruling R75). A cost names its favor and secrets
 by glyph, each right after its count at 1.1em ("1 Supply · 1 [favor] · 1
 [favor-burnt]"); Supply has no glyph and stays a word, and a burnt part is
 its own count beside its cracked glyph, never folded into the paid one. A
@@ -595,6 +597,10 @@ brass inset ring for a board option, a soft brass halo on hover, a
 2px selection-blue inset ring when picked, a Cream Focus outline (2px, offset
 -3px) for keyboard focus inside the table, and a 3px white outline on the
 host page.
+An offered card is the exception to "no resting shadows": its image
+covers a ring drawn inside it, so the ring is drawn over the image twice
+as wide, and a brass line and the option glow stand outside the card at
+rest, brighter under the pointer (game art ruling R73).
 
 ### Shadow Vocabulary
 - **Target halo** (`box-shadow: 0 0 0 4px rgba(241, 199, 129, 0.5)`, twice
@@ -868,22 +874,29 @@ their own log lines.
 ### Sites
 A site is the board's unit: a site card of the real ratio in the frame the
 mat prints for it, with its three card slots to its right (Layout). On the
-card: Site fill, Line border, 9px radius; loose tokens in the upper left
-and defense in the upper right, as the card prints its resources and its
-die; then a row of pawns and a row of warbands; then the print's band at
-its foot, the power shield at the lower left and the name right of it; the
+card: Site fill, Line border, 9px radius; loose tokens in a corner at
+the upper left, left of the warbands and never larger than it holds, so
+they shrink with the site on the zoomed-out map (R74), and defense in
+the upper right, as the card prints its resources and its
+die; inside its top edge the warbands, left of the die; then two rows
+of pawns; then the print's band at its foot, the power shield at the
+lower left and the name right of it; the
 requirement stands at the face's right over the name band, at its own
-width, and takes no pointer, so it never covers the shield. The two rows are boxes the mat's layout places
-on the card (pawns from 19% of the frame's height for 30%, warbands from
-50% for 20%), and every length inside them is a share of the row, so a
-piece is the same share of its site at every zoom (game art rulings R48
-to R52). The pawn row has six places, one a seat; a pawn takes one from
-the left and is the same size alone as among six. A pawn is its piece, a
-disc of its player's colour, over its player's name, cut with an ellipsis.
-A site's warbands are the ruler's pieces side by side, each as tall as the
-row, up to five; six or more are one piece and "x6" (R63), in
-the force's colour (the Empire's glyph ringed, so it does not rest on
-colour alone: R7); the force's words are its name and hover note. Each
+width, and takes no pointer, so it never covers the shield. The pawns
+and the warbands are boxes the mat's layout places on the card,
+and every length inside them is a share of the box, so a piece is the
+same share of its site at every zoom (game art rulings R48 to R52, R69
+and R70). The pawns stand in two rows of three on seven columns: a pawn
+takes two, the lower row starts half a place right of the upper and a
+little over it, and three or fewer use the upper row alone, at the same
+size (R69). A pawn is its piece, a disc of its player's colour, over its
+player's name, cut with an ellipsis. A site's warbands stand in a row
+inside the card's top edge that ends at the die the card prints: one
+picture, two overlapping, or three overlapping and "x#", each picture
+after the first half under the one before, starting at the row's left
+so a picture keeps its place (R70), in the force's colour; purple is the Empire's alone
+(R68). The site shows only the die its card prints (R71); the
+force's words are its name and hover note. Each
 power is a button on the part of the shield the card prints it in: the
 whole shield for one, left and right of the shield's line for two, the
 Coast above the Island on an island (R55). Drawn, a part is a Line
@@ -1108,12 +1121,10 @@ hover note.
   black player's colour measured 2.6 : 1 (R59, R60, R65). The piece's
   picture carries the player's colour; with art off the words keep it.
   The chips are a bank's count, a pile's count, the tracker's lines,
-  loose tokens on a site, a banner's resources, and the pieces: a pawn
-  has one ground behind its piece and its name together, a layer inside
-  the pawn so an offered pawn has it too, inside its ring, while a
-  selected pawn shows its own fill instead; a warband entry has one
-  behind its pieces and its count (R61). On these grounds the black
-  pieces carry a doubled Bright Cream edge (R66).
+  loose tokens on a site, a banner's resources, a pawn's name and a
+  force's count. A site's pieces have no chip: each is outlined along
+  its own shape in Bright Cream, and the Empire's warbands in gold
+  (`--empire-edge`, R72).
 - **Site powers.** A site's power buttons are controls, not print. Each
   stands on the part of the shield the site's card prints its power in;
   over the art its label and its drawn outline hide with the print and
