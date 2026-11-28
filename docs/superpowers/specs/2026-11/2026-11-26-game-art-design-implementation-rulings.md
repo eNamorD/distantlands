@@ -841,8 +841,10 @@ Travel and Search modifiers' emblems. The chip is a size container, so its
 contents are a share of it at every zoom. Every chip, and every Visions
 Drawn cell, carries a hover note in both modes: "Travel from the
 Cradle..." with one line per region, "Searching the Cradle discard pile
-costs 2 Supply", and "With 2 Visions Drawn, Searching the World Deck costs
-3 Supply" for the current count. The numbers are the mat's, held in the
+costs 2 Supply", and for each world deck bracket, and the cells under it,
+what its own counts cost: "With 0 Visions Drawn...", "With 1 or 2 Visions
+Drawn...", "With 3 or more Visions Drawn...". The brackets are three
+places, so each says what it means rather than the current count. The numbers are the mat's, held in the
 frontend, which cannot use the engine's `TravelRules` and `SearchRules`;
 they agree today.
 Slice/files: `MatCostStrips`, `MatLayout`, `PowerMarks.actionEmblem`,

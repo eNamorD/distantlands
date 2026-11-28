@@ -461,11 +461,11 @@ private[frontend] object WorldBoardRenderer:
     track.setAttribute("role", "img")
     track.setAttribute("aria-label", s"Visions Drawn $count")
     // The mat prints the world deck's search cost over the cells (R84).
-    MatCostStrips.worldSearch(count).foreach(track.appendChild)
+    MatCostStrips.worldSearch.foreach(track.appendChild)
     MatLayout.visionCells.zipWithIndex.foreach { (cell, at) =>
       val printed = place(text("span", "vision-cell printed", at.toString),
         cell)
-      HoverTip.set(printed, MatCostStrips.worldSearchNote(count))
+      HoverTip.set(printed, MatCostStrips.visionCellNote(at))
       track.appendChild(printed)
     }
     track.appendChild(place(text("span", "visions-drawn-label printed",

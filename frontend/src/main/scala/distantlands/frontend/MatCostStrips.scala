@@ -24,15 +24,11 @@ private[frontend] object MatCostStrips:
   private val DiscardSearchSupply = 2
 
   /** The world deck's search cost over each bracket of cells, with the
-    * counts of Visions Drawn the bracket covers. */
-  private val worldSearchSupply: Vector[(Int, Range)] =
-    Vector(2 -> (0 to 0), 3 -> (1 to 2), 4 -> (3 to 5))
-
-  /** The Supply to search the world deck with `visions` drawn; a count past
-    * the track's end costs as its last cell. */
-  def worldSearchCost(visions: Int): Int =
-    worldSearchSupply.find(_._2.contains(visions))
-      .map(_._1).getOrElse(worldSearchSupply.last._1)
+    * cells the bracket covers and how its note names their counts; the
+    * last bracket also covers a count past the track's end. */
+  private val worldSearchSupply: Vector[(Int, Range, String)] = Vector(
+    (2, 0 to 0, "0 Visions Drawn"), (3, 1 to 2, "1 or 2 Visions Drawn"),
+    (4, 3 to 5, "3 or more Visions Drawn"))
 
   /** The chip of travel costs from `column`'s region, in the mat's order:
     * the regions left to right, each by its arrow. */
@@ -58,20 +54,25 @@ private[frontend] object MatCostStrips:
       s"costs $DiscardSearchSupply Supply")
     badge
 
-  /** The three chips of the world deck's search cost, over their cells. */
-  def worldSearch(visions: Int): Vector[dom.Element] =
-    worldSearchSupply.zip(MatLayout.worldSearchCosts).map { case ((cost, _), at) =>
-      val bracket = chip("search-cost", "search", at)
-      bracket.appendChild(text("span", "cost-number", cost.toString))
-      HoverTip.set(bracket, worldSearchNote(visions))
-      bracket
+  /** The three chips of the world deck's search cost, over their cells,
+    * each noting what its own counts cost. */
+  def worldSearch: Vector[dom.Element] =
+    worldSearchSupply.zip(MatLayout.worldSearchCosts).map {
+      case ((cost, _, counts), at) =>
+        val bracket = chip("search-cost", "search", at)
+        bracket.appendChild(text("span", "cost-number", cost.toString))
+        HoverTip.set(bracket, worldSearchNote(cost, counts))
+        bracket
     }
 
-  /** What a search of the world deck costs with `visions` drawn. */
-  def worldSearchNote(visions: Int): String =
-    val drawn = if visions == 1 then "Vision Drawn" else "Visions Drawn"
-    s"With $visions $drawn, Searching the World Deck costs " +
-      s"${worldSearchCost(visions)} Supply"
+  /** The note of the bracket over the Visions Drawn cell `cell`. */
+  def visionCellNote(cell: Int): String =
+    val (cost, _, counts) = worldSearchSupply.find(_._2.contains(cell))
+      .getOrElse(worldSearchSupply.last)
+    worldSearchNote(cost, counts)
+
+  private def worldSearchNote(cost: Int, counts: String): String =
+    s"With $counts, Searching the World Deck costs $cost Supply"
 
   private def travelNote(column: Int): String =
     (s"Travel from the ${regionNames(column)}..." +:

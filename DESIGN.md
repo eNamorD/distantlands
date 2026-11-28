@@ -554,7 +554,8 @@ by arrows in the mat's order, and a chip with the Search modifier's spyglass
 and the Supply to search its discard; over the Visions Drawn cells, three
 spyglass chips with the world deck's search cost. They are printed content,
 hidden under the mat's image, and each has a hover note in both modes that
-says its costs in words, the world deck's for the current count. In an Empire game the
+says its costs in words; each world deck bracket, and the cells under it,
+names the counts it covers. In an Empire game the
 wheel also prints the end die's Stable Regime targets as the mat does: a
 die in the round die's purple with brass pips on the line after rounds 5, 6 and 7,
 showing 6, 5 and 3, its rule in its hover note. The dice dim while the

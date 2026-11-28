@@ -94,15 +94,15 @@ class MatCostStripsSuite extends munit.FunSuite:
       Vector("2", "3", "4"))
     brackets.foreach(bracket => assert(bracket.classList.contains("printed")))
 
-  test("the brackets and cells say what a world deck search costs now"):
-    Vector(0 -> "With 0 Visions Drawn, Searching the World Deck costs 2 Supply",
-      1 -> "With 1 Vision Drawn, Searching the World Deck costs 3 Supply",
-      2 -> "With 2 Visions Drawn, Searching the World Deck costs 3 Supply",
-      3 -> "With 3 Visions Drawn, Searching the World Deck costs 4 Supply",
-      7 -> "With 7 Visions Drawn, Searching the World Deck costs 4 Supply")
-      .foreach { (visions, text) =>
-        val track = one(worldWith(visions), ".visions-drawn")
-        val noted = all(track, ":scope > :is(.search-cost, .vision-cell)")
-        assertEquals(noted.size, 9)
-        noted.foreach(node => assertEquals(note(node), text))
-      }
+  test("each bracket, and each cell under it, says what its own counts " +
+      "cost, whatever the count now"):
+    val notes = Vector(
+      "With 0 Visions Drawn, Searching the World Deck costs 2 Supply",
+      "With 1 or 2 Visions Drawn, Searching the World Deck costs 3 Supply",
+      "With 3 or more Visions Drawn, Searching the World Deck costs 4 Supply")
+    Vector(0, 2, 7).foreach { visions =>
+      val track = one(worldWith(visions), ".visions-drawn")
+      assertEquals(all(track, ":scope > .search-cost").map(note), notes)
+      assertEquals(all(track, ":scope > .vision-cell").map(note),
+        Vector(notes(0), notes(1), notes(1), notes(2), notes(2), notes(2)))
+    }
