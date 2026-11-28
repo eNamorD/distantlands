@@ -183,6 +183,10 @@ cold run (a new state) and a warm run (the same state again) separately.
 The numbers are recorded in this document before slice 1, after slice 1 and
 after slice 2, each from the standalone JVM.
 
+Before slice 1 (2026-11-28): park and read as in the table under "Problem";
+the command at five Beast sites with Wild Allies took 1341 ms cold and 1313 ms
+warm.
+
 **Budget.** A warm read takes under 50 ms; the benchmark fails otherwise. A
 cold run is reported with no hard limit. After slice 2 the cold number goes
 to the product owner, who decides whether the staged menu is needed.
