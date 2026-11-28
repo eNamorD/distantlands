@@ -34,17 +34,37 @@ class SettingsDialogSuite extends munit.FunSuite:
   private def withheld(browser: TestBrowser): Boolean =
     switch(browser).getAttribute("aria-disabled") == "true"
 
-  test("every player has a Settings button in the Players pane header, " +
-      "beside Dev tools when those are shown"):
+  test("every player has Reference and Settings buttons in the Players " +
+      "pane header, beside Dev tools when those are shown"):
     withShell() { browser =>
       assertEquals(all(browser.mount,
         ".pane-players .pane-header .header-controls > button")
-        .map(_.textContent), Vector("Settings"))
+        .map(_.textContent), Vector("Reference", "Settings"))
     }
     withShell(developmentTools = true) { browser =>
       assertEquals(all(browser.mount,
         ".pane-players .pane-header .header-controls > button")
-        .map(_.textContent), Vector("Settings", "Dev tools"))
+        .map(_.textContent), Vector("Reference", "Settings", "Dev tools"))
+    }
+
+  test("Reference, Settings and Dev tools share one place: opening one " +
+      "closes the others"):
+    withShell(developmentTools = true) { browser =>
+      val reference = one(browser.mount, ".reference-toggle")
+        .asInstanceOf[dom.html.Button]
+      val referencePanel = one(browser.mount, ".reference-panel")
+      val dev = one(browser.mount, ".dev-toggle")
+        .asInstanceOf[dom.html.Button]
+      reference.click()
+      assert(!referencePanel.hasAttribute("hidden"))
+      toggle(browser).click()
+      assert(referencePanel.hasAttribute("hidden"))
+      assert(!panel(browser).hasAttribute("hidden"))
+      reference.click()
+      assert(panel(browser).hasAttribute("hidden"))
+      assert(!referencePanel.hasAttribute("hidden"))
+      dev.click()
+      assert(referencePanel.hasAttribute("hidden"))
     }
 
   test("the button opens a dialog headed Settings and moves focus to " +
