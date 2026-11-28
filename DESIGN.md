@@ -876,7 +876,9 @@ A site is the board's unit: a site card of the real ratio in the frame the
 mat prints for it, with its three card slots to its right (Layout). On the
 card: Site fill, Line border, 9px radius; loose tokens in a corner at
 the upper left, left of the warbands and never larger than it holds, so
-they shrink with the site on the zoomed-out map (R74), and defense in
+they shrink with the site on the zoomed-out map (R74), over a frosted
+plate where the card prints starting resources, so over art the print
+never stands in for tokens taken (R76), and defense in
 the upper right, as the card prints its resources and its
 die; inside its top edge the warbands, left of the die; then two rows
 of pawns; then the print's band at its foot, the power shield at the

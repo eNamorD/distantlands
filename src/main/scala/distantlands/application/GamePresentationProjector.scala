@@ -139,7 +139,8 @@ private[application] final class GamePresentationProjector(
         edificeLabel(value.id, value.side), Some(edificeCardDetails(value)))
 
   /** A site's projection: `cards`, `relics`, `forces` and `festival` as
-    * given, with its printed facts from the catalog. */
+    * given, with its printed facts from the catalog, among them whether
+    * its card prints starting resources. */
   private def siteShape(siteId: SiteId, loose: Tokens,
       cards: Vector[SiteCardProjection], relics: Vector[CardDetailsProjection],
       forces: Option[SiteForcesProjection], festival: Boolean)
@@ -154,7 +155,8 @@ private[application] final class GamePresentationProjector(
       definition.flatMap(_.forgeRequirements).map(tokens =>
         ForgeCostProjection(tokens.favor, tokens.secrets)),
       definition.toVector.flatMap(_.handlers).map(sitePower),
-      forces, festival)
+      forces, festival,
+      definition.exists(_.startingResources != Tokens.empty))
 
   private def forceProjection(forces: SiteForces.Occupied,
       ready: ReadyGame): SiteForcesProjection =

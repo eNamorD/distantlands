@@ -3,7 +3,7 @@ package distantlands.application
 import distantlands.catalog.Site
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite,
   BuriedGiantSite, DeepWoodsSite, DesolateShoreSite, DunesSite, FairIsleSite,
-  GoldenValleySite}
+  GoldenValleySite, MinesSite, ShroudedWoodsSite, SolitaryPillarSite}
 import distantlands.gameplay.powers.action.{FaeMerchantCard, SecondChanceCard}
 import distantlands.gameplay.powers.campaign.{CursedCauldronCard,
   NatureWorshipCard, StickyFireCard, WrestlersCard}
@@ -210,6 +210,14 @@ class GameApplicationServiceProjectionSuite extends munit.FunSuite:
       site.siteId -> _)).toMap,
       bySite(BrokenPeaksSite -> 4, BuriedGiantSite -> 6, DesolateShoreSite -> 5,
         DunesSite -> 4, FairIsleSite -> 3))
+
+  test("only a site whose card prints starting resources says it prints them"):
+    val sites = ownDetails.world.flatMap(_.sites)
+    val printing = Set(BrokenPeaksSite, FairIsleSite, MinesSite,
+      ShroudedWoodsSite, SolitaryPillarSite).map(_.id.value)
+    assert(sites.exists(_.siteId == BrokenPeaksSite.id.value))
+    assertEquals(sites.filter(_.printsStartingResources).map(_.siteId).toSet,
+      printing.intersect(sites.map(_.siteId).toSet))
 
   /** The hand is a preview, not a question: it is drawn while the walker is
     * asking about something else (the starting site), and goes quiet the

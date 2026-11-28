@@ -125,6 +125,23 @@ class MatLayoutSuite extends munit.FunSuite:
       assert(corner.w > warbands.h, corner.toString)
     }
 
+  /** Where five site cards print their starting resources (game art
+    * ruling R76): the same box on each, x 10 to 146 and y 10 to 116 of
+    * the 770 by 596 image, inside the card's upper left, under the
+    * loose tokens' corner and clear of the warbands. */
+  test("the cover over a card's printed starting resources lies in its " +
+      "upper left, clear of the warbands"):
+    sites.foreach { (column, row) =>
+      val card = siteCard(column, row)
+      val cover = sitePrintedResources(column, row)
+      val corner = siteTokenCorner(column, row)
+      assert(cover.within(card), cover.toString)
+      assertEqualsDouble(cover.x, card.x + 10 * card.w / 770, 0.01)
+      assertEqualsDouble(cover.w, 136 * card.w / 770, 0.01)
+      assert(cover.right < siteWarbandRow(column, row).x, cover.toString)
+      assert(cover.x <= corner.x && cover.y <= corner.y, cover.toString)
+    }
+
   /** The shield a site card prints its powers in is the same on all 24
     * site images (770 by 596): x 21 to 160, from its peak at y 425 to
     * the card's foot. The image covers the card's box, scaled to its
