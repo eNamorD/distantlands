@@ -171,6 +171,20 @@ private[frontend] object MatLayout:
     MatRect(card.x + left * scale, y(top), (right - left) * scale,
       y(bottom) - y(top))
 
+  /** Where a site card prints its starting resources, in the image's own
+    * pixels: the same box on the five that print any (game art ruling
+    * R76), with a little room round the drawn tokens. */
+  private val PrintedResourcesLeft = 10.0
+  private val PrintedResourcesTop = 10.0
+  private val PrintedResourcesRight = 146.0
+  private val PrintedResourcesBottom = 116.0
+
+  /** The box the table covers over a site card's printed starting
+    * resources, so the print never stands in for tokens taken. */
+  def sitePrintedResources(column: Int, row: Int): MatRect =
+    onSiteCard(column, row, PrintedResourcesLeft, PrintedResourcesTop,
+      PrintedResourcesRight, PrintedResourcesBottom)
+
   /** The shield a site's card prints its powers in. */
   def sitePowerShield(column: Int, row: Int): MatRect =
     onSiteCard(column, row, ShieldLeft, ShieldTop, ShieldRight, SiteImageH)

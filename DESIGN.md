@@ -878,7 +878,9 @@ mat prints for it, with its three card slots to its right (Layout). On the
 card: Site fill with 18% of the site's own tint, the hue of its card's
 colouring (R83), Line border, 9px radius; loose tokens in a corner at
 the upper left, left of the warbands and never larger than it holds, so
-they shrink with the site on the zoomed-out map (R74), and the defense
+they shrink with the site on the zoomed-out map (R74), over a frosted
+plate where the card prints starting resources, so over art the print
+never stands in for tokens taken (R76), and the defense
 badge in the upper right where the card prints its die: a die's outline
 in Defense blue holding the count in Bright Cream, the dice its accessible
 name (R80); inside its top edge the warbands, left of the die; then two rows

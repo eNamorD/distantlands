@@ -376,6 +376,17 @@ class ProjectionProtocolSuite extends munit.FunSuite:
       region("sites").arr.foreach(site => site.obj.remove("festival")))
     assert(GameProjectionCodec.decode(ujson.write(raw)).isLeft)
 
+  test("a site's printed starting resources flag round-trips, and a site " +
+      "payload without it is refused"):
+    val printing = projection.copy(world = projection.world.map(region =>
+      region.copy(sites = region.sites.map(
+        _.copy(printsStartingResources = true)))))
+    assertRoundTrips(printing)
+    val raw = ujson.read(GameProjectionCodec.encode(printing))
+    raw("world").arr.foreach(region => region("sites").arr.foreach(site =>
+      site.obj.remove("printsStartingResources")))
+    assert(GameProjectionCodec.decode(ujson.write(raw)).isLeft)
+
   /** Task 5b: a decision's panel copy is two OPTIONAL strings, so the
     * absent case has to round-trip as faithfully as the present one. The
     * populated projection above covers the present case; this covers a

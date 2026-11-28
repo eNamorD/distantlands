@@ -360,6 +360,13 @@ private[frontend] object WorldBoardRenderer:
     // The image fills the face; the site's printed words lie in the row,
     // so the row is the box that turns ready.
     ArtLayer.attach(face, ArtCatalog.cardFace(site.label), Some(control))
+    // The starting resources the card prints, covered under the live
+    // tokens (game art ruling R76). The stylesheet shows it over art only.
+    if site.printsStartingResources then
+      val cover = place(element("div", "site-print-cover"),
+        MatLayout.sitePrintedResources(column, row), rowRect)
+      cover.setAttribute("aria-hidden", "true")
+      control.appendChild(cover)
     val heading = siteHeading(site)
     Option(heading.querySelector(".site-token-corner")).foreach(corner =>
       place(corner, MatLayout.siteTokenCorner(column, row), rowRect))

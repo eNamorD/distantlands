@@ -524,6 +524,10 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   container-type: size; }
 .mat-board .site-token-corner > .site-tokens {
   font-size: min(var(--glance-text, 1em), 60cqh, 24cqw); }
+/* The box over a card's printed starting resources (game art ruling
+   R76). It draws nothing with art off, where the card the table draws
+   prints none; the art rules frost it. */
+.mat-board .site-print-cover { pointer-events: none; container-type: size; }
 /* The defense is a badge where the card prints its die (R80): a die's
    outline in the defense colour holding the count, a share of its box at
    every zoom. The dice, its long form, step out of sight but stay what
@@ -2561,6 +2565,14 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .mat-board.art-ready .track-note .player-ref {
   color: var(--cream-bright); }
 .site.art-ready .site-tokens:empty { background: none; box-shadow: none; }
+/* A card's printed starting resources are frosted over (R76): the live
+   tokens stand on the plate, so the print never stands in for tokens
+   taken. The blur is a share of the plate's height, so it smears the
+   print at every zoom, and the card's colours still come through. */
+.site.art-ready .site-print-cover::before { content: ""; position: absolute;
+  inset: 0; border-radius: 14cqh; background: var(--chip-ground);
+  backdrop-filter: blur(16cqh) saturate(0.5);
+  -webkit-backdrop-filter: blur(16cqh) saturate(0.5); }
 /* The card prints its power shield: the drawn outline of each power's
    part goes, and the button stays where the print is. */
 .site.art-ready .site-power { border-color: transparent; }
