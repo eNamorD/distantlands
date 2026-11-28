@@ -16,8 +16,7 @@ object TheGrandScepterCard extends Relic(RelicId("grand-scepter"), "The Grand Sc
       "exile them.")
   val action = PrintedPower(PowerId("relic.the-grand-scepter.action"),
     persistent = false, cost = Cost.free,
-    text = "**ACTION:** You may become a Citizen if an Exile. " +
-      "**WHEN NEGOTIATING:** You may offer Citizenship.")
+    text = "**ACTION:** You may become a Citizen if an Exile.")
   val negotiation = PrintedPower(PowerId("relic.the-grand-scepter.negotiation"),
     persistent = false, cost = Cost.free,
     text = "**WHEN NEGOTIATING:** You may offer Citizenship.")
