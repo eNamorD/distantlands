@@ -280,7 +280,7 @@ object ReferenceText:
           "pawn is at the Hintermost site card (rulebook page 9).",
         "Explore works like a Recover action with a **difficulty of 4**.",
         "If you succeed, place a site on the next Hinterward slot, " +
-          "populate it as described on the back of this card, and then " +
+          "populate it as described on the Imperial Maps foundation, and then " +
           "place your pawn on the site.")
         .copy(foundation = Some(WideHorizons))))
 
@@ -1227,7 +1227,7 @@ Stop the background server task with TaskStop.
 - [ ] **Step 7: Hand off the text review**
 
 Report to the owner, for review before merge: the Explore entry (including
-"the back of this card", kept as printed), the six Citizenship entries, and
+"on the Imperial Maps foundation", the owner's wording in place of "on the back of this card"), the six Citizenship entries, and
 the Campaign summary's Targets / Defense dice cells, whose dice icons are
 written as "? [defense-die]" and "2 [defense-die] + ? [defense-die]". Do not
 merge until the owner approves the text.
