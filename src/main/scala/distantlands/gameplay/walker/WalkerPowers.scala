@@ -102,6 +102,12 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
   /** The verdicts this instance's searches have found (see [[SearchMemo]]). */
   private[walker] lazy val searchMemo: SearchMemo = new SearchMemo
 
+  /** The menu options this instance has priced (see
+    * [[distantlands.gameplay.phases.OffersMemo]]). */
+  private[gameplay] lazy val offersMemo
+      : distantlands.gameplay.phases.OffersMemo =
+    new distantlands.gameplay.phases.OffersMemo
+
   /** These powers without `refusers`: what a use refused by their power-use
     * restrictions would meet once granted, since one grant also lifts their
     * placement bans on its card (catalog batch 8, slice 10). A copy has its

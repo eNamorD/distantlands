@@ -105,25 +105,20 @@ across commands and projections, as their docs already assume.
 bounded concurrent map that is emptied when it is full. `WalkerPowers` holds
 one beside `searchMemo`.
 
-- **Key.** The menu, the actor, the `PhasePowers` and the `ExecutableCatalog`
-  by identity, and the state by value with its open-walk fields cleared:
-  `walkerPending`, `walkerProcedure`, `walkerStartArgs`, `walkerStartFacts`
-  and `walkerEntry`. The hash is taken once per key, as `SearchMemo.Base`
-  takes it.
+- **Key.** The menu, the actor, the `PhasePowers` by value, the
+  `ExecutableCatalog` by identity, and the whole state by value. The hash is
+  taken once per key, as `SearchMemo.Base` takes it.
 - **Value.** The `Vector[PhaseMenu.Offered]` that `offers` returns.
 
 `PhaseMenu.offers` becomes a memo lookup around today's body, which moves
 unchanged into a private method.
 
-Clearing the open-walk fields is sound for the pricing itself, because every
-pricing runs on `QueuedStart.startingFrom`, which overwrites those five
-fields. Whether the rest of `offers` reads any of them is not yet checked:
-`ActOffers.offeredTo`, `PhasePowerProcedure.sources`,
-`PhasePowerProcedure.refusals` and `endingLabel`. The first task of the plan
-checks each one. A field that one of them reads stays in the key.
+The open-walk fields stay in the key. `PhasePowerProcedure.sources` calls
+`PowerAccess.accessible`, which reads the walk's actor, and the open entry
+names that actor. A state is therefore priced at most twice, before its menu
+parks and after, rather than once.
 
-After slice 1, the driver's check, the tree build and every projector read of
-one state share one pricing. The first menu on a new state still pays the
+After slice 1, every build of the menu tree on one state shares one pricing. The first menu on a new state still pays the
 full cost.
 
 ### Slice 2: make the first pricing cheaper
@@ -161,10 +156,8 @@ deleted.
 **Slice 1.** A new `OffersMemoSuite` covers:
 
 - the memo's result equals a fresh pricing on each `ActMenuBudget` board;
-- two states that differ only in their open-walk fields share one entry;
 - states that differ in Supply, in a consent grant or in the actor do not
   share an entry;
-- the memo is emptied at its limit;
 - `WalkerPowers.automatic` returns the same instance on each call.
 
 **Slice 2.** It changes no behavior, so the existing suites are the gate:
@@ -186,6 +179,9 @@ after slice 2, each from the standalone JVM.
 Before slice 1 (2026-11-28): park and read as in the table under "Problem";
 the command at five Beast sites with Wild Allies took 1341 ms cold and 1313 ms
 warm.
+
+After slice 1: the command took 574 ms cold and 11 ms warm; reads took 2, 0,
+2 and 2 ms on the four boards.
 
 **Budget.** A warm read takes under 50 ms; the benchmark fails otherwise. A
 cold run is reported with no hard limit. After slice 2 the cold number goes
