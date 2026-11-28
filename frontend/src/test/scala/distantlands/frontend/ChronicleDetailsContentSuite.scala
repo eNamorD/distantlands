@@ -63,6 +63,16 @@ class ChronicleDetailsContentSuite extends munit.FunSuite:
     assertEquals(site.getAttribute("aria-label"), "Deep Woods")
     assertEquals(all(site, ".site-pawns > *").size, 0)
 
+  /** R76: a stored site holds no tokens, and its card's printed starting
+    * resources are what it brings back to the map, so the Recent site's
+    * print is left uncovered. */
+  test("the Recent site's printed starting resources are not covered"):
+    val brokenPeaks = quietSite("site:broken-peaks", "Broken Peaks")
+      .copy(printsStartingResources = true)
+    val site = one(ChronicleDetailsContent.render(
+      gameWithRecent(Some(brokenPeaks))), ".chronicle-details-atlas article.site")
+    assertEquals(all(site, ".site-print-cover"), Vector.empty)
+
   test("an empty Atlas reads that it holds no sites"):
     val atlas = one(ChronicleDetailsContent.render(gameWithRecent(None)),
       ".chronicle-details-atlas")
