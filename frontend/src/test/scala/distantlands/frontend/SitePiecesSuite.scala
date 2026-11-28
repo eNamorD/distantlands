@@ -114,6 +114,17 @@ class SitePiecesSuite extends munit.FunSuite:
         s"Bandit Warbands x$count")
     }
 
+  /** R74: the loose tokens stand in the corner MatLayout places on the
+    * card, in the heading's order, before the site's name. */
+  test("a site's loose tokens stand in the corner MatLayout places on " +
+      "its card"):
+    val site = siteWithPieces(Vector.empty)
+    val corner = one(site, ".site-heading > .site-token-corner")
+    assertEquals(box(corner), MatLayout.siteTokenCorner(1, 0).percentOf(row))
+    assertEquals(all(corner, ":scope > *").map(_.getAttribute("class")),
+      Vector("site-tokens"))
+    assertEquals(one(site, ".site-heading").firstElementChild, corner)
+
   test("the Empire's and the bandits' warbands carry their kind and " +
       "their colour class"):
     Vector(SiteForces.Imperial(10, "Imperial Warbands") ->

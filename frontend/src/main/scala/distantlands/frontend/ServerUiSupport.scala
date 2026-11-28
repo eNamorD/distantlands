@@ -25,9 +25,11 @@ private[frontend] object ServerUiSupport:
       siteToken("favor", presentation.looseFavor).foreach(tokens.appendChild)
     if presentation.looseSecrets > 0 then
       siteToken("secret", presentation.looseSecrets).foreach(tokens.appendChild)
-    // Always appended, empty or not: the name is the middle cell of three,
-    // and a missing cell would slide it off centre.
-    heading.appendChild(tokens)
+    // Always appended, empty or not, in the corner the mat places on the
+    // card (game art ruling R74), which caps the tokens' size.
+    val corner = element("span", "site-token-corner")
+    corner.appendChild(tokens)
+    heading.appendChild(corner)
     heading.appendChild(text("span", "site-name printed", site.label))
     val defense = element("span", "site-defense printed")
     defense.setAttribute("aria-label", s"Defense ${presentation.defense}")

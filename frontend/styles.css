@@ -502,8 +502,14 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 /* The lines from the top stand on rows of one height, `--row`, so a line
    set larger on the zoomed-out map moves the lines under it with it. */
 .mat-board .site { --row: 1.3rem; --name-band: 2.5rem; }
-.mat-board .site-tokens { position: absolute; top: 6px;
-  left: calc(var(--face-left) + 8px); }
+/* The loose tokens stand in a corner MatLayout places on the card, left
+   of the warbands (game art ruling R74). The glance size still sets them,
+   but no larger than the corner holds, so on the zoomed-out map they
+   shrink with the site rather than reach the warbands. */
+.mat-board .site-token-corner { display: flex; align-items: flex-start;
+  container-type: size; }
+.mat-board .site-token-corner > .site-tokens {
+  font-size: min(var(--glance-text, 1em), 60cqh, 24cqw); }
 .mat-board .site-defense { position: absolute; top: 6px;
   right: calc(100% - var(--face-left) - var(--face-w) + 8px); }
 /* The pieces on a site are a fixed share of the site at every zoom (game
@@ -742,7 +748,7 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .map-compact .mat-board .site-name { font-size: var(--glance-name);
   line-height: 1.05; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; }
-.map-compact .mat-board :is(.site-tokens, .site-defense,
+.map-compact .mat-board :is(.site-defense,
   .site-footer, .target-detail-badge, .track-note,
   .vision-cell, .visions-drawn-label, .deck-caption) {
   font-size: var(--glance-text); }
@@ -2005,7 +2011,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 /* The glance layer's two sizes, named once for the board and the edge. */
 .map-compact { --glance-name: clamp(1.08rem, calc(12px / var(--map-scale, 1)), 3.6rem);
   --glance-text: clamp(0.86rem, calc(11.6px / var(--map-scale, 1)), 3.6rem); }
-.map-compact .site-tokens, .map-compact .site-defense,
+.map-compact .site-defense,
 .map-compact .site-details { font-size: var(--glance-text); }
 .map-compact .site-details { margin: 0; line-height: 1.15; }
 /* The compact card face: the name in the middle, the suit in the corner.

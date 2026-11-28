@@ -271,6 +271,11 @@ class StylesheetArtSuite extends StylesheetText:
     Vector("overflow: hidden", "text-overflow: ellipsis",
       "white-space: nowrap").foreach(part => assert(name.contains(part), part))
     assert(rule(".mat-board .site-warbands").contains("container-type: size"))
+    // R74: the loose tokens are capped by their corner, whatever the
+    // glance size asks for, so they never reach the warbands.
+    assert(rule(".mat-board .site-token-corner").contains("container-type: size"))
+    assert(rule(".mat-board .site-token-corner > .site-tokens").contains(
+      "font-size: min(var(--glance-text, 1em), 60cqh, 24cqw)"))
     val force = rule(".mat-board .site-force")
     assert(force.contains("font-size: 55cqh"))
     // Up to three pieces, each after the first half under the one before

@@ -717,3 +717,24 @@ a layer that takes no pointer and lies under the pick's badge, and a
 line and a glow stand outside the card at rest, brighter under the
 pointer. Every offered card gets it, not only battle plans.
 Slice/files: `frontend/styles.css`.
+
+**R74. Loose tokens kept in their corner.**
+Question: on the zoomed-out map the loose tokens are set at the glance
+size, up to 3.6 times larger, and ran over the warbands at the card's top
+edge.
+Decision: the tokens stand in a corner the mat places on the card, from
+its left to just short of the warbands and as tall as their row. Their
+size is the glance size, but no more than 60% of the corner's height or
+24% of its width, so zoomed out they shrink with the site. The owner
+accepted that they read less well there.
+Slice/files: `MatLayout.siteTokenCorner`, `ServerUiSupport.siteHeading`,
+`frontend/styles.css`.
+
+**R75. A board's warbands as their piece.**
+Decision: the players pane shows a board's warbands as the piece the
+player places and the count, like favor and secrets, in place of the word
+"Warbands". An Exile's piece is their colour; the Chancellor's and a
+Citizen's are the Empire's purple, since a Citizen's warbands are the
+Chancellor's Imperial warbands. The figure's accessible name stays
+"Warbands N" and its hover note is unchanged.
+Slice/files: `WorldBoardRenderer.playerBoards`.

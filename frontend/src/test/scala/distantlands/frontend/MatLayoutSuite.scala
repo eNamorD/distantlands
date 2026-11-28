@@ -108,6 +108,23 @@ class MatLayoutSuite extends munit.FunSuite:
         sitePowerShield(column, row).right, pawns.toString)
     }
 
+  /** A site's loose tokens (game art ruling R74): a corner inside the
+    * card's top edge, from its left to just short of the warbands, at
+    * the warbands' height, so tokens set large on the zoomed-out map
+    * stay out of the warbands' way. */
+  test("a site's loose tokens stand in the corner left of its warbands"):
+    assertRect(siteTokenCorner(0, 0), 77.69, 435.63, 211.67, 106.89)
+    sites.foreach { (column, row) =>
+      val frame = siteFrame(column, row)
+      val corner = siteTokenCorner(column, row)
+      val warbands = siteWarbandRow(column, row)
+      assert(corner.within(frame), corner.toString)
+      assertEqualsDouble(corner.y, warbands.y, 0.01)
+      assertEqualsDouble(corner.h, warbands.h, 0.01)
+      assert(corner.right < warbands.x, corner.toString)
+      assert(corner.w > warbands.h, corner.toString)
+    }
+
   /** The shield a site card prints its powers in is the same on all 24
     * site images (770 by 596): x 21 to 160, from its peak at y 425 to
     * the card's foot. The image covers the card's box, scaled to its

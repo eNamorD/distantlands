@@ -64,7 +64,17 @@ private[frontend] object WorldBoardRenderer:
       playerSummary.appendChild(identity)
       value.playerBoards.find(_.playerId == player.playerId).foreach { board =>
       val resources = element("span", "resources")
-      val warbands = text("span", "resource", s"Warbands ${board.warbands}")
+      // The piece the player places (game art ruling R75): their own
+      // colour for an Exile, the Empire's for the Chancellor and a
+      // Citizen, whose warbands are Imperial.
+      val warbands = element("span", "resource")
+      warbands.setAttribute("aria-label", s"Warbands ${board.warbands}")
+      val force =
+        if RoleText.imperial(player.role) then "empire" else player.color.key
+      val piece = RulesTextRenderer.warband(force)
+      piece.classList.add(s"force-$force")
+      warbands.appendChild(piece)
+      warbands.appendChild(dom.document.createTextNode(board.warbands.toString))
       HoverTip.set(warbands, warbandsNote(board,
         own = player.playerId == playerId))
       resources.appendChild(warbands)
@@ -348,7 +358,10 @@ private[frontend] object WorldBoardRenderer:
     // The image fills the face; the site's printed words lie in the row,
     // so the row is the box that turns ready.
     ArtLayer.attach(face, ArtCatalog.cardFace(site.label), Some(control))
-    control.appendChild(siteHeading(site))
+    val heading = siteHeading(site)
+    Option(heading.querySelector(".site-token-corner")).foreach(corner =>
+      place(corner, MatLayout.siteTokenCorner(column, row), rowRect))
+    control.appendChild(heading)
     // What reaching this site costs, or why it cannot be reached, comes
     // from the decision that offers it.
     badged(control, siteKeys, options)

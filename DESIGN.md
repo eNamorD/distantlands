@@ -352,7 +352,9 @@ the log, and never stand for a suit, a player or a die. Every tag clears
 **The Shape First Rule.** Every suit, token and die has its own glyph. Color
 only keeps them from blurring; it never carries meaning alone. A token glyph
 is 1.25em of its line (`.token-glyph`); the strip's resource figures carry
-it at 1.3em and a card header at 1.5em. A cost names its favor and secrets
+it at 1.3em and a card header at 1.5em. The strip's warbands are the
+piece the player places, an Exile's in their colour and an Imperial
+player's in purple, before the count (game art ruling R75). A cost names its favor and secrets
 by glyph, each right after its count at 1.1em ("1 Supply · 1 [favor] · 1
 [favor-burnt]"); Supply has no glyph and stays a word, and a burnt part is
 its own count beside its cracked glyph, never folded into the paid one. A
@@ -872,8 +874,10 @@ their own log lines.
 ### Sites
 A site is the board's unit: a site card of the real ratio in the frame the
 mat prints for it, with its three card slots to its right (Layout). On the
-card: Site fill, Line border, 9px radius; loose tokens in the upper left
-and defense in the upper right, as the card prints its resources and its
+card: Site fill, Line border, 9px radius; loose tokens in a corner at
+the upper left, left of the warbands and never larger than it holds, so
+they shrink with the site on the zoomed-out map (R74), and defense in
+the upper right, as the card prints its resources and its
 die; inside its top edge the warbands, left of the die; then two rows
 of pawns; then the print's band at its foot, the power shield at the
 lower left and the name right of it; the

@@ -121,6 +121,18 @@ private[frontend] object MatLayout:
     MatRect(die.x - frame.w * 0.01 - width, frame.y + frame.h * 0.015,
       width, height)
 
+  /** The corner a site's loose tokens stand in, where the card prints
+    * its starting resources: inside its top edge, from its left to just
+    * short of the warbands, as tall as their row (game art ruling R74).
+    * Its size caps the tokens', so tokens set large on the zoomed-out
+    * map never reach the warbands. */
+  def siteTokenCorner(column: Int, row: Int): MatRect =
+    val frame = siteFrame(column, row)
+    val warbands = siteWarbandRow(column, row)
+    val gap = frame.w * 0.01
+    MatRect(frame.x + gap, warbands.y, warbands.x - gap - (frame.x + gap),
+      warbands.h)
+
   /** Where every site card prints its die, in the image's own pixels:
     * the same on all 24. */
   private val DieLeft = 666.0
