@@ -382,6 +382,13 @@ private[frontend] object WorldBoardRenderer:
     val details = siteDetails(site, options, links)
     placeCards(details, column, row, rowRect)
     control.appendChild(details)
+    // The name and the requirement share the band the card prints at its
+    // foot, right of the power shield (game art rulings R76 and R77). It
+    // follows the heading, so the cost badge lies over it.
+    val band = element("div", "site-name-band")
+    Option(heading.querySelector(".site-name")).foreach(band.appendChild)
+    Option(details.querySelector(".site-footer")).foreach(band.appendChild)
+    control.insertBefore(band, heading.nextSibling)
     // Last, so it lies over the cards.
     if site.festival then
       val band = MatLayout.festivalMarker(column, row)

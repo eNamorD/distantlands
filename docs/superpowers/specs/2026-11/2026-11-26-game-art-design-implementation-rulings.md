@@ -738,3 +738,35 @@ Citizen's are the Empire's purple, since a Citizen's warbands are the
 Chancellor's Imperial warbands. The figure's accessible name stays
 "Warbands N" and its hover note is unchanged.
 Slice/files: `WorldBoardRenderer.playerBoards`.
+
+**R76. The name's band starts right of the shield.**
+Question: with art off the dark band at a site's foot spanned the whole
+face, so it ran through the power shield, and the name stood centred in
+the space past the shield, unlike the card.
+Decision: the band starts where the shield ends and runs to the face's
+right edge, as the card prints it, and the name stands at its left. Only
+its lower right corner is rounded. Over art the band draws nothing.
+Slice/files: `WorldBoardRenderer.siteRow`, `frontend/styles.css`.
+
+**R77. The requirement in the name's band.**
+Question: the requirement ("Forge" with its price, or "Recover N") stood
+over the band at the face's right, where it covered the lower pawn row's
+names.
+Decision: the requirement moves into the band, at its right, as the card
+prints its cost boxes beside the name. The name is set at 1rem and the
+requirement at 0.85 of the site's text, so both fit on one line from
+about 110% zoom. When they do not fit, as on the zoomed-out map, the
+requirement moves up a line inside the band, so the name keeps its
+length; only a name wider than the band is cut. There, with four or more
+pawns, the requirement still lies over the lower pawn row's names; the
+roadmap keeps that.
+Slice/files: `WorldBoardRenderer.siteRow`, `frontend/styles.css`.
+
+**R78. Drawn warbands outlined.**
+Question: with art off a site's warband glyphs, each half under the one
+before, ran together into one shape and did not stand off the card.
+Decision: a drawn warband glyph on a site wears the outline the pieces
+wear over art: four hard shadows, 2.4% of the row, Bright Cream, and the
+Empire's 3.2% in its gold edge. Only a site's warbands; the players pane
+and the cards keep theirs.
+Slice/files: `frontend/styles.css`.

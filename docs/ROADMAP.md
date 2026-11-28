@@ -38,13 +38,13 @@ Left behind by earlier phases:
   the computed style on a synthetic button, but no browser session reached
   a Plan Aid decision. Confirm the −/+ pair sits level with the amount
   between them.
-- [ ] **Make the site faces read well with art off.** The site pieces
-  rework of 2026-11-27 (game art rulings R68 to R73) was tuned over art.
-  With art off, a sixth pawn's name sits under the printed "Recover N"
-  requirement: move or narrow the site name and the requirement so they
-  clear the lower pawn row. The drawn warbands also need a clearer border
-  of their own, since the outline that separates them is drawn only over
-  art.
+- [ ] **Clear the lower pawn row on a zoomed-out site with art off.**
+  Since game art rulings R76 and R77 the name and the requirement share
+  one band right of the power shield. On the zoomed-out map they no longer
+  fit on one line, so the requirement moves up a line, over the names of
+  the fourth to sixth pawns on a site with a requirement. Find room for
+  both, for example by setting the band's words as a share of the face,
+  as the art prints them.
 
 Left behind by the
 [consent work](superpowers/specs/2026-10/2026-10-08-consent-system-design.md):

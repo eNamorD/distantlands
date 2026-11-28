@@ -446,7 +446,7 @@ names near one screen size while the board keeps shrinking under them, the
 way a map's place names hold still while the map zooms. The pieces on a
 site are not part of it: pawns and warbands keep their share of the site
 at every scale (Sites). The site footer
-(the requirement) sits inside the details and so holds the glance
+(the requirement) sits in the name's band and holds the glance
 size too; a card's own study layer
 (defense and badge) is hidden there and read on a zoom or in the overlay;
 the restriction banner stays, in the card's top-right corner, and the power
@@ -880,9 +880,11 @@ they shrink with the site on the zoomed-out map (R74), and defense in
 the upper right, as the card prints its resources and its
 die; inside its top edge the warbands, left of the die; then two rows
 of pawns; then the print's band at its foot, the power shield at the
-lower left and the name right of it; the
-requirement stands at the face's right over the name band, at its own
-width, and takes no pointer, so it never covers the shield. The pawns
+lower left and the band right of it, never under a power (R76). The band
+holds the name, left-aligned, and the requirement at its right, which
+takes no pointer (R77); when the two do not fit on one line, as on the
+zoomed-out map, the requirement moves up a line inside the band, and
+only a name wider than the band is cut. The pawns
 and the warbands are boxes the mat's layout places on the card,
 and every length inside them is a share of the box, so a piece is the
 same share of its site at every zoom (game art rulings R48 to R52, R69
