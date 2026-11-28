@@ -20,17 +20,12 @@ import distantlands.model.{Answered, DecisionAnswer, OathViolation, Operation,
   * names the tree by identity and everything else by value.
   */
 private[walker] final class SearchMemo(limit: Int = 256):
-  private val entries = new java.util.concurrent.ConcurrentHashMap[
-    SearchMemo.Key, Either[OathViolation, Unit]]
+  private val entries =
+    new BoundedMemo[SearchMemo.Key, Either[OathViolation, Unit]](limit)
 
   def verdict(base: SearchMemo.Base, answer: DecisionAnswer)(
       compute: => Either[OathViolation, Unit]): Either[OathViolation, Unit] =
-    val key = SearchMemo.Key(base, answer)
-    Option(entries.get(key)).getOrElse:
-      val found = compute
-      if entries.size >= limit then entries.clear()
-      entries.put(key, found)
-      found
+    entries.get(SearchMemo.Key(base, answer))(compute)
 
 private[walker] object SearchMemo:
   /** What every answer to one decision shares. Its hash is taken once, since
