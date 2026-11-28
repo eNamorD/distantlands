@@ -26,7 +26,7 @@ class SiteRowSuite extends munit.FunSuite:
       pawns: Vector[dom.Element] = Vector.empty,
       site: GameSite = woodsWithTwoDenizenSlotsAndAKnownRelic): dom.Element =
     WorldBoardRenderer.siteRow(site, 1, 1, whole, BoardOptions.none,
-      SitePowerLinks.none, pawns, coverPrintedResources = true)
+      SitePowerLinks.none, pawns)
 
   /** The four placement properties of `node`, as its inline style has
     * them. */
@@ -89,8 +89,7 @@ class SiteRowSuite extends munit.FunSuite:
       "its face and cards still stand relative to the row"):
     val onMat = WorldBoardRenderer.siteRow(
       woodsWithTwoDenizenSlotsAndAKnownRelic, 1, 1, MatLayout.Mat,
-      BoardOptions.none, SitePowerLinks.none, Vector.empty,
-      coverPrintedResources = true)
+      BoardOptions.none, SitePowerLinks.none, Vector.empty)
     assertEquals(box(onMat), row.percentOf(MatLayout.Mat))
     val face = one(onMat, ".site-face")
     assertEquals(face.getAttribute("aria-hidden"), "true")

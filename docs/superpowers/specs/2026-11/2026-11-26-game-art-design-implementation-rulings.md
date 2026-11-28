@@ -750,12 +750,13 @@ own height, a desaturated tint on the chips' ground) always covers the
 print, at every count; the live tokens stand on it. The box is the same
 on all five, x 10 to 146 and y 10 to 116 of the 770 by 596 image. The
 projection says whether a site's card prints starting resources. With art
-off the cover draws nothing. Chronicle Details leaves the Atlas's Recent
-site uncovered: a stored site holds no tokens, and its print is what it
-brings back to the map (owner's follow-up, 2026-11-27).
+off the cover draws nothing. The Atlas's Recent site in Chronicle Details
+shows the starting resources its card prints as its tokens, since a site
+leaves the Atlas with them, so it is drawn as the map draws a site
+holding them, with art on or off (owner's follow-up, 2026-11-27).
 Slice/files: `SetupSiteProjection.printsStartingResources`,
-`MatLayout.sitePrintedResources`, `WorldBoardRenderer.siteRow`,
-`ChronicleDetailsContent`, `frontend/styles.css`.
+`GamePresentationProjector.atlasSite`, `MatLayout.sitePrintedResources`,
+`WorldBoardRenderer.siteRow`, `frontend/styles.css`.
 
 **R77. The name's band starts right of the shield.**
 Question: with art off the dark band at a site's foot spanned the whole

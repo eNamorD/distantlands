@@ -129,7 +129,9 @@ the game has a campaign.
   a `SetupSiteProjection` through the same path `siteProjection` uses for a
   map site. Stored denizens and edifices are faceup and named. Stored relics
   are facedown: `hiddenCard("relic")`, as on a map site. A stored site has
-  no loose favor, secrets or pawns, so those counts are zero.
+  no pawns. Its loose favor and secrets are the starting resources its card
+  prints, which it brings back to the map. (Changed by game art ruling
+  R76.)
 
 Tests:
 
