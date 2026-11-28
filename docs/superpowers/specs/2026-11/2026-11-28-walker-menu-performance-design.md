@@ -1,0 +1,194 @@
+# Walker menu performance
+
+Date: 2026-11-28. Status: approved design; not implemented.
+
+## Problem
+
+The Act Phase menu is slow to appear. The `ActMenuBudget` benchmark, whose
+budget is 50 ms for the park and 50 ms for each read, measured this on
+2026-11-28 (0.2-alpha at 041782054, standalone JVM, best of five runs):
+
+| Board | Park | Read |
+|---|---|---|
+| 7 Supply | 113 ms | 70 ms |
+| 0 Supply | 73 ms | 67 ms |
+| Five Beast sites | 205 ms | 187 ms |
+| Five Beast sites with Wild Allies | 294 ms | 300 ms |
+
+The same benchmark run through `./sbtw "Test/runMain ..."` measured about
+three times as much (park 170 to 924 ms). The cause of that difference is not
+known. The standalone JVM is the measure of record from here on.
+
+The benchmark runs by hand only, so nothing caught the drift past the budget.
+
+### Where the time goes
+
+A Java Flight Recorder profile of the benchmark (406 samples at 1 ms) gives
+these inclusive shares:
+
+| Share | Where |
+|---|---|
+| 82% | `PhaseMenu.offers`, run inside every build of the menu tree |
+| 60% | `QueuedStart.priced`, once per menu option |
+| 37% | `WalkerPowerGather.attributed`, the restriction-window fold |
+| 25% | `WalkerPowerGather.applyWindow` |
+| 24% | `QueuedStart.needs` and `waiting`, which price a refused option again |
+| 9% | `DecideNarrowing.narrowAt`, the look-ahead search itself |
+
+The look-ahead search is not the hot spot. The menu's pricing of its options
+is, together with the restriction-window fold that each pricing runs.
+
+### Why the cost repeats
+
+Three things read from the code explain why a read costs as much as a park.
+None of the three has been measured as a count.
+
+1. **The menu is priced on every tree build.** `PhaseMenu.build` calls
+   `PhaseMenu.offers`, which prices every option. The walker rebuilds the
+   tree on every command and on every read of a park.
+2. **One command builds the menu several times.** `OathDriver.phaseEnd` calls
+   `offers` to see whether only the ending is available, `startTriggered`
+   builds the tree, and then each projector read (`WalkerDecisionProjector`,
+   `ConsentProjector`, `ChoiceWords`) builds it again, once per seat
+   projected.
+3. **No memo survives between callers.** `OathRulesWalker.walkerPowers` is a
+   `def` that calls `WalkerPowers.selected`, which copies the catalog.
+   `WalkerDecisionProjector` does the same at three call sites and
+   `GamePresentationProjector` at one. `GameApplicationService` and
+   `GameProjection` build three separate `WalkerPowerCatalog.default`
+   instances between them. Each copy has its own `SearchMemo`, `quiet`,
+   `windowIndex` and `withPicks`, so the driver and each projector read start
+   cold. `SearchMemo`'s doc speaks of "an instance that lives as long as the
+   application"; no such instance exists today.
+
+### The browser
+
+The frontend does not run the engine. `build.sbt` gives the Scala.js project
+three shared model files, and the frontend talks to the server through
+`GameClient`. Lag seen in the browser is therefore server time: one command
+and the projections that follow it. A table with several seats in one tab
+projects once per seat, and each projection prices the menu again.
+
+## Goal
+
+Make the menu cost less without changing what it shows. The same options, the
+same cost badges and the same unavailable reasons come out. No rule, wire
+format or journal changes.
+
+A staged menu, which would show its options first and fill in their costs
+afterwards, is out of scope. It comes back to the product owner only if the
+numbers after slice 2 are still too slow. A cheaper, shallower start check is
+ruled out: the menu must never offer an action that cannot end legally.
+
+## Design
+
+The work is two slices, each measured.
+
+### Slice 1: price a state once
+
+**One long-lived powers instance.** `WalkerPowers` gains
+`lazy val automatic: WalkerPowers`, the result of
+`WalkerPowers.selected(this, Vector.empty)`, built once per catalog instance.
+Every call site that writes `WalkerPowers.selected(catalog, Vector.empty)`
+reads `catalog.automatic` instead: `OathRules`, `OathRulesWalker.walkerPowers`,
+the three sites in `WalkerDecisionProjector` and the one in
+`GamePresentationProjector`. `GameApplicationService` and `GameProjection`
+share one `WalkerPowerCatalog.default(catalog)` instance.
+
+`selected` keeps its output. A copy made by `without` keeps its own memos, as
+it does today.
+
+The effect is that `SearchMemo`, `windowIndex`, `quiet` and `withPicks` live
+across commands and projections, as their docs already assume.
+
+**An offers memo.** A new class `OffersMemo` has the shape of `SearchMemo`: a
+bounded concurrent map that is emptied when it is full. `WalkerPowers` holds
+one beside `searchMemo`.
+
+- **Key.** The menu, the actor, the `PhasePowers` and the `ExecutableCatalog`
+  by identity, and the state by value with its open-walk fields cleared:
+  `walkerPending`, `walkerProcedure`, `walkerStartArgs`, `walkerStartFacts`
+  and `walkerEntry`. The hash is taken once per key, as `SearchMemo.Base`
+  takes it.
+- **Value.** The `Vector[PhaseMenu.Offered]` that `offers` returns.
+
+`PhaseMenu.offers` becomes a memo lookup around today's body, which moves
+unchanged into a private method.
+
+Clearing the open-walk fields is sound for the pricing itself, because every
+pricing runs on `QueuedStart.startingFrom`, which overwrites those five
+fields. Whether the rest of `offers` reads any of them is not yet checked:
+`ActOffers.offeredTo`, `PhasePowerProcedure.sources`,
+`PhasePowerProcedure.refusals` and `endingLabel`. The first task of the plan
+checks each one. A field that one of them reads stays in the key.
+
+After slice 1, the driver's check, the tree build and every projector read of
+one state share one pricing. The first menu on a new state still pays the
+full cost.
+
+### Slice 2: make the first pricing cheaper
+
+The target is `WalkerPowerGather.attributed`.
+
+**Gather each window once.** `attributed` gathers one window up to three
+times: `applyWindow` inside `windowsIn`, then `ContributionCollector.gather`
+for the rejections, then `gather` again for the emptied decisions. The
+rejections and the emptied decisions read one `gather` result per window.
+Reusing the gather inside `applyWindow` as well is a second step, taken only
+if the plan confirms that its context is the same.
+
+**Build the power-id map once.** `attributed` rebuilds its `byId` map on
+every call. It moves to a `lazy val` on `WalkerPowers`. With the long-lived
+instance from slice 1 it is built once per application.
+
+**One memo shape.** `PhasePowerProcedure.startsFor` keeps two unbounded
+per-tree maps keyed by state. They take the bounded shape that `SearchMemo`
+and `OffersMemo` share.
+
+Slice 2 does not touch `QueuedStart.needs` or `waiting`. Each prices the
+start on a different state (with grants supposed, or with Supply lifted), so
+there is no shared build to reuse. The profile is taken again after slice 2
+and that cost is addressed only if it still shows.
+
+Slice 2 must not change the fold order, the gathered contributions, the order
+of violations or the reasons of options.
+
+When slice 2 lands, the ROADMAP item "Gather each restriction window once" is
+deleted.
+
+## Testing
+
+**Slice 1.** A new `OffersMemoSuite` covers:
+
+- the memo's result equals a fresh pricing on each `ActMenuBudget` board;
+- two states that differ only in their open-walk fields share one entry;
+- states that differ in Supply, in a consent grant or in the actor do not
+  share an entry;
+- the memo is emptied at its limit;
+- `WalkerPowers.automatic` returns the same instance on each call.
+
+**Slice 2.** It changes no behavior, so the existing suites are the gate:
+`RestrictionLookAheadSuite`, the consent suites and the Campaign suites. One
+new test compares the result of `attributed` on a fixture that has both a
+rejecting restriction and an emptied decision. A green gate proves only the
+paths those suites reach.
+
+## Measurement
+
+`ActMenuBudget` gains a "command" measure: it drives the game to the menu
+park through `OathDriver` and then projects for every seat, on one shared
+powers instance. This is what a browser waits for. The benchmark reports a
+cold run (a new state) and a warm run (the same state again) separately.
+
+The numbers are recorded in this document before slice 1, after slice 1 and
+after slice 2, each from the standalone JVM.
+
+**Budget.** A warm read takes under 50 ms; the benchmark fails otherwise. A
+cold run is reported with no hard limit. After slice 2 the cold number goes
+to the product owner, who decides whether the staged menu is needed.
+
+## Error handling
+
+Nothing new. The memo holds the `Offered` values, which already carry a
+refusal as an unavailable option, and pricing does not throw past
+`QueuedStart`.
