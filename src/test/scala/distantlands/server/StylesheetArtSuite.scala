@@ -294,6 +294,34 @@ class StylesheetArtSuite extends StylesheetText:
     Vector("text-align: left", "text-overflow: ellipsis")
       .foreach(part => assert(siteName.contains(part), part))
     assert(!siteName.contains("position: absolute"))
+    // R80: the band's words are a share of the band at every zoom, so the
+    // name and the requirement keep one line however far out the map is.
+    assert(band.contains("container-type: inline-size"))
+    assert(siteName.contains("font-size: 6.4cqw"))
+    assert(rule(".mat-board .site-footer").contains("font-size: 5.2cqw"))
+    assert(!css.contains(".map-compact .mat-board .site-name"))
+    // R79: the defense is a badge where the card prints its die, a die's
+    // outline of the defense colour holding the count, at every zoom; the
+    // dice stay what assistive technology reads.
+    assert(rule(".mat-board .site-defense").contains("clip-path: inset(50%)"))
+    val badge = rule(".mat-board .site-defense-short")
+    Vector("container-type: size", "background: var(--die-defense)",
+      "clip-path: polygon(").foreach(part => assert(badge.contains(part), part))
+    assert(rule(".mat-board .site-defense-short > .site-defense-count")
+      .contains("font-size: 62cqh"))
+    assert(rule(".mat-board .site-defense-short > .token-glyph")
+      .contains("display: none"))
+    assert(!css.contains(".map-tiny .mat-board .site-defense"))
+    // R81: a label takes two lines, and a lone power's part is the
+    // shield's shape.
+    val label = rule(".mat-board .site-power > .printed")
+    Vector("-webkit-line-clamp: 2", "white-space: normal")
+      .foreach(part => assert(label.contains(part), part))
+    assert(rule(".mat-board .site-power:only-child")
+      .contains("border-radius:"))
+    // R82: a drawn face takes a little of its site's tint.
+    assert(rule(".site-face").contains(
+      "color-mix(in srgb, var(--site-tint, var(--site)) 18%, var(--site))"))
     assert(rule(".mat-board .site-token-corner").contains("container-type: size"))
     assert(rule(".mat-board .site-token-corner > .site-tokens").contains(
       "font-size: min(var(--glance-text, 1em), 60cqh, 24cqw)"))
@@ -345,8 +373,8 @@ class StylesheetArtSuite extends StylesheetText:
       .foreach(part => assert(drawn.contains(part), part))
     assert(rule(".mat-board .site-shield").contains("container-type: size"))
     val label = rule(".mat-board .site-power > .printed")
-    Vector("overflow: hidden", "text-overflow: ellipsis",
-      "white-space: nowrap").foreach(part => assert(label.contains(part), part))
+    Vector("overflow: hidden", "-webkit-line-clamp: 2")
+      .foreach(part => assert(label.contains(part), part))
     assertEquals(rule(".site.art-ready .site-power").replaceAll("\\s+", " "),
       ".site.art-ready .site-power { border-color: transparent; ")
     val ring = rule(".mat-board .site-power:is(:hover, :focus-visible)")

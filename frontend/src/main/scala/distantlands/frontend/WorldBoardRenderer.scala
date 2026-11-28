@@ -354,6 +354,8 @@ private[frontend] object WorldBoardRenderer:
     // The card itself: drawn wherever its image is missing.
     val face = place(element("div", "site-face"), faceRect, rowRect)
     face.setAttribute("aria-hidden", "true")
+    SiteTints.of(site.label).foreach(tint =>
+      face.asInstanceOf[dom.html.Element].style.setProperty("--site-tint", tint))
     control.appendChild(face)
     // The image fills the face; the site's printed words lie in the row,
     // so the row is the box that turns ready.
@@ -361,6 +363,9 @@ private[frontend] object WorldBoardRenderer:
     val heading = siteHeading(site)
     Option(heading.querySelector(".site-token-corner")).foreach(corner =>
       place(corner, MatLayout.siteTokenCorner(column, row), rowRect))
+    // The defense badge stands where the card prints its die (R79).
+    Option(heading.querySelector(".site-defense-short")).foreach(badge =>
+      place(badge, MatLayout.siteDefenseBadge(column, row), rowRect))
     control.appendChild(heading)
     // What reaching this site costs, or why it cannot be reached, comes
     // from the decision that offers it.

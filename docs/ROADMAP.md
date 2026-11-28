@@ -38,14 +38,6 @@ Left behind by earlier phases:
   the computed style on a synthetic button, but no browser session reached
   a Plan Aid decision. Confirm the −/+ pair sits level with the amount
   between them.
-- [ ] **Clear the lower pawn row on a zoomed-out site with art off.**
-  Since game art rulings R76 and R77 the name and the requirement share
-  one band right of the power shield. On the zoomed-out map they no longer
-  fit on one line, so the requirement moves up a line, over the names of
-  the fourth to sixth pawns on a site with a requirement. Find room for
-  both, for example by setting the band's words as a share of the face,
-  as the art prints them.
-
 Left behind by the
 [consent work](superpowers/specs/2026-10/2026-10-08-consent-system-design.md):
 

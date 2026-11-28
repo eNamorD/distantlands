@@ -441,13 +441,14 @@ viewport, so its text shrinks with it. Below a scale of 0.72, where the map
 card name (0.95em of 16px) falls under the floor, `.map-content` carries
 `map-compact` and `--map-scale`, and the glance layer is set against the
 scale instead: `font-size: clamp(rest, calc(<screen px> / var(--map-scale)),
-cap)` holds region and site names, tokens, defense and card
+cap)` holds region names, tokens and card
 names near one screen size while the board keeps shrinking under them, the
 way a map's place names hold still while the map zooms. The pieces on a
 site are not part of it: pawns and warbands keep their share of the site
-at every scale (Sites). The site footer
-(the requirement) sits in the name's band and holds the glance
-size too; a card's own study layer
+at every scale (Sites). Nor are a site's name band, which holds the
+requirement, and its defense badge: they are a share of the face at every
+scale, as the card prints them, and read less well zoomed out by the
+owner's choice (game art rulings R79 and R80); a card's own study layer
 (defense and badge) is hidden there and read on a zoom or in the overlay;
 the restriction banner stays, in the card's top-right corner, and the power
 marks are hidden. Text on the map may fall under 11px; the Eleven-Pixel Floor is
@@ -460,13 +461,13 @@ under it grows as the scale falls, which only lowers Fit, so a Fit that
 lands near a threshold settles instead of flipping. The two glance sizes are named once on `.map-compact`
 (`--glance-name`, `--glance-text`, each capped at 3.6rem). A site face's
 lines stand on rows of one height, `--row`, which grows with the glance
-size, and its name keeps one line, cut with an ellipsis. Below a scale of
+size. Below a scale of
 0.4 the map also carries `map-tiny`, a second step: a site face keeps its
-name, its tokens, its pieces and its defense in a short form, one defense
-die with its count beside the tokens (implementation ruling R5). A pawn's
+name, its tokens, its pieces and its defense badge, and its requirement
+leaves (implementation ruling R5). A pawn's
 name under its piece is hidden from sight there and stays the pawn's name
 and hover note (game art ruling R50); its colour says whose it is. On a
-phone's face defense steps out. There a cost badge wider than the face
+phone a cost badge wider than the face
 grows rightward over its own row. A
 decision's cost badge sits at the face's foot, over the name's tail, the
 one thing it may cover. A card holding three kinds of token or more gives
@@ -874,17 +875,20 @@ their own log lines.
 ### Sites
 A site is the board's unit: a site card of the real ratio in the frame the
 mat prints for it, with its three card slots to its right (Layout). On the
-card: Site fill, Line border, 9px radius; loose tokens in a corner at
+card: Site fill with 18% of the site's own tint, the hue of its card's
+colouring (R82), Line border, 9px radius; loose tokens in a corner at
 the upper left, left of the warbands and never larger than it holds, so
-they shrink with the site on the zoomed-out map (R74), and defense in
-the upper right, as the card prints its resources and its
-die; inside its top edge the warbands, left of the die; then two rows
+they shrink with the site on the zoomed-out map (R74), and the defense
+badge in the upper right where the card prints its die: a die's outline
+in Defense blue holding the count in Bright Cream, the dice its accessible
+name (R79); inside its top edge the warbands, left of the die; then two rows
 of pawns; then the print's band at its foot, the power shield at the
 lower left and the band right of it, never under a power (R76). The band
 holds the name, left-aligned, and the requirement at its right, which
-takes no pointer (R77); when the two do not fit on one line, as on the
-zoomed-out map, the requirement moves up a line inside the band, and
-only a name wider than the band is cut. The pawns
+takes no pointer (R77). Their sizes are shares of the band, so the two
+keep one line at every zoom (R80); should they not fit, the requirement
+moves up a line inside the band, and only a name wider than the band is
+cut. The pawns
 and the warbands are boxes the mat's layout places on the card,
 and every length inside them is a share of the box, so a piece is the
 same share of its site at every zoom (game art rulings R48 to R52, R69
@@ -902,7 +906,8 @@ force's words are its name and hover note. Each
 power is a button on the part of the shield the card prints it in: the
 whole shield for one, left and right of the shield's line for two, the
 Coast above the Island on an island (R55). Drawn, a part is a Line
-outline with the power's label, cut with an ellipsis; the button is no
+outline with the power's label in up to two lines, then cut; a lone
+power's part rounds to the shield's point at its foot (R81); the button is no
 larger than its part, so it takes no click from the pieces beside it, and
 may be under 24px on a zoomed-out map, where a zoom and Chronicle Details
 are the other ways to a power (R54). A site offered as a board option gets a brass

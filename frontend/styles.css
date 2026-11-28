@@ -485,8 +485,9 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .mat-board .site { border: 1px solid transparent; border-radius: 9px; }
 /* The site card: its box is the frame the mat prints for it and the
    frame's line, placed by MatLayout, and the card's image covers it. */
-.site-face { border: 1px solid var(--line);
-  border-radius: 9px; background: var(--site); }
+/* Drawn, it takes a little of its site's own colouring (R82). */
+.site-face { border: 1px solid var(--line); border-radius: 9px;
+  background: color-mix(in srgb, var(--site-tint, var(--site)) 18%, var(--site)); }
 /* A site's words are laid over its face. What the card prints: the name
    and the requirement in a band at its foot, right of the power shield at
    its lower left, the defense in the upper right. What lies on
@@ -503,9 +504,12 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   left: calc(var(--face-left) + var(--shield-reach, 0%));
   width: calc(var(--face-w) - var(--shield-reach, 0%));
   box-sizing: border-box; display: flex; flex-wrap: wrap-reverse;
-  align-items: center; column-gap: 6px; padding: 4px 8px;
-  border-radius: 0 0 9px 0; background: #1a1610d9; }
-.mat-board .site-name { flex: 1 0 auto; max-width: 100%; font-size: 1rem;
+  align-items: center; column-gap: 3%; padding: 0.6% 1.25%;
+  border-radius: 0 0 9px 0; background: #1a1610d9;
+  /* Its words are a share of the band at every zoom, as the card prints
+     them (R80), so the two keep one line however far out the map is. */
+  container-type: inline-size; }
+.mat-board .site-name { flex: 1 0 auto; max-width: 100%; font-size: 6.4cqw;
   text-align: left;
   line-height: 1.15; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; }
@@ -520,8 +524,20 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   container-type: size; }
 .mat-board .site-token-corner > .site-tokens {
   font-size: min(var(--glance-text, 1em), 60cqh, 24cqw); }
-.mat-board .site-defense { position: absolute; top: 6px;
-  right: calc(100% - var(--face-left) - var(--face-w) + 8px); }
+/* The defense is a badge where the card prints its die (R79): a die's
+   outline in the defense colour holding the count, a share of its box at
+   every zoom. The dice, its long form, step out of sight but stay what
+   assistive technology reads; the badge is for the eye. */
+.mat-board .site-defense { position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mat-board .site-defense-short { display: flex; align-items: center;
+  justify-content: center; container-type: size;
+  background: var(--die-defense);
+  clip-path: polygon(50% 2%, 92% 26%, 92% 74%, 50% 98%, 8% 74%, 8% 26%); }
+.mat-board .site-defense-short > .token-glyph { display: none; }
+.mat-board .site-defense-short > .site-defense-count {
+  color: var(--cream-bright); font-family: Georgia, serif; font-size: 62cqh;
+  font-weight: 700; line-height: 1; }
 /* The pieces on a site are a fixed share of the site at every zoom (game
    art rulings R48 to R52): each row is a box MatLayout places on the
    card, and every length inside it is a share of that box. The pawns
@@ -582,14 +598,20 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   overflow: hidden; border: 1px solid var(--line);
   border-radius: 8cqw 8cqw 0 0; font-size: 15cqh; font-weight: 700;
   line-height: 1.1; text-decoration: none; }
-.mat-board .site-power > .printed { max-width: 100%; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap; }
+/* A label takes up to two lines before it is cut (R81). */
+.mat-board .site-power > .printed { display: -webkit-box; max-width: 100%;
+  overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  white-space: normal; overflow-wrap: anywhere; text-align: center; }
+/* A lone power's part is the whole shield, and takes the shield's shape:
+   its foot rounds to a point, as the card prints it (R81). */
+.mat-board .site-power:only-child {
+  border-radius: 8cqw 8cqw 50% 50% / 8cqw 8cqw 30% 30%; }
 .mat-board .site-power:is(:hover, :focus-visible) {
   outline: var(--option-ring) solid var(--cream-focus);
   outline-offset: calc(var(--option-ring) * -1); }
 /* The requirement's corner: at the band's right, at its own width. It
    has no action and takes no pointer. */
-.mat-board .site-footer { flex: none; margin: 0 0 0 auto; font-size: 0.85em;
+.mat-board .site-footer { flex: none; margin: 0 0 0 auto; font-size: 5.2cqw;
   pointer-events: none; }
 /* A decision's cost badge sits at the face's foot, over the name's tail,
    the one thing on the face it may cover. */
@@ -747,15 +769,11 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 }
 
 /* The glance layer on the mat. A site's face is a fixed box, so each line
-   it holds is set against the scale, its rows grow with it, and the name
-   keeps one line, cut, its whole text being the site's name for assistive
-   technology and on a zoom. */
+   it holds is set against the scale and its rows grow with it. The name's
+   band and the defense badge are not part of it: they are a share of the
+   face at every zoom, as the card prints them (R79, R80). */
 .map-compact .mat-board .site { --row: calc(var(--glance-text) * 1.3); }
-.map-compact .mat-board .site-name { font-size: var(--glance-name);
-  line-height: 1.05; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; }
-.map-compact .mat-board :is(.site-defense,
-  .site-footer, .target-detail-badge, .track-note,
+.map-compact .mat-board :is(.target-detail-badge, .track-note,
   .vision-cell, .visions-drawn-label, .deck-caption) {
   font-size: var(--glance-text); }
 /* The mat's label for the track, in two lines at its printed place; a
@@ -776,8 +794,8 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
    and the First Player badge. Zoomed out, only the Usurper's lock is left
    in words. */
 .map-compact .mat-board .track-summary { display: none; }
-/* Smaller still, a site's face keeps its name, its tokens and its defense
-   in a short form at the glance size (implementation ruling R5), and its
+/* Smaller still, a site's face keeps its name, its tokens at the glance
+   size (implementation ruling R5) and its defense badge, and its
    pieces at their own share of the site (game art ruling R52). Its requirement
    and the wheel's numbers would fall under a readable size and leave the
    board: the requirement is read on a zoom or in the overlay, the wheel's
@@ -791,22 +809,16 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .map-tiny .mat-board :is(.track-note, .deck-caption, .visions-drawn-label) {
   width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   white-space: nowrap; }
-/* The short form of defense shows only there; the long form steps out of
-   sight but stays what assistive technology reads. */
+/* Off the mat the short form of defense is not shown; on it, it is the
+   site's defense badge (R79). */
 .site-defense-short { display: none; }
-.map-tiny .mat-board .site-defense { width: 1px;
-  height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.map-tiny .mat-board .site-defense-short {
-  position: absolute; display: flex; align-items: center; gap: 0.1em;
-  top: 6px; right: calc(100% - var(--face-left) - var(--face-w) + 8px);
-  font-size: var(--glance-text); font-weight: 700; line-height: 1.15; }
 /* On the far zoomed-out face the tokens and the defense share the first
    row, over the pieces' rows, which keep their place and their share of
    the site (R52). A pawn's name is hidden from sight there and stays the
    pawn's name (R50); its colour says whose it is. */
 .map-tiny .mat-board .site { --row: calc(var(--glance-text) * 1.12); }
-.map-tiny .mat-board :is(.site-defense-short,
-  .site-tokens) .token-glyph { width: 1.05em; height: 1.05em; }
+.map-tiny .mat-board .site-tokens .token-glyph { width: 1.05em;
+  height: 1.05em; }
 .map-tiny .mat-board .site-tokens { line-height: 1.1; }
 .map-tiny .mat-board .site-tokens .site-token-count { margin-right: 0.1em; }
 .map-tiny .mat-board .pawn-name { position: absolute; width: 1px;
@@ -819,7 +831,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   .map-tiny .mat-board .site-tokens { line-height: 1; }
   .map-tiny .mat-board .site-tokens .token-glyph { width: 0.85em;
     height: 0.85em; }
-  .map-tiny .mat-board .site-defense-short { display: none; }
   .map-tiny .mat-board .site > .target-detail-badge { line-height: 1;
     padding: 0 0.3em; }
 }
