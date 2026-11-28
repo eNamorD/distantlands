@@ -25,8 +25,11 @@ final case class ReferenceSection(anchor: String, heading: String,
 /** The printed reference (player aid design, "Sources"): the four faces of
   * the reference cards, Explore from the Wide Horizons setup card, and the
   * Citizen board's Laws and Restrictions of Citizenship. The wording is the
-  * printed wording; only "(See next page.)" is left out, since the section
-  * it points to follows in the same panel. */
+  * printed wording, with three exceptions: "(See next page.)" is left out,
+  * since the section it points to follows in the same panel; Explore says
+  * "on the Imperial Maps foundation" where the card says "on the back of
+  * this card"; and Explore's rulebook pointer is set in italics, as the
+  * reference cards set theirs. */
 object ReferenceText:
   import ReferenceBlock.*
 
@@ -77,7 +80,7 @@ object ReferenceText:
           "If an enemy holds it, your pawn must be at their pawn's site."),
       action("Explore", "1 Supply",
         "In this game, players can spend 1 Supply to **Explore** if their " +
-          "pawn is at the Hintermost site card (rulebook page 9).",
+          "pawn is at the Hintermost site card _(rulebook page 9)_.",
         "Explore works like a Recover action with a **difficulty of 4**.",
         "If you succeed, place a site on the next Hinterward slot, " +
           "populate it as described on the Imperial Maps foundation, and then " +

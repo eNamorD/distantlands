@@ -28,3 +28,9 @@ Decision: `.gitignore` anchors the rule as `/reference/`.
 Reason: the unanchored `reference/` rule, meant for the top-level folder of
 source PDFs, also matched `shared/.../protocol/reference/` and its test
 twin.
+
+**R5. Rulebook pointers.**
+Decision: Explore's "(rulebook page 9)" is set in italics, as Challenge's
+"(rulebook page 32)" is.
+Reason: the owner asked for the two to match; the reference cards italicise
+theirs.
