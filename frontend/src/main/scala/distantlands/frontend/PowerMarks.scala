@@ -187,34 +187,48 @@ private[frontend] object PowerMarks:
         Some("adviser" -> "Adviser only")
       case None if restriction == "site-only" => Some("site" -> "Site only")
       case None => None
-    Option.when(emblem.nonEmpty || locked) {
-      val kind = emblem.map(_._1).getOrElse("locked")
-      val label = (emblem.map(_._2).toVector ++
-        Option.when(locked)("locked")).mkString(", ").capitalize
-      val mark = frame(s"restriction-mark restriction-mark-$kind", label)
-      mark.appendChild(path(Banner, "restriction-mark-edge"))
-      mark.appendChild(path(BannerBody, "restriction-mark-body"))
-      emblem.foreach { (id, _) =>
-        if edifice.nonEmpty then
-          mark.appendChild(this.emblem(id, 6, 4.2, 12))
-        else
-          val disc = ServerUiSupport.svgElement("circle")
-          disc.setAttribute("class", "restriction-mark-disc")
-          disc.setAttribute("cx", "12")
-          disc.setAttribute("cy", "10.2")
-          disc.setAttribute("r", "5.4")
-          mark.appendChild(disc)
-          mark.appendChild(this.emblem(id, 7.6, 5.8, 8.8))
-      }
-      if locked then
-        val chain = this.emblem("chain", 3, -5.4, 18)
-        chain.setAttribute("class", "restriction-mark-chain")
-        mark.appendChild(chain)
-      // The banner's printed symbol, where the host's art has one (R32).
-      ArtLayer.attachGlyph(mark,
-        distantlands.protocol.art.ArtCatalog.restriction(kind))
-      mark
+    Option.when(emblem.nonEmpty || locked)(
+      banner(emblem, locked, edifice.nonEmpty))
+
+  /** The banner of one restriction as the Reference panel lists it, by its
+    * kind: "site", "adviser" or "locked". */
+  def restrictionMark(kind: String): Option[dom.Element] = kind match
+    case "site" => Some(banner(Some("site" -> "Site only"), false, false))
+    case "adviser" =>
+      Some(banner(Some("adviser" -> "Adviser only"), false, false))
+    case "locked" => Some(banner(None, true, false))
+    case _ => None
+
+  /** A restriction banner: its emblem, on a disc unless it is an edifice's
+    * tower, and the chain when the card is locked. */
+  private def banner(emblem: Option[(String, String)], locked: Boolean,
+      edifice: Boolean): dom.Element =
+    val kind = emblem.map(_._1).getOrElse("locked")
+    val label = (emblem.map(_._2).toVector ++
+      Option.when(locked)("locked")).mkString(", ").capitalize
+    val mark = frame(s"restriction-mark restriction-mark-$kind", label)
+    mark.appendChild(path(Banner, "restriction-mark-edge"))
+    mark.appendChild(path(BannerBody, "restriction-mark-body"))
+    emblem.foreach { (id, _) =>
+      if edifice then
+        mark.appendChild(this.emblem(id, 6, 4.2, 12))
+      else
+        val disc = ServerUiSupport.svgElement("circle")
+        disc.setAttribute("class", "restriction-mark-disc")
+        disc.setAttribute("cx", "12")
+        disc.setAttribute("cy", "10.2")
+        disc.setAttribute("r", "5.4")
+        mark.appendChild(disc)
+        mark.appendChild(this.emblem(id, 7.6, 5.8, 8.8))
     }
+    if locked then
+      val chain = this.emblem("chain", 3, -5.4, 18)
+      chain.setAttribute("class", "restriction-mark-chain")
+      mark.appendChild(chain)
+    // The banner's printed symbol, where the host's art has one (R32).
+    ArtLayer.attachGlyph(mark,
+      distantlands.protocol.art.ArtCatalog.restriction(kind))
+    mark
 
   private def frame(classes: String, label: String): dom.Element =
     val node = ServerUiSupport.svgElement("svg")
