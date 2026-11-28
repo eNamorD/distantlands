@@ -6,7 +6,7 @@ import distantlands.gameplay.phases.PhaseMenu
 import distantlands.gameplay.powers.{PhasePowerCatalog, WalkerPowerCatalog}
 import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.gameplay.walker.WalkerPowers
-import distantlands.model.{Phase, ReadyGame}
+import distantlands.model.{Phase, PlayerId, ReadyGame}
 import distantlands.testkit.Table
 import distantlands.testkit.Table.{p1, p2, p3}
 
@@ -25,9 +25,9 @@ class OffersMemoSuite extends munit.FunSuite:
     .pawn(p3, at = BuriedGiantSite).turn(p1, Phase.Act).supply(p1, supply)
     .ready
 
-  private def actOffers(ready: ReadyGame, powers: WalkerPowers)
-      : Vector[PhaseMenu.Offered] =
-    PhaseMenu.offers(PhaseMenu.Menu.Act, catalog, ready, p1, phasePowers,
+  private def actOffers(ready: ReadyGame, powers: WalkerPowers,
+      actor: PlayerId = p1): Vector[PhaseMenu.Offered] =
+    PhaseMenu.offers(PhaseMenu.Menu.Act, catalog, ready, actor, phasePowers,
       powers)
 
   test("a state priced twice is kept once and gives the same options"):
@@ -51,6 +51,13 @@ class OffersMemoSuite extends munit.FunSuite:
     assertEquals(powers.offersMemo.size, 2)
     assertEquals(poor, actOffers(actingWithSupply(0), freshPowers))
     assertNotEquals(poor, rich)
+
+  test("another actor's menu is priced on its own"):
+    val powers = freshPowers
+    val ready = actingWithSupply(7)
+    actOffers(ready, powers, p1)
+    actOffers(ready, powers, p2)
+    assertEquals(powers.offersMemo.size, 2)
 
   test("an equal state built again finds the kept pricing"):
     val powers = freshPowers

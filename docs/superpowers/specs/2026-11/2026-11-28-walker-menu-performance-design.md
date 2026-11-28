@@ -118,8 +118,8 @@ The open-walk fields stay in the key. `PhasePowerProcedure.sources` calls
 names that actor. A state is therefore priced at most twice, before its menu
 parks and after, rather than once.
 
-After slice 1, every build of the menu tree on one state shares one pricing. The first menu on a new state still pays the
-full cost.
+After slice 1, every build of the menu tree on one state shares one
+pricing. The first menu on a new state still pays the full cost.
 
 ### Slice 2: make the first pricing cheaper
 
@@ -129,8 +129,9 @@ The target is `WalkerPowerGather.attributed`.
 times: `applyWindow` inside `windowsIn`, then `ContributionCollector.gather`
 for the rejections, then `gather` again for the emptied decisions. The
 rejections and the emptied decisions read one `gather` result per window.
-Reusing the gather inside `applyWindow` as well is a second step, taken only
-if the plan confirms that its context is the same.
+That reuse was not done. The context is the same, so it is possible, but
+`attributed` is about 2% of the profile after slice 1, so it would buy
+nothing measurable.
 
 **Build the power-id map once.** `attributed` rebuilds its `byId` map on
 every call. It moves to a `lazy val` on `WalkerPowers`. With the long-lived
@@ -155,16 +156,16 @@ deleted.
 
 **Slice 1.** A new `OffersMemoSuite` covers:
 
-- the memo's result equals a fresh pricing on each `ActMenuBudget` board;
-- states that differ in Supply, in a consent grant or in the actor do not
-  share an entry;
-- `WalkerPowers.automatic` returns the same instance on each call.
+- one board: a kept pricing equals a fresh one;
+- a state with less Supply is priced apart;
+- another actor's menu is priced apart;
+- an equal state built again shares the entry.
 
 **Slice 2.** It changes no behavior, so the existing suites are the gate:
-`RestrictionLookAheadSuite`, the consent suites and the Campaign suites. One
-new test compares the result of `attributed` on a fixture that has both a
-rejecting restriction and an emptied decision. A green gate proves only the
-paths those suites reach.
+no test was added. `RestrictionAnswersSuite` and `RestrictionLookAheadSuite`
+(rejections) and `OptionRestrictionSuite` and `PassWhenEmptySuite` (emptied
+decisions) are the gate, and a green gate proves only the paths those suites
+reach.
 
 ## Measurement
 
@@ -172,6 +173,11 @@ paths those suites reach.
 park through `OathDriver` and then projects for every seat, on one shared
 powers instance. This is what a browser waits for. The benchmark reports a
 cold run (a new state) and a warm run (the same state again) separately.
+Cold means a new state on a catalog already built, after JIT warm-up;
+building the catalog costs under 1 ms. The command's per-seat reads go
+through the test helper `ParkedNode.of`, not `GameProjector`, so
+`ConsentProjector`, `ChoiceWords` and the presentation are not timed; by
+reading, they hit the same memo.
 
 The numbers are recorded in this document before slice 1, after slice 1 and
 after slice 2, each from the standalone JVM.

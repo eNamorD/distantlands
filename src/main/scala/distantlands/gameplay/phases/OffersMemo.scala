@@ -15,7 +15,8 @@ import distantlands.model.{PlayerId, ReadyGame}
   * The state is in the key whole, by value. Its open-walk fields stay in:
   * a phase power's sources read the walk's actor, which the open entry
   * names. So one state is priced before its menu parks and once more
-  * after, and never again. */
+  * after, and never again. The number of instances that hold one is bounded
+  * too, since `withPicks` keeps at most 64. */
 private[gameplay] final class OffersMemo(limit: Int = 64):
   private val entries =
     new BoundedMemo[OffersMemo.Key, Vector[PhaseMenu.Offered]](limit)

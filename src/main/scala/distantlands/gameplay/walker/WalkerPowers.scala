@@ -136,7 +136,8 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
     * picked (`WalkerPowers.selected`), built once per instance. Every
     * caller of one catalog reads this one instance, so its memos and its
     * derived values live as long as the catalog does (walker menu
-    * performance design). */
+    * performance design). Call it on a catalog: on powers already selected
+    * it would select from them again and offer the follow-up waiver twice. */
   lazy val automatic: WalkerPowers = WalkerPowers.selected(this, Vector.empty)
 
   /** These powers with the modifiers picked in `answered` added (modifier
@@ -146,13 +147,15 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
   def withAnswers(answered: Vector[Answered]): WalkerPowers =
     val wanted = (modifiers ++ ModifierPicks.picks(pool, answered)).distinct
     if wanted == modifiers then this
-    else withPicks.computeIfAbsent(wanted,
-      picked => WalkerPowers.selected(copy(powers = pool), picked))
+    else withPicks.get(wanted):
+      WalkerPowers.selected(copy(powers = pool), wanted)
 
   /** The instances `withAnswers` built, by selection, so that every call for
-    * the same picks shares one instance and its search memo. */
+    * the same picks shares one instance and its search memo. It holds at
+    * most 64 selections and is emptied when full, since these powers live as
+    * long as the catalog does. */
   private lazy val withPicks =
-    new java.util.concurrent.ConcurrentHashMap[Vector[PowerId], WalkerPowers]
+    new BoundedMemo[Vector[PowerId], WalkerPowers](64)
 
 object WalkerPowers:
   val empty: WalkerPowers = WalkerPowers(Vector.empty)

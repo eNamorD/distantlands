@@ -17,7 +17,8 @@ import distantlands.model.{Answered, DecisionAnswer, OathViolation, Operation,
   * verdicts: when it is full it is emptied, so an instance that lives as
   * long as the application never holds more than that. A verdict depends on
   * the powers, the tree, the position, the state and the answers, so the key
-  * names the tree by identity and everything else by value.
+  * names the tree by identity and everything else by value. The number of
+  * instances that hold one is bounded too, since `withPicks` keeps at most 64.
   */
 private[walker] final class SearchMemo(limit: Int = 256):
   private val entries =

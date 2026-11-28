@@ -104,13 +104,14 @@ final class GameApplicationService(
   import GameCommand.Issued
   import RepositoryAppendResult._
 
+  private val walkerCatalog =
+    walkerPowerCatalog.getOrElse(WalkerPowerCatalog.default(catalog))
   private val rules = new OathRules(catalog,
     roundEndRandomPort = roundEndRandomPort,
-    walkerPowerCatalog =
-      walkerPowerCatalog.getOrElse(WalkerPowerCatalog.default(catalog)),
+    walkerPowerCatalog = walkerCatalog,
     phasePowerCatalog = PhasePowerCatalog.default,
     walkerDice = CampaignDicePort.walkerDice(campaignDicePort))
-  private val presentation = new GamePresentationProjector(catalog)
+  private val presentation = new GamePresentationProjector(catalog, walkerCatalog)
   private val journalFold = new JournalFold(rules.evolve)
   private val consent = new ConsentDesk(rules, ConsentPowers.default)
   private val aid = new PlanAidDesk(rules)
