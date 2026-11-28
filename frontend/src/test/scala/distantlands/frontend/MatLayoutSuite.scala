@@ -125,6 +125,19 @@ class MatLayoutSuite extends munit.FunSuite:
       assert(corner.w > warbands.h, corner.toString)
     }
 
+  /** Where the card prints its defense die (rulings R80): the warbands
+    * end just short of it. */
+  test("a site's defense badge stands where the card prints its die"):
+    sites.foreach { (column, row) =>
+      val card = siteCard(column, row)
+      val badge = siteDefenseBadge(column, row)
+      assertEqualsDouble(badge.x, card.x + 666 * card.w / 770, 0.01)
+      assertEqualsDouble(badge.w, 88 * card.w / 770, 0.01)
+      assertEqualsDouble(siteWarbandRow(column, row).right +
+        siteFrame(column, row).w * 0.01, badge.x, 0.01)
+      assert(badge.within(siteFrame(column, row)), badge.toString)
+    }
+
   /** Where five site cards print their starting resources (game art
     * ruling R76): the same box on each, x 10 to 146 and y 10 to 116 of
     * the 770 by 596 image, inside the card's upper left, under the

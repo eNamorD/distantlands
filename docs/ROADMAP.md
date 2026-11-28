@@ -38,14 +38,6 @@ Left behind by earlier phases:
   the computed style on a synthetic button, but no browser session reached
   a Plan Aid decision. Confirm the −/+ pair sits level with the amount
   between them.
-- [ ] **Make the site faces read well with art off.** The site pieces
-  rework of 2026-11-27 (game art rulings R68 to R73) was tuned over art.
-  With art off, a sixth pawn's name sits under the printed "Recover N"
-  requirement: move or narrow the site name and the requirement so they
-  clear the lower pawn row. The drawn warbands also need a clearer border
-  of their own, since the outline that separates them is drawn only over
-  art.
-
 Left behind by the
 [consent work](superpowers/specs/2026-10/2026-10-08-consent-system-design.md):
 

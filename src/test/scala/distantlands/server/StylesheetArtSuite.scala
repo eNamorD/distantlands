@@ -241,6 +241,15 @@ class StylesheetArtSuite extends StylesheetText:
     assert(rule(".site.art-ready .site-force.force-empire .art")
       .contains("--edge-colour: var(--empire-edge)"))
     assert(css.contains("--empire-edge: var(--token-favor);"))
+    // Drawn, a site's warband glyph wears the same outline (R79), so
+    // the pieces part from each other and from the card.
+    val drawn = rule(".site:not(.art-ready) .site-force > .token-warband")
+    Vector("--edge: 2.4cqh", "--edge-colour: var(--cream-bright)",
+      "drop-shadow(var(--edge) 0 0 var(--edge-colour))",
+      "drop-shadow(0 calc(var(--edge) * -1) 0 var(--edge-colour))")
+      .foreach(part => assert(drawn.contains(part), part))
+    assert(rule(".site:not(.art-ready) .site-force.force-empire > " +
+      ".token-warband").contains("--edge-colour: var(--empire-edge)"))
     assertEquals(css.split("black.png", -1).length - 1, 2)
 
   /** The pieces on a site are a share of the site at every zoom (R48 to
@@ -273,6 +282,46 @@ class StylesheetArtSuite extends StylesheetText:
     assert(rule(".mat-board .site-warbands").contains("container-type: size"))
     // R74: the loose tokens are capped by their corner, whatever the
     // glance size asks for, so they never reach the warbands.
+    // R77: the name's band starts right of the power shield, as the card
+    // prints it, and holds the requirement at its right (R78).
+    val band = rule(".mat-board .site-name-band")
+    Vector("left: calc(var(--face-left) + var(--shield-reach, 0%))",
+      "width: calc(var(--face-w) - var(--shield-reach, 0%))",
+      "display: flex", "flex-wrap: wrap-reverse")
+      .foreach(part => assert(band.contains(part), part))
+    assert(rule(".site.art-ready .site-name-band").contains("background: none"))
+    val siteName = rule(".mat-board .site-name")
+    Vector("text-align: left", "text-overflow: ellipsis")
+      .foreach(part => assert(siteName.contains(part), part))
+    assert(!siteName.contains("position: absolute"))
+    // R81: the band's words are a share of the band at every zoom, so the
+    // name and the requirement keep one line however far out the map is.
+    assert(band.contains("container-type: inline-size"))
+    assert(siteName.contains("font-size: 6.4cqw"))
+    assert(rule(".mat-board .site-footer").contains("font-size: 5.2cqw"))
+    assert(!css.contains(".map-compact .mat-board .site-name"))
+    // R80: the defense is a badge where the card prints its die, a die's
+    // outline of the defense colour holding the count, at every zoom; the
+    // dice stay what assistive technology reads.
+    assert(rule(".mat-board .site-defense").contains("clip-path: inset(50%)"))
+    val badge = rule(".mat-board .site-defense-short")
+    Vector("container-type: size", "background: var(--die-defense)",
+      "clip-path: polygon(").foreach(part => assert(badge.contains(part), part))
+    assert(rule(".mat-board .site-defense-short > .site-defense-count")
+      .contains("font-size: 62cqh"))
+    assert(rule(".mat-board .site-defense-short > .token-glyph")
+      .contains("display: none"))
+    assert(!css.contains(".map-tiny .mat-board .site-defense"))
+    // R82: a label takes two lines, and a lone power's part is the
+    // shield's shape.
+    val label = rule(".mat-board .site-power > .printed")
+    Vector("-webkit-line-clamp: 2", "white-space: normal")
+      .foreach(part => assert(label.contains(part), part))
+    assert(rule(".mat-board .site-power:only-child")
+      .contains("border-radius:"))
+    // R83: a drawn face takes a little of its site's tint.
+    assert(rule(".site-face").contains(
+      "color-mix(in srgb, var(--site-tint, var(--site)) 18%, var(--site))"))
     assert(rule(".mat-board .site-token-corner").contains("container-type: size"))
     assert(rule(".mat-board .site-token-corner > .site-tokens").contains(
       "font-size: min(var(--glance-text, 1em), 60cqh, 24cqw)"))
@@ -324,8 +373,8 @@ class StylesheetArtSuite extends StylesheetText:
       .foreach(part => assert(drawn.contains(part), part))
     assert(rule(".mat-board .site-shield").contains("container-type: size"))
     val label = rule(".mat-board .site-power > .printed")
-    Vector("overflow: hidden", "text-overflow: ellipsis",
-      "white-space: nowrap").foreach(part => assert(label.contains(part), part))
+    Vector("overflow: hidden", "-webkit-line-clamp: 2")
+      .foreach(part => assert(label.contains(part), part))
     assertEquals(rule(".site.art-ready .site-power").replaceAll("\\s+", " "),
       ".site.art-ready .site-power { border-color: transparent; ")
     val ring = rule(".mat-board .site-power:is(:hover, :focus-visible)")
@@ -334,23 +383,22 @@ class StylesheetArtSuite extends StylesheetText:
     // No pseudo-element or padding box grows the target past the print.
     assert(!css.contains(".site-power::"))
     assert(!rule(".site-power").contains("min-width"))
-    // The drawn name starts right of the shield.
-    assert(rule(".mat-board .site-name").contains(
-      "padding-left: calc(var(--shield-reach, 0%) + 6px)"))
+    // The drawn name's band starts right of the shield (R77).
+    assert(rule(".mat-board .site-name-band").contains(
+      "left: calc(var(--face-left) + var(--shield-reach, 0%))"))
 
   /** The review's finding: the requirement's footer spanned the face's
-    * width over the name band, came after the shield in the markup and
-    * covered the top third of every power button on a site with a
-    * requirement. The footer has no action: it takes no pointer, stands
-    * at the face's right at its own width, and ends short of the shield. */
+    * width over the name band and covered the top third of every power
+    * button on a site with a requirement. The footer has no action: it
+    * takes no pointer, and it stands in the name's band (R78), which
+    * starts right of the shield (R77). */
   test("the requirement's footer does not cover the power shield"):
     val footer = rule(".mat-board .site-footer")
-    Vector("pointer-events: none",
-      "right: calc(100% - var(--face-left) - var(--face-w) + 8px)",
-      "max-width: calc(var(--face-w) - var(--shield-reach, 0%) - 16px)")
+    Vector("pointer-events: none", "flex: none")
       .foreach(part => assert(footer.contains(part), part))
-    assert(!footer.contains("left:"), footer)
-    assert(!"""(?<![-\w])width\s*:""".r.findFirstIn(footer).nonEmpty, footer)
+    assert(!footer.contains("position"), footer)
+    assert(rule(".mat-board .site-name-band").contains(
+      "left: calc(var(--face-left) + var(--shield-reach, 0%))"))
 
   /** The review's finding: on the tiny map a cost badge moved to the
     * face's left foot, over the shield. It starts right of the shield's

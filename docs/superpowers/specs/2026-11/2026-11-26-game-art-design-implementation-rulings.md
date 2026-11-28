@@ -756,3 +756,75 @@ brings back to the map (owner's follow-up, 2026-11-27).
 Slice/files: `SetupSiteProjection.printsStartingResources`,
 `MatLayout.sitePrintedResources`, `WorldBoardRenderer.siteRow`,
 `ChronicleDetailsContent`, `frontend/styles.css`.
+
+**R77. The name's band starts right of the shield.**
+Question: with art off the dark band at a site's foot spanned the whole
+face, so it ran through the power shield, and the name stood centred in
+the space past the shield, unlike the card.
+Decision: the band starts where the shield ends and runs to the face's
+right edge, as the card prints it, and the name stands at its left. Only
+its lower right corner is rounded. Over art the band draws nothing.
+Slice/files: `WorldBoardRenderer.siteRow`, `frontend/styles.css`.
+
+**R78. The requirement in the name's band.**
+Question: the requirement ("Forge" with its price, or "Recover N") stood
+over the band at the face's right, where it covered the lower pawn row's
+names.
+Decision: the requirement moves into the band, at its right, as the card
+prints its cost boxes beside the name. The name is set at 1rem and the
+requirement at 0.85 of the site's text, so both fit on one line from
+about 110% zoom. When they do not fit, as on the zoomed-out map, the
+requirement moves up a line inside the band, so the name keeps its
+length; only a name wider than the band is cut. R81 replaces the sizes.
+Slice/files: `WorldBoardRenderer.siteRow`, `frontend/styles.css`.
+
+**R79. Drawn warbands outlined.**
+Question: with art off a site's warband glyphs, each half under the one
+before, ran together into one shape and did not stand off the card.
+Decision: a drawn warband glyph on a site wears the outline the pieces
+wear over art: four hard shadows, 2.4% of the row, Bright Cream, and the
+Empire's 3.2% in its gold edge. Only a site's warbands; the players pane
+and the cards keep theirs.
+Slice/files: `frontend/styles.css`.
+
+**R80. A defense badge where the card prints its die.**
+Question: with art off, a site's defense was a small die glyph per point
+at the face's upper right, hard to find; the card prints one large die
+holding the number.
+Decision: on the mat the defense is a badge in the box where the card
+prints its die: a die's outline (a hexagon) in Defense blue, holding the
+count in Bright Cream, a share of its box at every zoom, 0 included. It
+is the short form of defense, now shown at every zoom on the mat, so the
+far zoomed-out swap of implementation ruling R5 no longer applies there.
+The dice stay out of sight as the accessible name. Over art the badge is
+printed and hidden.
+Slice/files: `MatLayout.siteDefenseBadge`, `WorldBoardRenderer.siteRow`,
+`frontend/styles.css`.
+
+**R81. The name's band a share of the face.**
+Question: art-off text kept the glance size on the zoomed-out map while
+the art scales with it, so the name and the requirement no longer fit on
+one line and the requirement covered the lower pawn row's names.
+Decision: the band is a size container and its words are shares of its
+width: the name 6.4%, the requirement 5.2%. The two keep one line at
+every zoom. The owner accepted that they read less well zoomed out.
+Slice/files: `frontend/styles.css`.
+
+**R82. Power labels in two lines, a lone power shaped as the shield.**
+Question: with art off, labels such as "Order Homeland" were cut to one
+line ("Order Ho…").
+Decision: a label takes up to two lines, breaking anywhere if a word is
+wider than its part, and is cut after the second. A lone power, which
+takes the whole shield, rounds to the shield's point at its foot; split
+parts keep their square foot.
+Slice/files: `frontend/styles.css`.
+
+**R83. Each site its own tint.**
+Question: with art off every site face had the same fill, so sites read
+alike; the cards each have their own colouring.
+Decision: each site's drawn face mixes 18% of its own tint into the Site
+fill. The tint is the hue of the card's image, averaged over it and
+saturated, so sites keep their card's colour; several share yellows, as
+their cards do. Over art the image covers the fill.
+Slice/files: `SiteTints`, `WorldBoardRenderer.siteRow`,
+`frontend/styles.css`.

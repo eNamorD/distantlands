@@ -145,6 +145,14 @@ class SitePiecesSuite extends munit.FunSuite:
       Vector("site-tokens"))
     assertEquals(one(site, ".site-heading").firstElementChild, corner)
 
+  test("a site's defense badge stands where MatLayout places the card's " +
+      "die, and the drawn site carries its own tint"):
+    val site = siteWithPieces(Vector.empty)
+    assertEquals(box(one(site, ".site-heading > .site-defense-short")),
+      MatLayout.siteDefenseBadge(1, 0).percentOf(row))
+    assertEquals(one(site, ":scope > .site-face").asInstanceOf[dom.html.Element]
+      .style.getPropertyValue("--site-tint"), SiteTints.of("Mines").get)
+
   test("the Empire's and the bandits' warbands carry their kind and " +
       "their colour class"):
     Vector(SiteForces.Imperial(10, "Imperial Warbands") ->

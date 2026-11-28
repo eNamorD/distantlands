@@ -115,7 +115,7 @@ private[frontend] object MatLayout:
     * count, however many stand there, so a piece keeps its place. */
   def siteWarbandRow(column: Int, row: Int): MatRect =
     val frame = siteFrame(column, row)
-    val die = onSiteCard(column, row, DieLeft, DieTop, DieRight, DieBottom)
+    val die = siteDefenseBadge(column, row)
     val height = frame.h * 0.21
     val width = height * WarbandRowLength
     MatRect(die.x - frame.w * 0.01 - width, frame.y + frame.h * 0.015,
@@ -135,6 +135,11 @@ private[frontend] object MatLayout:
 
   /** Where every site card prints its die, in the image's own pixels:
     * the same on all 24. */
+  /** Where the card prints its defense die, which the drawn site shows
+    * as its defense badge (game art ruling R80). */
+  def siteDefenseBadge(column: Int, row: Int): MatRect =
+    onSiteCard(column, row, DieLeft, DieTop, DieRight, DieBottom)
+
   private val DieLeft = 666.0
   private val DieTop = 14.0
   private val DieRight = 754.0
