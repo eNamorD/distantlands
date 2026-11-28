@@ -13,7 +13,7 @@ var/
 
 .DS_Store
 .tooling
-reference/
+/reference/
 !docs/catalog/reference/
 
 .worktrees/

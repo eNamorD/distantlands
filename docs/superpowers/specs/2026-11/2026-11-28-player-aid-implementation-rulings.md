@@ -1,0 +1,30 @@
+# Player Aid implementation rulings
+
+Rulings made while the
+[Player Aid design](2026-11-28-player-aid-design.md) was implemented, on
+questions the design and its slice plans did not settle. Each entry gives
+the question, the decision and the reason.
+
+## Slice 1
+
+**R1. Explore's wording.**
+Decision: Explore says "populate it as described on the Imperial Maps
+foundation" instead of the printed "on the back of this card".
+Reason: the owner's instruction; the app has no card back.
+
+**R2. Where Escape closes the Reference panel.**
+Decision: Escape closes the panel only when focus is inside it, the same
+scoping as SettingsDialog.
+Reason: the panel is non-modal, so a document-level Escape would also close
+it when the player presses Escape for the table's own menus and dialogs.
+
+**R3. Which element the panel focuses.**
+Decision: the panel focuses the first element with a tabindex attribute
+(`hasAttribute("tabindex")`), not one whose `tabIndex == -1`.
+Reason: browsers report -1 for every non-focusable element.
+
+**R4. The reference folder and the ignore rule.**
+Decision: `.gitignore` anchors the rule as `/reference/`.
+Reason: the unanchored `reference/` rule, meant for the top-level folder of
+source PDFs, also matched `shared/.../protocol/reference/` and its test
+twin.
