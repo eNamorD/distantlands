@@ -115,8 +115,10 @@ private[application] final class GamePresentationProjector(
     * design, slice 1; NF rulebook, "Public and Private Information"): its
     * denizens faceup and named, its edifice on its intact side after them,
     * where `CardIndex` lays it (implementation ruling R3), and each relic
-    * facedown and hidden. A stored site holds no loose favor or secrets,
-    * no warbands and no festival marker. */
+    * facedown and hidden. A stored site holds no warbands and no festival
+    * marker. Its tokens are the starting resources its card prints, which
+    * it brings back to the map wherever it leaves the Atlas (game art
+    * ruling R76). */
   private[application] def atlasSite(site: AtlasEntry.StoredSite)
       : SetupSiteProjection =
     val cards = site.denizens.map {
@@ -124,9 +126,10 @@ private[application] final class GamePresentationProjector(
         denizen.copy(orientation = Orientation.FaceUp)
       case edifice: EdificeState => edifice
     } ++ site.edifice.map(EdificeState(_, EdificeSide.Intact, Tokens.empty))
-    siteShape(site.id, Tokens.empty, cards.map(siteCard),
-      site.relics.map(_ => hiddenCard("relic")), forces = None,
-      festival = false)
+    siteShape(site.id,
+      catalog.site(site.id).fold(Tokens.empty)(_.startingResources),
+      cards.map(siteCard), site.relics.map(_ => hiddenCard("relic")),
+      forces = None, festival = false)
 
   /** One card in a site's denizen slots, named, with its tokens. */
   private def siteCard(card: SiteDenizenState): SiteCardProjection =

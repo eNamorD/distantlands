@@ -42,9 +42,7 @@ private[frontend] object ChronicleDetailsContent:
   /** The Recent site in a `.mat-board` box, so the map's site rules apply,
     * at the width and ratio a row has on the map at 100% (implementation
     * rulings R12 and R13). No pawns, no festival marker, no site-power
-    * links: its powers are read in the inspector, not used. Its card's
-    * printed starting resources stay in view (game art ruling R76): a
-    * stored site holds no tokens, and the print is what it brings back. */
+    * links: its powers are read in the inspector, not used. */
   private def atlas(details: ChronicleDetailsProjection): dom.Element =
     val node = section("chronicle-details-atlas", "Atlas · Recent")
     details.atlasRecent match
@@ -58,8 +56,7 @@ private[frontend] object ChronicleDetailsContent:
         style.setProperty("--atlas-ratio",
           f"${AtlasRow.w}%.2f / ${AtlasRow.h}%.2f")
         board.appendChild(WorldBoardRenderer.siteRow(site, 0, 0, AtlasRow,
-          BoardOptions.none, SitePowerLinks.none, Vector.empty,
-          coverPrintedResources = false))
+          BoardOptions.none, SitePowerLinks.none, Vector.empty))
         frame.appendChild(board)
         node.appendChild(frame)
       case None =>
