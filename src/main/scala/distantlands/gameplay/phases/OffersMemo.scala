@@ -1,0 +1,46 @@
+package distantlands.gameplay.phases
+
+import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.powerresolver.PhasePowers
+import distantlands.gameplay.walker.BoundedMemo
+import distantlands.model.{PlayerId, ReadyGame}
+
+/** The priced options of the menus one [[distantlands.gameplay.walker
+  * .WalkerPowers]] instance has built (walker menu performance design, "An
+  * offers memo"). The walker rebuilds a menu's tree on every command and
+  * on every read of its park, and each build prices every option. A
+  * pricing is a pure function of the menu, the actor, the catalogs and
+  * the state, so it is kept.
+  *
+  * The state is in the key whole, by value. Its open-walk fields stay in:
+  * a phase power's sources read the walk's actor, which the open entry
+  * names. So one state is priced before its menu parks and once more
+  * after, and never again. The number of instances that hold one is bounded
+  * too, since `withPicks` keeps at most 64. */
+private[gameplay] final class OffersMemo(limit: Int = 64):
+  private val entries =
+    new BoundedMemo[OffersMemo.Key, Vector[PhaseMenu.Offered]](limit)
+
+  def offers(key: OffersMemo.Key)(compute: => Vector[PhaseMenu.Offered])
+      : Vector[PhaseMenu.Offered] = entries.get(key)(compute)
+
+  def size: Int = entries.size
+
+private[gameplay] object OffersMemo:
+  /** What one pricing depends on. The card catalog is named by identity,
+    * since it is large and one instance serves the application. The hash is
+    * taken once, since the state inside it is large. */
+  final class Key(private val menu: PhaseMenu.Menu,
+      private val actor: PlayerId, private val catalog: ExecutableCatalog,
+      private val phasePowers: PhasePowers, private val ready: ReadyGame):
+    private lazy val hash: Int = (menu, actor,
+      System.identityHashCode(catalog), phasePowers, ready).##
+
+    override def hashCode: Int = hash
+
+    override def equals(other: Any): Boolean = other match
+      case that: Key => (this eq that) || (hash == that.hash &&
+        menu == that.menu && actor == that.actor &&
+        catalog.eq(that.catalog) && phasePowers == that.phasePowers &&
+        ready == that.ready)
+      case _ => false

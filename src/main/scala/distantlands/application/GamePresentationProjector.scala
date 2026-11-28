@@ -16,8 +16,12 @@ import distantlands.model._
 import distantlands.protocol.projection._
 
 private[application] final class GamePresentationProjector(
-    catalog: ExecutableCatalog
+    catalog: ExecutableCatalog,
+    walkerCatalog: WalkerPowers
 ):
+  def this(catalog: ExecutableCatalog) =
+    this(catalog, WalkerPowerCatalog.default(catalog))
+
   def siteLabel(id: SiteId): String =
     catalog.site(id).fold(safeLabel(id.value))(_.name)
   def denizenLabel(id: DenizenId): String =
@@ -470,7 +474,7 @@ private[application] final class GamePresentationProjector(
 
   /** The full walker catalog, for reading Setup's open decisions. */
   private lazy val setupPowers: WalkerPowers =
-    WalkerPowers.selected(WalkerPowerCatalog.default(catalog), Vector.empty)
+    walkerCatalog.automatic
 
   /** Whether Setup's walk is parked on `viewer`'s Secret Society or Seer
     * question, whose options name the world deck's Visions (R20, R22,

@@ -58,6 +58,11 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
     * (see [[PowerWindowIndex]]). */
   lazy val windowIndex: PowerWindowIndex = PowerWindowIndex.of(powers)
 
+  /** These powers by id, built once per instance. The fold of a window
+    * looks each contribution's power up here. */
+  lazy val powerById: Map[PowerId, ContributingPower] =
+    powers.map(power => power.id -> power).toMap
+
   /** Whether any power can reject an action through a tree-level
     * `Restriction`. The search's tree check has nothing to find without one.
     */
@@ -102,6 +107,12 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
   /** The verdicts this instance's searches have found (see [[SearchMemo]]). */
   private[walker] lazy val searchMemo: SearchMemo = new SearchMemo
 
+  /** The menu options this instance has priced (see
+    * [[distantlands.gameplay.phases.OffersMemo]]). */
+  private[gameplay] lazy val offersMemo
+      : distantlands.gameplay.phases.OffersMemo =
+    new distantlands.gameplay.phases.OffersMemo
+
   /** These powers without `refusers`: what a use refused by their power-use
     * restrictions would meet once granted, since one grant also lifts their
     * placement bans on its card (catalog batch 8, slice 10). A copy has its
@@ -121,6 +132,14 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
   lazy val previewed: WalkerPowers =
     if previewing then this else copy(previewing = true)
 
+  /** These powers as a catalog offers them to a command with no modifier
+    * picked (`WalkerPowers.selected`), built once per instance. Every
+    * caller of one catalog reads this one instance, so its memos and its
+    * derived values live as long as the catalog does (walker menu
+    * performance design). Call it on a catalog: on powers already selected
+    * it would select from them again and offer the follow-up waiver twice. */
+  lazy val automatic: WalkerPowers = WalkerPowers.selected(this, Vector.empty)
+
   /** These powers with the modifiers picked in `answered` added (modifier
     * walker design, "Active powers"). Picks are only ever added: a dry run
     * that starts from no answers keeps the picks already made. Without a
@@ -128,13 +147,15 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
   def withAnswers(answered: Vector[Answered]): WalkerPowers =
     val wanted = (modifiers ++ ModifierPicks.picks(pool, answered)).distinct
     if wanted == modifiers then this
-    else withPicks.computeIfAbsent(wanted,
-      picked => WalkerPowers.selected(copy(powers = pool), picked))
+    else withPicks.get(wanted):
+      WalkerPowers.selected(copy(powers = pool), wanted)
 
   /** The instances `withAnswers` built, by selection, so that every call for
-    * the same picks shares one instance and its search memo. */
+    * the same picks shares one instance and its search memo. It holds at
+    * most 64 selections and is emptied when full, since these powers live as
+    * long as the catalog does. */
   private lazy val withPicks =
-    new java.util.concurrent.ConcurrentHashMap[Vector[PowerId], WalkerPowers]
+    new BoundedMemo[Vector[PowerId], WalkerPowers](64)
 
 object WalkerPowers:
   val empty: WalkerPowers = WalkerPowers(Vector.empty)

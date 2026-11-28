@@ -42,7 +42,7 @@ final class OathRules(protected val catalog: ExecutableCatalog,
     * printed ones and the automatic powers', with no modifiers, since no
     * action is running. State-based effects run under them. */
   protected lazy val outsideActions: Vector[OperationRestriction] =
-    WalkerPowers.selected(walkerPowerCatalog, Vector.empty).operationRestrictions
+    walkerPowerCatalog.automatic.operationRestrictions
 
   override def evolve(
       state: OathState,

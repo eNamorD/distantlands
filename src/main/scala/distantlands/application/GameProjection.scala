@@ -5,6 +5,7 @@ import distantlands.catalog.ExecutableCatalog
 import distantlands.model.OathState.{NoGame, Ready}
 import distantlands.gameplay.{OathRules, PlayerSecretSummary}
 import distantlands.gameplay.powerresolver.PhasePowers
+import distantlands.gameplay.walker.WalkerPowers
 import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.powers.{ConsentPowers, PhasePowerCatalog,
   WalkerPowerCatalog}
@@ -13,24 +14,28 @@ import distantlands.protocol.projection._
 
 /** Assembles a player-scoped projection from authoritative state. */
 final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
-    entries: ChronicleEntries = ChronicleEntries()):
+    entries: ChronicleEntries = ChronicleEntries(),
+    walkerPowerCatalog: Option[WalkerPowers] = None):
   def this(catalog: ExecutableCatalog) =
     this(catalog, PhasePowerCatalog.default)
 
-  private val presentation = new GamePresentationProjector(catalog)
+  private val walkerCatalog: WalkerPowers =
+    walkerPowerCatalog.getOrElse(WalkerPowerCatalog.default(catalog))
+  private val presentation =
+    new GamePresentationProjector(catalog, walkerCatalog)
   // One row module for the three projectors that label an option, so a
   // row is worded once.
   private val rows = new DecisionOptionRows(catalog, presentation,
     ConsentPowers.default)
   private val walkerDecisions = new WalkerDecisionProjector(catalog,
-    presentation, WalkerPowerCatalog.default(catalog),
+    presentation, walkerCatalog,
     WalkerDecisionProjector.declaredTree, phasePowers, rows)
   private val pendingProjector =
     new PendingProjector(presentation, walkerDecisions)
   private val consent = new ConsentProjector(presentation, walkerDecisions,
     rows, ConsentPowers.default)
   private val aid = new PlanAidProjector(new OathRules(catalog,
-    walkerPowerCatalog = WalkerPowerCatalog.default(catalog),
+    walkerPowerCatalog = walkerCatalog,
     phasePowerCatalog = phasePowers), rows)
 
   private val logs = new gamelog.GameLogProjector(catalog, presentation)

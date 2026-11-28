@@ -107,8 +107,16 @@ object PhaseMenu:
     * Act actions in Act, each phase power's source, then the ending. A
     * source that offers two powers of one phase lists a button for each,
     * named for its power. A resource Take Wealth cannot take now is left
-    * out rather than shown with its reason. */
+    * out rather than shown with its reason. `powers` keeps each state's
+    * options once priced (`OffersMemo`). */
   def offers(menu: Menu, catalog: ExecutableCatalog, ready: ReadyGame,
+      actor: PlayerId, phasePowers: PhasePowers, powers: WalkerPowers)
+      : Vector[Offered] =
+    powers.offersMemo.offers(
+      new OffersMemo.Key(menu, actor, catalog, phasePowers, ready))(
+      priced(menu, catalog, ready, actor, phasePowers, powers))
+
+  private def priced(menu: Menu, catalog: ExecutableCatalog, ready: ReadyGame,
       actor: PlayerId, phasePowers: PhasePowers, powers: WalkerPowers)
       : Vector[Offered] =
     def offered(procedure: StartableRef, args: Vector[DecisionOptionRef],

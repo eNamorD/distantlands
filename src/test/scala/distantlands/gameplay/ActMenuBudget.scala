@@ -12,12 +12,14 @@ import distantlands.gameplay.powers.whenplayed.AnimalHostCard
 import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.gameplay.walker.{ProcedureWalker, WalkerOutcome,
   WalkerPowers, WalkerProcedureRegistry}
+import distantlands.gameplay.phases.PhaseMenu
 import distantlands.model._
-import distantlands.testkit.Table
+import distantlands.testkit.{MenuPlay, Table}
 
 /** The Act menu's budget (walker-driven game loop design, ruling 8): on a
-  * full board, building and walking the menu to its park, and reading the
-  * park back, each take under 50 ms. A benchmark run by hand, never by
+  * full board, a menu's park and its read, on a state already priced, each
+  * take under 50 ms, and so does a whole command on a state already priced. The first pricing of a state
+  * is reported with no limit. A benchmark run by hand, never by
   * `sbt test`:
   *
   * {{{./sbtw "Test/runMain distantlands.gameplay.ActMenuBudget"}}}
@@ -27,6 +29,7 @@ import distantlands.testkit.Table
   */
 object ActMenuBudget:
   private val budgetMillis = 50L
+  private given munit.Location = munit.Location.empty
 
   private def best(body: => Any): Long =
     (1 to 3).foreach(_ => body)
@@ -41,7 +44,7 @@ object ActMenuBudget:
     * Bandits and p1's warbands hold a third; the fourth holds nothing to
     * attack. With `allies`, p1 holds Wild Allies faceup, whose menu option
     * and site question price a Campaign from each of those sites. */
-  private def beastSites(allies: Boolean): (ReadyGame, PlayerId) =
+  private def beastSites(allies: Boolean): (Table, ReadyGame, PlayerId) =
     val beasts = Vector(AncientCitySite -> SecondChanceCard,
       BrokenPeaksSite -> ErrandBoyCard, BuriedGiantSite -> WolvesCard,
       DeepWoodsSite -> WildCryCard, DesolateShoreSite -> AnimalHostCard)
@@ -53,7 +56,46 @@ object ActMenuBudget:
       .warbandsAt(BrokenPeaksSite, Table.p1, 2)
       .warbandsAt(BuriedGiantSite, Table.p1, 1)
       .bandits(DeepWoodsSite, 2).warbandsAt(DeepWoodsSite, Table.p1, 3)
-    (table.ready, Table.p1)
+    (table, table.ready, Table.p1)
+
+  /** One command as a table of three seats waits for it: the pick that ends
+    * Wake, which the driver follows into Act and parks the Act menu, then
+    * one read of the park for each seat. `walkerCatalog` is the catalog
+    * every caller shares. It returns the state the menu is parked in. */
+  def command(walkerCatalog: WalkerPowers, start: OathState, actor: PlayerId)
+      : OathState =
+    val phasePowers = PhasePowerCatalog.default
+    val rules = new OathRules(catalog, walkerPowerCatalog = walkerCatalog,
+      phasePowerCatalog = phasePowers)
+    val after = MenuPlay.picked(rules, start, actor,
+      PhaseMenu.Menu.Wake.endingOption).fold(
+      violation => sys.error(s"End Wake must be accepted: $violation"),
+      _.state)
+    if !MenuPlay.parked(after).contains(PhaseMenu.Menu.Act) then
+      sys.error(s"the command must park the Act menu: $after")
+    (1 to 3).foreach(_ =>
+      MenuPlay.bandedOptions(after, catalog, walkerCatalog, phasePowers))
+    after
+
+  private def millis(body: => Any): Long =
+    val start = System.nanoTime()
+    body
+    (System.nanoTime() - start) / 1000000L
+
+  /** The command at five Beast sites with Wild Allies, the dearest board:
+    * cold with a catalog nothing has used, best of five after three
+    * warm-up runs, then warm with one catalog that has already priced the
+    * state. */
+  private def commandMeasures(): (Long, Long) =
+    val (table, _, actor) = beastSites(allies = true)
+    val start = table.turn(actor, Phase.Wake).phaseMenuParked.state
+    def fresh = WalkerPowerCatalog.default(catalog)
+    (1 to 3).foreach(_ => command(fresh, start, actor))
+    val cold = (1 to 5).map(_ => millis(command(fresh, start, actor))).min
+    val shared = fresh
+    command(shared, start, actor)
+    val warm = (1 to 5).map(_ => millis(command(shared, start, actor))).min
+    (cold, warm)
 
   def main(args: Array[String]): Unit =
     val walkerPowers = WalkerPowers.selected(
@@ -65,7 +107,7 @@ object ActMenuBudget:
       val b = board(extras = 3, warbands = 5, supply = supply)
       (s"with $supply Supply", b.ready, b.actor)
     } ++ Vector(false, true).map { allies =>
-      val (ready, actor) = beastSites(allies)
+      val (_, ready, actor) = beastSites(allies)
       (s"at five Beast sites${if allies then " with Wild Allies" else ""}",
         ready, actor)
     }
@@ -90,5 +132,9 @@ object ActMenuBudget:
         s"$read ms (budget $budgetMillis ms each)")
       (park, read)
     }
+    val (cold, warm) = commandMeasures()
+    println(s"Act menu command, three seats: cold $cold ms; warm $warm ms " +
+      s"(budget $budgetMillis ms warm)")
     if measures.exists((park, read) =>
-        park >= budgetMillis || read >= budgetMillis) then sys.exit(1)
+        park >= budgetMillis || read >= budgetMillis) ||
+        warm >= budgetMillis then sys.exit(1)
