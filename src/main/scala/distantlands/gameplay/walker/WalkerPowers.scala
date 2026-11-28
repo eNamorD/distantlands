@@ -58,6 +58,11 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
     * (see [[PowerWindowIndex]]). */
   lazy val windowIndex: PowerWindowIndex = PowerWindowIndex.of(powers)
 
+  /** These powers by id, built once per instance. The fold of a window
+    * looks each contribution's power up here. */
+  lazy val powerById: Map[PowerId, ContributingPower] =
+    powers.map(power => power.id -> power).toMap
+
   /** Whether any power can reject an action through a tree-level
     * `Restriction`. The search's tree check has nothing to find without one.
     */

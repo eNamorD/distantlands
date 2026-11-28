@@ -15,3 +15,8 @@ class WalkerPowersInstanceSuite extends munit.FunSuite:
     val walkerCatalog = WalkerPowerCatalog.default(catalog)
     assertEquals(walkerCatalog.automatic,
       WalkerPowers.selected(walkerCatalog, Vector.empty))
+
+  test("the powers are found by id, the last of a repeated id winning"):
+    val powers = WalkerPowerCatalog.default(catalog).automatic
+    assertEquals(powers.powerById,
+      powers.powers.map(power => power.id -> power).toMap)

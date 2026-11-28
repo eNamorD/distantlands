@@ -62,8 +62,7 @@ private[walker] object WalkerPowerGather:
     window match
       case None => (ops, Vector.empty)
       case Some(w) =>
-        val byId: Map[PowerId, ContributingPower] =
-          powers.powers.map(power => power.id -> power).toMap
+        val byId: Map[PowerId, ContributingPower] = powers.powerById
         def ctxFor(power: ContributingPower): PowerCtx =
           PowerCtx(powers.catalog, state, actor, power.source, w, path,
             operation,
@@ -233,8 +232,7 @@ private[walker] object WalkerPowerGather:
       : Vector[(DecisionOptionRef, OptionReason)] =
     (decide.query, decide.window) match
       case (one: DecisionQuery.ChooseOne, Some(window)) =>
-        val byId: Map[PowerId, ContributingPower] =
-          powers.powers.map(power => power.id -> power).toMap
+        val byId: Map[PowerId, ContributingPower] = powers.powerById
         def ctxFor(power: ContributingPower): PowerCtx =
           PowerCtx(powers.catalog, state, actor, power.source, window, path,
             decide,
@@ -318,8 +316,7 @@ private[walker] object WalkerPowerGather:
       state: ReadyGame, actor: PlayerId, answered: Vector[Answered],
       procedure: Option[ProcedureRef])
       : (Vector[Attributed], Vector[OathViolation]) =
-    val byId: Map[PowerId, ContributingPower] =
-      powers.powers.map(power => power.id -> power).toMap
+    val byId: Map[PowerId, ContributingPower] = powers.powerById
     /** Each contribution's context carries `answered`, so a restriction can
       * read what was chosen.
       */
