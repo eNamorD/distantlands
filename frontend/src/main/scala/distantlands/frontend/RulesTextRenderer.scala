@@ -67,6 +67,10 @@ private[frontend] object RulesTextRenderer:
     emphasise(text, node)
     node
 
+  /** A line of card markup (`**bold**`, `_italic_`, `[token]`) appended to
+    * `into`, for a place that is not a paragraph, such as a table cell. */
+  def rich(value: String, into: dom.Element): Unit = emphasise(value, into)
+
   /** A cost badge ("1+ Supply or 1 [favor]"): its tokens drawn as glyphs,
     * and each " or " between two ways to pay set apart as its own word, so
     * the ways read as a choice rather than one sum. */

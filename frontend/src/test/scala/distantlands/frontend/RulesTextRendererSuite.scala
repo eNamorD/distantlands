@@ -36,6 +36,13 @@ class RulesTextRendererSuite extends munit.FunSuite:
     assert(!block.textContent.contains("**"), block.textContent)
     assert(!block.textContent.contains("_"), block.textContent)
 
+  test("rich text draws emphasis and glyphs into any element"):
+    val cell = dom.document.createElement("td")
+    RulesTextRenderer.rich("2 [defense-die] **Relics**", cell)
+    assertEquals(all(cell, "strong").map(_.textContent), Vector("Relics"))
+    assertEquals(all(cell, "svg.token-defense-die").size, 1)
+    assertEquals(all(cell, "p").size, 0)
+
   test("a blank line starts a new power block"):
     val blocks = RulesTextRenderer.powers("First power.\n\nSecond power.")
     assertEquals(blocks.map(_.textContent),

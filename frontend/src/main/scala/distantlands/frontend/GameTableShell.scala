@@ -46,7 +46,7 @@ private[frontend] final class GameTableShell(mount: dom.Element,
     * the table and the developer panel behind it are inert, so Tab cannot
     * leave it and no second dialog opens under it. */
   private def inertBehind(open: Boolean): Unit =
-    Vector(table, dev, settings.node).foreach(node =>
+    Vector(table, dev, settings.node, reference.node).foreach(node =>
       if open then node.setAttribute("inert", "") else node.removeAttribute("inert"))
   // The heading opens the whole log (spec, "Overlay").
   log.heading.tabIndex = 0
@@ -191,15 +191,21 @@ private[frontend] final class GameTableShell(mount: dom.Element,
   private def hideDev(): Unit =
     dev.setAttribute("hidden", "")
     devToggle.setAttribute("aria-expanded", "false")
-  // Settings for every player; Dev tools beside it where they are shown.
-  private val settings = new SettingsDialog(mount, () => hideDev())
+  // Reference and Settings for every player; Dev tools beside them where
+  // they are shown. The three open in one place, so each closes the others.
+  private val settings: SettingsDialog = new SettingsDialog(mount, () => {
+    hideDev(); reference.close(returnFocus = false) })
+  private val reference: ReferencePanel = new ReferencePanel(mount, () => {
+    hideDev(); settings.close(returnFocus = false) })
   private val headerControls = element("span", "header-controls")
   players.header.appendChild(headerControls)
+  headerControls.appendChild(reference.toggle)
   headerControls.appendChild(settings.toggle)
   if developmentTools then headerControls.appendChild(devToggle)
   private def setDev(open: Boolean): Unit =
     if open then
       settings.close(returnFocus = false)
+      reference.close(returnFocus = false)
       dev.removeAttribute("hidden")
     else dev.setAttribute("hidden", "")
     devToggle.setAttribute("aria-expanded", open.toString)
@@ -247,6 +253,12 @@ private[frontend] final class GameTableShell(mount: dom.Element,
     * current. */
   def showChronicleDetails(projection: Option[GameProjection]): Unit =
     chronicleDetails.show(projection)
+
+  /** Every snapshot reaches the Reference panel, which shows Explore while
+    * Foundation I is Wide Horizons. */
+  def showReference(projection: Option[GameProjection]): Unit =
+    reference.showWideHorizons(ReferencePanel.wideHorizons(
+      projection.fold(Vector.empty)(_.foundations)))
 
   /** Every snapshot's consent requests reach the inspector, so an open
     * consent column's list stays current (reconsider design, "Live while
@@ -307,6 +319,7 @@ private[frontend] final class GameTableShell(mount: dom.Element,
     logPane.dispose()
     logOverlay.dispose()
     settings.dispose()
+    reference.dispose()
     table.remove()
     dev.remove()
 
