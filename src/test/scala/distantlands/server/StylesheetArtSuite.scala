@@ -585,3 +585,20 @@ class StylesheetArtSuite extends StylesheetText:
     * glyph needs no ring (rewrites the game art slice 1 ruling R7). */
   test("the Empire's warband glyph wears no ring"):
     assert(!css.contains(".force-empire .token-warband"))
+
+  /** R76: over art, a site card's printed starting resources lie under a
+    * frosted plate, so the print never stands in for tokens taken. With
+    * art off the table draws the card, which prints none, and the cover
+    * draws nothing. The blur is a share of the cover, so it hides the
+    * print at every zoom. */
+  test("a site card's printed starting resources are frosted over art " +
+      "only"):
+    val cover = rule(".mat-board .site-print-cover")
+    Vector("pointer-events: none", "container-type: size")
+      .foreach(part => assert(cover.contains(part), part))
+    Vector("background", "filter").foreach(part =>
+      assert(!cover.contains(part), part))
+    val frosted = rule(".site.art-ready .site-print-cover::before")
+    Vector("backdrop-filter: blur(", "cqh)", "var(--chip-ground)")
+      .foreach(part => assert(frosted.contains(part), part))
+    assert(artRules.contains(".site.art-ready .site-print-cover::before"))

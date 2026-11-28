@@ -37,6 +37,26 @@ class SitePiecesSuite extends munit.FunSuite:
     Vector("left", "top", "width", "height")
       .map(name => name -> style.getPropertyValue(name))
 
+  /** R76: a card that prints starting resources has them covered, under
+    * the live tokens, so the print never stands in for tokens taken. */
+  test("a site whose card prints starting resources has a cover over the " +
+      "print, under its tokens; any other site has none"):
+    def site(prints: Boolean) =
+      val value = TestProjections.actingProjection(players = sixPlayers,
+        world = Vector(GameRegion("cradle", Vector.empty),
+          GameRegion("provinces", Vector(quietSite("keep", "Mines").copy(
+            printsStartingResources = prints)))))
+      one(WorldBoardRenderer.world(value, BoardOptions.none), "article.site")
+    val printing = site(prints = true)
+    val cover = one(printing, ":scope > .site-print-cover")
+    assertEquals(box(cover), MatLayout.sitePrintedResources(1, 0)
+      .percentOf(row))
+    assertEquals(cover.getAttribute("aria-hidden"), "true")
+    val children = all(printing, ":scope > *")
+    assert(children.indexOf(cover) <
+      children.indexOf(one(printing, ":scope > .site-heading")))
+    assertEquals(all(site(prints = false), ".site-print-cover"), Vector.empty)
+
   test("a site's pawns stand in the row MatLayout places on its card, " +
       "each its piece over its player's name"):
     val site = siteWithPieces(Vector("red"))

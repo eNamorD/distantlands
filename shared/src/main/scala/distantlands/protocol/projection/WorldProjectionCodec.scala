@@ -188,12 +188,14 @@ private[protocol] object WorldProjectionCodec:
     "powers" -> encoded(value.powers)(encodePower),
     "forces" -> option(value.forces)(encodeForces),
     "festival" -> value.festival,
+    "printsStartingResources" -> value.printsStartingResources,
     "denizens" -> encoded(value.denizens)(encodeSiteCard), "relics" -> encodeRelics(value.relics))
   def decodeSite(raw: ujson.Value, path: String): Result[SetupSiteProjection] = for
     value <- obj(raw, path)
     _ <- exact(value, Set("siteId", "label", "looseFavor", "looseSecrets",
       "denizenCapacity", "relicCapacity", "defense", "recoverDifficulty", "forgeCost",
-      "powers", "forces", "festival", "denizens", "relics"), path)
+      "powers", "forces", "festival", "printsStartingResources", "denizens",
+      "relics"), path)
     siteId <- string(value, "siteId", path); label <- string(value, "label", path)
     favor <- int(value, "looseFavor", path); secrets <- int(value, "looseSecrets", path)
     denizenCapacity <- int(value, "denizenCapacity", path)
@@ -207,12 +209,13 @@ private[protocol] object WorldProjectionCodec:
     powers <- traverse(powerRaws, s"$path.powers")(decodePower)
     forces <- optionalAbsent(value, "forces", path)(decodeForces)
     festival <- bool(value, "festival", path)
+    prints <- bool(value, "printsStartingResources", path)
     denizenRaws <- array(value, "denizens", path)
     denizens <- traverse(denizenRaws, s"$path.denizens")(decodeSiteCard)
     relicRaw <- field(value, "relics", path); relics <- decodeRelics(relicRaw, s"$path.relics")
   yield SetupSiteProjection(siteId, label, favor, secrets, denizenCapacity,
     relicCapacity, denizens, relics, defense, recover, forge, powers, forces,
-    festival)
+    festival, prints)
 
   def encodeRegion(value: SetupRegionProjection): ujson.Value = ujson.Obj(
     "regionId" -> value.regionId, "discardCount" -> value.discardCount,

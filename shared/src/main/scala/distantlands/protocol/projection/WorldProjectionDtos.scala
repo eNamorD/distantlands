@@ -96,7 +96,11 @@ final case class SetupSiteProjection(
     forces: Option[SiteForcesProjection] = None,
     /** Whether the festival marker lies over this site's cards (Foundations
       * design, slice 6). Public, as the marker is on the table. */
-    festival: Boolean = false
+    festival: Boolean = false,
+    /** Whether the site's card prints starting resources in its upper left
+      * corner, which the table covers when it shows the card's art (game
+      * art ruling R76): the live tokens stand there instead. */
+    printsStartingResources: Boolean = false
 )
 final case class SetupRegionProjection(
     regionId: String,

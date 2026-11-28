@@ -738,3 +738,19 @@ Citizen's are the Empire's purple, since a Citizen's warbands are the
 Chancellor's Imperial warbands. The figure's accessible name stays
 "Warbands N" and its hover note is unchanged.
 Slice/files: `WorldBoardRenderer.playerBoards`.
+
+**R76. A site card's printed starting resources frosted over.**
+Question: five site cards (Broken Peaks, Fair Isle, Mines, Shrouded
+Woods, Solitary Pillar) print their starting resources in their upper
+left. Over art, once those tokens were taken, the print still showed and
+read as tokens on the site; with some left, the chip covered only part of
+the print.
+Decision: on those five sites, a frosted plate (a blur of a share of its
+own height, a desaturated tint on the chips' ground) always covers the
+print, at every count; the live tokens stand on it. The box is the same
+on all five, x 10 to 146 and y 10 to 116 of the 770 by 596 image. The
+projection says whether a site's card prints starting resources. With art
+off the cover draws nothing.
+Slice/files: `SetupSiteProjection.printsStartingResources`,
+`MatLayout.sitePrintedResources`, `WorldBoardRenderer.siteRow`,
+`frontend/styles.css`.
