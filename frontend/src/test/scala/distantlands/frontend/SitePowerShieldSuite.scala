@@ -120,7 +120,7 @@ class SitePowerShieldSuite extends munit.FunSuite:
     assertEquals(site.asInstanceOf[dom.html.Element].style
       .getPropertyValue("--shield-reach"), "7.9556%")
 
-  /** As the card prints them (rulings R76 and R77): the name and the
+  /** As the card prints them (rulings R77 and R78): the name and the
     * requirement share one band, right of the shield, the name first. */
   test("the name and the requirement share one band right of the shield"):
     val value = TestProjections.actingProjection(world = Vector(

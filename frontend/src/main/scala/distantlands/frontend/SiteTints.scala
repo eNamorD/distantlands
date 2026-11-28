@@ -1,6 +1,6 @@
 package distantlands.frontend
 
-/** Each site's tint for its drawn face (game art ruling R82): the hue of
+/** Each site's tint for its drawn face (game art ruling R83): the hue of
   * the card's own colouring, averaged over its image and saturated so the
   * drawn sites part from each other. Over art the image covers it. */
 object SiteTints:

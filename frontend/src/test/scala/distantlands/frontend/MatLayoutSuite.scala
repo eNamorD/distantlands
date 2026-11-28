@@ -125,7 +125,7 @@ class MatLayoutSuite extends munit.FunSuite:
       assert(corner.w > warbands.h, corner.toString)
     }
 
-  /** Where the card prints its defense die (rulings R79): the warbands
+  /** Where the card prints its defense die (rulings R80): the warbands
     * end just short of it. */
   test("a site's defense badge stands where the card prints its die"):
     sites.foreach { (column, row) =>

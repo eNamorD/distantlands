@@ -363,7 +363,7 @@ private[frontend] object WorldBoardRenderer:
     val heading = siteHeading(site)
     Option(heading.querySelector(".site-token-corner")).foreach(corner =>
       place(corner, MatLayout.siteTokenCorner(column, row), rowRect))
-    // The defense badge stands where the card prints its die (R79).
+    // The defense badge stands where the card prints its die (R80).
     Option(heading.querySelector(".site-defense-short")).foreach(badge =>
       place(badge, MatLayout.siteDefenseBadge(column, row), rowRect))
     control.appendChild(heading)
@@ -388,7 +388,7 @@ private[frontend] object WorldBoardRenderer:
     placeCards(details, column, row, rowRect)
     control.appendChild(details)
     // The name and the requirement share the band the card prints at its
-    // foot, right of the power shield (game art rulings R76 and R77). It
+    // foot, right of the power shield (game art rulings R77 and R78). It
     // follows the heading, so the cost badge lies over it.
     val band = element("div", "site-name-band")
     Option(heading.querySelector(".site-name")).foreach(band.appendChild)

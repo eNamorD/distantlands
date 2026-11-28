@@ -448,7 +448,7 @@ site are not part of it: pawns and warbands keep their share of the site
 at every scale (Sites). Nor are a site's name band, which holds the
 requirement, and its defense badge: they are a share of the face at every
 scale, as the card prints them, and read less well zoomed out by the
-owner's choice (game art rulings R79 and R80); a card's own study layer
+owner's choice (game art rulings R80 and R81); a card's own study layer
 (defense and badge) is hidden there and read on a zoom or in the overlay;
 the restriction banner stays, in the card's top-right corner, and the power
 marks are hidden. Text on the map may fall under 11px; the Eleven-Pixel Floor is
@@ -876,17 +876,17 @@ their own log lines.
 A site is the board's unit: a site card of the real ratio in the frame the
 mat prints for it, with its three card slots to its right (Layout). On the
 card: Site fill with 18% of the site's own tint, the hue of its card's
-colouring (R82), Line border, 9px radius; loose tokens in a corner at
+colouring (R83), Line border, 9px radius; loose tokens in a corner at
 the upper left, left of the warbands and never larger than it holds, so
 they shrink with the site on the zoomed-out map (R74), and the defense
 badge in the upper right where the card prints its die: a die's outline
 in Defense blue holding the count in Bright Cream, the dice its accessible
-name (R79); inside its top edge the warbands, left of the die; then two rows
+name (R80); inside its top edge the warbands, left of the die; then two rows
 of pawns; then the print's band at its foot, the power shield at the
-lower left and the band right of it, never under a power (R76). The band
+lower left and the band right of it, never under a power (R77). The band
 holds the name, left-aligned, and the requirement at its right, which
-takes no pointer (R77). Their sizes are shares of the band, so the two
-keep one line at every zoom (R80); should they not fit, the requirement
+takes no pointer (R78). Their sizes are shares of the band, so the two
+keep one line at every zoom (R81); should they not fit, the requirement
 moves up a line inside the band, and only a name wider than the band is
 cut. The pawns
 and the warbands are boxes the mat's layout places on the card,
@@ -907,7 +907,7 @@ power is a button on the part of the shield the card prints it in: the
 whole shield for one, left and right of the shield's line for two, the
 Coast above the Island on an island (R55). Drawn, a part is a Line
 outline with the power's label in up to two lines, then cut; a lone
-power's part rounds to the shield's point at its foot (R81); the button is no
+power's part rounds to the shield's point at its foot (R82); the button is no
 larger than its part, so it takes no click from the pieces beside it, and
 may be under 24px on a zoomed-out map, where a zoom and Chronicle Details
 are the other ways to a power (R54). A site offered as a board option gets a brass

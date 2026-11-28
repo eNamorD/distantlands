@@ -136,7 +136,7 @@ private[frontend] object MatLayout:
   /** Where every site card prints its die, in the image's own pixels:
     * the same on all 24. */
   /** Where the card prints its defense die, which the drawn site shows
-    * as its defense badge (game art ruling R79). */
+    * as its defense badge (game art ruling R80). */
   def siteDefenseBadge(column: Int, row: Int): MatRect =
     onSiteCard(column, row, DieLeft, DieTop, DieRight, DieBottom)
 

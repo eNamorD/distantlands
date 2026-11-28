@@ -2,7 +2,7 @@ package distantlands.frontend
 
 import distantlands.protocol.art.ArtCatalog
 
-/** Each site's tint for its drawn face (game art ruling R82): the card's
+/** Each site's tint for its drawn face (game art ruling R83): the card's
   * own colouring, so the sites part from each other with art off. */
 class SiteTintsSuite extends munit.FunSuite:
   test("every site in the catalog has its own tint"):
