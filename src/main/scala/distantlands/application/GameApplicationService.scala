@@ -4,6 +4,7 @@ import distantlands.catalog.ExecutableCatalog
 import distantlands.engine.{RecordedEvent, ReplayStep}
 import distantlands.gameplay.OathRules
 import distantlands.gameplay.powerresolver.PowerUseStep
+import distantlands.gameplay.walker.WalkerPowers
 import distantlands.gameplay.powers.{ConsentPowers, PhasePowerCatalog,
   WalkerPowerCatalog}
 import distantlands.gameplay.phases.rest.RoundEndRandomPort
@@ -94,7 +95,10 @@ final class GameApplicationService(
       * first event is `GameStarted`, unless a test seeds a start state. Only
       * tests pass it (`BackendArchitectureSuite`), until a journaled
       * arranged-start event replaces it (`docs/ROADMAP.md`). */
-    val genesis: OathState = OathState.NoGame
+    val genesis: OathState = OathState.NoGame,
+    /** The walker power catalog the rules run with. The server hands the
+      * projector the same instance, so both share its memos. */
+    walkerPowerCatalog: Option[WalkerPowers] = None
 ):
   import GameApplicationError._
   import GameCommand.Issued
@@ -102,7 +106,8 @@ final class GameApplicationService(
 
   private val rules = new OathRules(catalog,
     roundEndRandomPort = roundEndRandomPort,
-    walkerPowerCatalog = WalkerPowerCatalog.default(catalog),
+    walkerPowerCatalog =
+      walkerPowerCatalog.getOrElse(WalkerPowerCatalog.default(catalog)),
     phasePowerCatalog = PhasePowerCatalog.default,
     walkerDice = CampaignDicePort.walkerDice(campaignDicePort))
   private val presentation = new GamePresentationProjector(catalog)

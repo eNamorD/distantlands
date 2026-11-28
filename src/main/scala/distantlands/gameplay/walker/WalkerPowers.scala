@@ -121,6 +121,13 @@ final case class WalkerPowers(powers: Vector[ContributingPower],
   lazy val previewed: WalkerPowers =
     if previewing then this else copy(previewing = true)
 
+  /** These powers as a catalog offers them to a command with no modifier
+    * picked (`WalkerPowers.selected`), built once per instance. Every
+    * caller of one catalog reads this one instance, so its memos and its
+    * derived values live as long as the catalog does (walker menu
+    * performance design). */
+  lazy val automatic: WalkerPowers = WalkerPowers.selected(this, Vector.empty)
+
   /** These powers with the modifiers picked in `answered` added (modifier
     * walker design, "Active powers"). Picks are only ever added: a dry run
     * that starts from no answers keeps the picks already made. Without a
