@@ -38,7 +38,7 @@ private[frontend] final class TableScreen(
     val selectedPlayer = view.viewedPlayerId
     val drafts = view.viewedDrafts
     val connection = view.viewedConnection
-    val actionContent = element("div", "action-content")
+    val actionContent = element("div", "")
     val disconnected = connection match
       case ServerConnectionState.Disconnected(_) =>
         val notice = text("div", "status error disconnected",
@@ -120,7 +120,7 @@ private[frontend] final class TableScreen(
           WorldBoardRenderer.world(value, options,
             submit),
           decisionKey)
-    val development = element("div", "development-content")
+    val development = element("div", "")
     if !view.trusted then
       development.appendChild(DevelopmentRenderer.controls(session))
       if projection.nonEmpty then

@@ -90,9 +90,7 @@ private[frontend] object ChroniclePage:
 
   /** The box kept in place with nothing loaded. */
   private def noneLoaded(): dom.Element =
-    val box = loadedBox(text("p", "chronicle-loaded-none", "None"))
-    box.classList.add("chronicle-loaded-empty")
-    box
+    loadedBox(text("p", "chronicle-loaded-none", "None"))
 
   private def loadedSummary(saved: SavedChronicle, shelf: ChronicleShelf,
       client: ChronicleClient, redraw: () => Unit,

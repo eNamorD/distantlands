@@ -118,7 +118,7 @@ private[frontend] object ChronicleScoresheet:
     cell
 
   private def scoreCell(cell: Option[ScoresheetMark]): dom.Element =
-    val node = element("td", "scoresheet-score")
+    val node = element("td", "")
     cell.foreach { mark =>
       val score = text("span", "scoresheet-mark", mark.score.toString)
       mark.role.foreach { role =>

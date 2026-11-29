@@ -86,7 +86,7 @@ private[frontend] object MatCostStrips:
 
   private def chip(classes: String, action: String, at: MatRect): dom.Element =
     val node = MatPlacement.place(element("div",
-      s"$classes mat-cost-strip printed"), at)
+      s"$classes printed"), at)
     node.appendChild(PowerMarks.actionEmblem(action, "cost-emblem"))
     node
 

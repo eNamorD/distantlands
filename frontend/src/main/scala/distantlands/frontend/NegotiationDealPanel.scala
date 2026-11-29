@@ -128,7 +128,7 @@ private[frontend] object NegotiationDealPanel:
       control: dom.html.Input): dom.Element =
     val row = dom.document.createElement("label").asInstanceOf[dom.html.Label]
     row.className = "negotiation-item"
-    row.appendChild(text("span", "negotiation-item-label", caption))
+    row.appendChild(text("span", "", caption))
     row.appendChild(control)
     row
 
@@ -153,7 +153,7 @@ private[frontend] object NegotiationDealPanel:
     val row = dom.document.createElement("label").asInstanceOf[dom.html.Label]
     row.className = "negotiation-item"
     row.appendChild(control)
-    row.appendChild(text("span", "negotiation-item-label",
+    row.appendChild(text("span", "",
       s"Give ${site.name}"))
     row
 
@@ -173,7 +173,7 @@ private[frontend] object NegotiationDealPanel:
     val row = dom.document.createElement("label").asInstanceOf[dom.html.Label]
     row.className = "negotiation-item"
     row.appendChild(check)
-    row.appendChild(text("span", "negotiation-item-label", "Offer Citizenship"))
+    row.appendChild(text("span", "", "Offer Citizenship"))
     editing.citizenshipRefused.foreach { reason =>
       check.setAttribute("aria-disabled", "true")
       HoverTip.set(check, reason)
@@ -272,7 +272,7 @@ private[frontend] object NegotiationDealPanel:
       case promise if promise.authorPlayerId == me &&
           promise.binding == binding => promise.text }
     val promises = new NegotiationPromiseEditor("Your promises", "Promise",
-      own(binding = false), panel, "negotiation-promises")
+      own(binding = false), panel, "")
     val binding = Option.when(editing.bindingPromisesOpen)(
       new NegotiationPromiseEditor("Your binding promises",
         "Binding promise", own(binding = true), panel,
