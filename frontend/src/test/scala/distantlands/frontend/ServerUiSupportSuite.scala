@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import distantlands.frontend.ServerModeFixtures.twoSeatProjection
-import distantlands.frontend.TestSites.*
 import distantlands.model.PlayerColor
 
 import munit.FunSuite
@@ -58,18 +57,6 @@ class ServerUiSupportSuite extends FunSuite:
       twoSeatProjection(), "red-exile"), "player-red")
     assertEquals(ServerUiSupport.playerColorClass(
       twoSeatProjection(), "missing"), "player-neutral")
-
-  test("peeked site relics replace opaque slots only for the scoped viewer"):
-    val known = CardDetails("R1", "relic", "Ancient Crown", rulesText = Some("Rule"))
-    val site = quietSite("site", "Site").withDenizenCapacity(0)
-      .withRelicCapacity(2)
-    val owner = SiteCardPresentation.from(site.withRelics(2, known))
-    val other = SiteCardPresentation.from(site.withRelics(2))
-    assertEquals(owner.relics.count(_.hidden), 1)
-    assertEquals(other.relics.count(_.hidden), 2)
-    assertEquals(owner.relics.filterNot(_.hidden).map(_.name),
-      Vector("Ancient Crown"))
-    assertEquals(other.relics.filterNot(_.hidden), Vector.empty)
 
   test("pile symbols and shape classes distinguish public tops and empty piles"):
     assertEquals(ServerUiSupport.pileSymbol(2, Some("denizen")), "D")

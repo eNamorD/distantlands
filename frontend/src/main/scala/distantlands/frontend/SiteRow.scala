@@ -16,6 +16,12 @@ import ServerUiSupport._
   * its site at every zoom, with art on and off. The markup is the same in
   * both; art adds its own nodes alone. */
 private[frontend] object SiteRow:
+  /** What a site asks of a player, which is never both at once: a site is
+    * either buildable or plunderable, and the rules give no site both.
+    */
+  private enum SiteRequirement:
+    case Forge(favor: Int, secrets: Int)
+    case Recover(difficulty: Int)
 
   /** `site`'s row, the `article.site` placed at row `row` of mat column
     * `column` inside `within`, holding the pawns `value` puts on it. The
@@ -26,7 +32,6 @@ private[frontend] object SiteRow:
   def render(value: GameProjection, site: GameSite, column: Int, row: Int,
       within: MatRect, options: BoardOptions, links: SitePowerLinks)
       : dom.Element =
-    val presentation = SiteCardPresentation.from(site)
     val rowRect = MatLayout.siteRow(column, row)
     val faceRect = MatLayout.siteCard(column, row)
     def placed[E <: dom.Element](node: E, rect: MatRect): E =
@@ -63,18 +68,18 @@ private[frontend] object SiteRow:
         MatLayout.sitePrintedResources(column, row))
       cover.setAttribute("aria-hidden", "true")
       control.appendChild(cover)
-    control.appendChild(placed(tokenCorner(presentation),
+    control.appendChild(placed(tokenCorner(site),
       MatLayout.siteTokenCorner(column, row)))
-    control.appendChild(defense(presentation))
+    control.appendChild(defense(site))
     // The defense badge stands where the card prints its die (R80).
-    control.appendChild(placed(defenseBadge(presentation),
+    control.appendChild(placed(defenseBadge(site),
       MatLayout.siteDefenseBadge(column, row)))
     // The name and the requirement share the band the card prints at its
     // foot, right of the power shield (game art rulings R77 and R78). The
     // cost badge follows, so it lies over the band.
     val band = element("div", "site-name-band")
     band.appendChild(text("span", "site-name printed", site.label))
-    band.appendChild(footer(presentation))
+    band.appendChild(footer(site))
     control.appendChild(band)
     // What reaching this site costs, or why it cannot be reached, comes
     // from the decision that offers it.
@@ -94,7 +99,7 @@ private[frontend] object SiteRow:
     style.setProperty("--shield-reach", MatRect(0, 0,
       shield.right - faceRect.x, 1).percentOf(MatRect(0, 0, rowRect.w, 1))
       .toMap.apply("width"))
-    control.appendChild(cards(site, presentation, options, links, column, row,
+    control.appendChild(cards(site, options, links, column, row,
       rowRect))
     // Last, so it lies over the cards.
     if site.festival then
@@ -106,12 +111,12 @@ private[frontend] object SiteRow:
   /** What the site holds loose, in the corner where its card prints its
     * starting resources (game art ruling R74). Present when empty, since
     * the corner's size caps the tokens'. */
-  private def tokenCorner(presentation: SiteCardPresentation): dom.Element =
+  private def tokenCorner(site: GameSite): dom.Element =
     val tokens = element("span", "site-tokens")
-    if presentation.looseFavor > 0 then
-      siteToken("favor", presentation.looseFavor).foreach(tokens.appendChild)
-    if presentation.looseSecrets > 0 then
-      siteToken("secret", presentation.looseSecrets).foreach(tokens.appendChild)
+    if site.looseFavor > 0 then
+      siteToken("favor", site.looseFavor).foreach(tokens.appendChild)
+    if site.looseSecrets > 0 then
+      siteToken("secret", site.looseSecrets).foreach(tokens.appendChild)
     val corner = element("span", "site-token-corner")
     corner.appendChild(tokens)
     corner
@@ -124,12 +129,12 @@ private[frontend] object SiteRow:
     * than a number because defense is rolled, and no site in the catalog
     * exceeds two. An undefended site says so in words, since no die at all
     * would read as missing information. */
-  private def defense(presentation: SiteCardPresentation): dom.Element =
+  private def defense(site: GameSite): dom.Element =
     val node = element("span", "site-defense printed")
-    node.setAttribute("aria-label", s"Defense ${presentation.defense}")
-    if presentation.defense == 0 then
+    node.setAttribute("aria-label", s"Defense ${site.defense}")
+    if site.defense == 0 then
       node.appendChild(text("span", "site-defense-none", "0"))
-    else (0 until presentation.defense)
+    else (0 until site.defense)
       .foreach(_ => node.appendChild(RulesTextRenderer.glyph("defense-die")))
     node
 
@@ -137,20 +142,22 @@ private[frontend] object SiteRow:
     * (implementation ruling R5, game art ruling R80): one die and the
     * count. It is for the eye; the dice keep the accessible name and the
     * hover note carries it. */
-  private def defenseBadge(presentation: SiteCardPresentation): dom.Element =
+  private def defenseBadge(site: GameSite): dom.Element =
     val badge = element("span", "site-defense-short printed")
     badge.setAttribute("aria-hidden", "true")
-    HoverTip.set(badge, s"Defense ${presentation.defense}")
+    HoverTip.set(badge, s"Defense ${site.defense}")
     badge.appendChild(RulesTextRenderer.glyph("defense-die"))
     badge.appendChild(text("span", "site-defense-count",
-      presentation.defense.toString))
+      site.defense.toString))
     badge
 
   /** The requirement's corner of the name band. */
-  private def footer(presentation: SiteCardPresentation): dom.Element =
+  private def footer(site: GameSite): dom.Element =
     val footer = element("div", "site-footer")
-    presentation.requirement.foreach(value =>
-      footer.appendChild(requirementCorner(value)))
+    site.forgeCost
+      .map(cost => SiteRequirement.Forge(cost.favor, cost.secrets))
+      .orElse(site.recoverDifficulty.map(SiteRequirement.Recover.apply))
+      .foreach(value => footer.appendChild(requirementCorner(value)))
     footer
 
   /** Forge keeps its word because the catalog has no forge glyph; its price
@@ -175,8 +182,8 @@ private[frontend] object SiteRow:
     * slots. Capacity and relic slots always sum to three, so one row holds
     * every card a site can ever have. A relic stands in the square top of
     * its slot, anything else in the whole of it. */
-  private def cards(site: GameSite, presentation: SiteCardPresentation,
-      options: BoardOptions, links: SitePowerLinks, column: Int, row: Int,
+  private def cards(site: GameSite, options: BoardOptions,
+      links: SitePowerLinks, column: Int, row: Int,
       rowRect: MatRect): dom.Element =
     val details = element("div", "site-details")
     val cards = element("div", "site-cards")
@@ -204,7 +211,7 @@ private[frontend] object SiteRow:
     // Each relic in its place answers to its slot: a known one is its face,
     // an unknown one its back. A peeked relic is a real card sitting
     // face-down: CardFace gives it the knowable pip and the hover reveal.
-    presentation.relics.zipWithIndex.foreach((card, at) =>
+    site.relics.relics.zipWithIndex.foreach((card, at) =>
       val slot = siteRelicSlot(site, at)
       stand(
         if card.hidden then
@@ -213,7 +220,7 @@ private[frontend] object SiteRow:
           back
         else options.card(CardFace.render(card), card,
           Vector(BoardOptions.cardKey(card), slot)), relic = true))
-    (presentation.relics.size until site.relicCapacity)
+    (site.relics.relics.size until site.relicCapacity)
       .foreach(_ => stand(emptySlot("relic"), relic = true))
     details.appendChild(cards)
     details
