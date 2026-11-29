@@ -1,5 +1,6 @@
 package distantlands.frontend
 
+import distantlands.protocol.reference.ReferenceAid
 import org.scalajs.dom
 import ServerUiSupport.{button, element, text}
 
@@ -36,7 +37,8 @@ private[frontend] object MenuPanel:
     val options = surface.query.options
     val ask = ConsentAsking.asker(surface.decision.decisionId, value,
       canControl, controls)
-    def control(option: DecisionOptionState, style: String): dom.Element =
+    def control(option: DecisionOptionState, style: String,
+        aided: Boolean = false): dom.Element =
       val row = element("div", "action-option")
       val choose = button(option.label,
         s"walker-choice menu-option $style".trim)
@@ -64,6 +66,14 @@ private[frontend] object MenuPanel:
           .resolveChooseOneCommand(surface.decision, option))
       row.appendChild(choose)
       WalkerPanelSupport.withholds(choose, option)
+      // The action's rules, beside it (player aid design, "The `?`
+      // buttons"): only a major or minor action the reference covers,
+      // and only while Player aid is on.
+      if aided && PlayerAid.enabled then
+        ReferenceAid.actions.get(option.id).foreach { aid =>
+          row.classList.add("action-option-aided")
+          row.appendChild(PlayerAid.button(s"Rules for ${option.label}", aid))
+        }
       row
     def group(key: String, heading: Option[String],
         members: Vector[DecisionOptionState]): Unit =
@@ -72,7 +82,9 @@ private[frontend] object MenuPanel:
           s"available-action-group action-group-$key")
         heading.foreach(words =>
           section.appendChild(text("h3", "action-group-heading", words)))
-        members.foreach(option => section.appendChild(control(option, "")))
+        val aided = key == "major" || key == "minor"
+        members.foreach(option =>
+          section.appendChild(control(option, "", aided)))
         panel.appendChild(section)
     panel.appendChild(text("h2", "", WalkerPanelSupport.decisionHeading(
       surface.query)))

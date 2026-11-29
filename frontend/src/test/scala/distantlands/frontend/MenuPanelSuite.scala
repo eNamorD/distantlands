@@ -3,6 +3,7 @@ package distantlands.frontend
 import distantlands.frontend.Dom.{all, click}
 import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent, WalkerStartArgWire}
+import distantlands.protocol.reference.ReferenceAid
 import distantlands.testkit.Unwrap.as
 import ParkedDecision.Surface
 import org.scalajs.dom
@@ -10,6 +11,8 @@ import org.scalajs.dom
 /** A phase menu drawn as grouped buttons (walker-driven game loop design,
   * slice 4, plan-time rulings 6 and 12). Runs under jsdom. */
 class MenuPanelSuite extends munit.FunSuite:
+  override def afterEach(context: AfterEach): Unit = PlayerAid.reset()
+
   /** One menu button, in the band the engine says it is read in. */
   private def button(id: String, label: String, band: String,
       badge: Option[String] = None) =
@@ -30,7 +33,8 @@ class MenuPanelSuite extends munit.FunSuite:
     "ending")
 
   private def draw(options: Vector[DecisionOptionState],
-      ui: RecordingControls = new RecordingControls()): dom.Element =
+      ui: RecordingControls = new RecordingControls(),
+      canControl: Boolean = true): dom.Element =
     val query = DecisionQueryState.ChooseOne(options,
       heading = Some("Act: take an action, use a power or rest"))
     val panel = dom.document.createElement("div")
@@ -38,8 +42,85 @@ class MenuPanelSuite extends munit.FunSuite:
       "phase.menu", query = Some(query)), query),
       TestProjections.actingProjection(
         players = Vector(GamePlayer("red", "Red", "Citizen", PlayerColor.Red)),
-        activePlayer = Some("red")), canControl = true, panel, ui)
+        activePlayer = Some("red")), canControl = canControl, panel, ui)
     panel
+
+  private def asks(panel: dom.Element): Vector[String] =
+    all(panel, ".aid-button").map(_.getAttribute("aria-label"))
+
+  test("major and minor actions get a ?, after their own button"):
+    val panel = draw(Vector(search, recover, peek, power, flame, ending))
+    assertEquals(asks(panel), Vector("Rules for Search",
+      "Rules for Recover", "Rules for Peek at relics at your site"))
+    val row = all(panel, ".action-option").head
+    assert(row.classList.contains("action-option-aided"))
+    assert(row.firstElementChild.classList.contains("menu-option"))
+    assert(row.lastElementChild.classList.contains("aid-button"))
+
+  test("powers, the unheaded band and the ending get no ?, whatever " +
+      "their ids"):
+    val unheaded = button("search", "Search", "other")
+    val closing = button("recover", "End Act and Rest", "ending")
+    assertEquals(asks(draw(Vector(unheaded, power, flame, closing))),
+      Vector.empty)
+    assert(!all(draw(Vector(power, ending)), ".action-option")
+      .exists(_.classList.contains("action-option-aided")))
+
+  test("Place on banner, and an option the reference does not know, get " +
+      "no ?"):
+    val banner = button("place-banner-resource",
+      "Place favor or secrets on a banner", "minor")
+    val unknown = button("take-wealth", "Take wealth", "major")
+    assertEquals(asks(draw(Vector(banner, unknown, ending))), Vector.empty)
+
+  test("the ? note is the card's text drawn as markup; Campaign's points " +
+      "to the full rules"):
+    val campaign = button("campaign", "Campaign", "major", Some("2 Supply"))
+    val aid = Dom.one(draw(Vector(campaign, ending)), ".aid-button")
+    assertEquals(aid.getAttribute(HoverTip.Attribute),
+      ReferenceAid.actions("campaign").text)
+    assert(aid.hasAttribute(HoverTip.MarkupAttribute))
+    assert(aid.getAttribute(HoverTip.Attribute)
+      .endsWith("Click ? for the full rules."))
+
+  test("both Trade buttons give the Trade note"):
+    val favor = button("trade.favor", "Trade for favor", "major")
+    val secret = button("trade.secret", "Trade for secrets", "major")
+    val notes = all(draw(Vector(favor, secret, ending)), ".aid-button")
+      .map(_.getAttribute(HoverTip.Attribute))
+    assertEquals(notes, Vector.fill(2)(ReferenceAid.actions("trade.favor")
+      .text))
+
+  test("a withheld option keeps its reason, and its ? still opens the " +
+      "panel"):
+    var opened = Vector.empty[(String, String)]
+    PlayerAid.onOpen((anchor, origin) =>
+      opened :+= (anchor, origin.getAttribute("aria-label")))
+    val panel = draw(Vector(recover, ending))
+    val choose = all(panel, ".menu-option").head
+    assertEquals(choose.getAttribute(HoverTip.Attribute),
+      "Needs 1 Supply; you have 0")
+    assertEquals(choose.getAttribute("aria-disabled"), "true")
+    click(Dom.one(panel, ".aid-button"))
+    assertEquals(opened, Vector(("recover", "Rules for Recover")))
+
+  test("a ? still opens the panel when the player cannot act"):
+    var opened = Vector.empty[String]
+    PlayerAid.onOpen((anchor, _) => opened :+= anchor)
+    val panel = draw(Vector(search, ending), canControl = false)
+    assert(all(panel, ".menu-option").head
+      .asInstanceOf[dom.html.Button].disabled)
+    val aid = Dom.one(panel, ".aid-button").asInstanceOf[dom.html.Button]
+    assert(!aid.disabled)
+    click(aid)
+    assertEquals(opened, Vector("action-search"))
+
+  test("with Player aid off, no ? is drawn"):
+    PlayerAid.setEnabled(false)
+    val panel = draw(Vector(search, recover, peek, ending))
+    assertEquals(asks(panel), Vector.empty)
+    assert(!all(panel, ".action-option")
+      .exists(_.classList.contains("action-option-aided")))
 
   test("a start with two ways to pay names both, the or set apart"):
     val travel = button("travel", "Travel", "major",
