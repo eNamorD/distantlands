@@ -107,6 +107,6 @@ private[frontend] object SitePieces:
         event.stopPropagation()
         CardInspection.openPower(power.label, power.description.toVector,
           links.grid(power), item)
-      shield.appendChild(WorldBoardRenderer.place(item, region, within))
+      shield.appendChild(MatPlacement.place(item, region, within))
     }
     shield

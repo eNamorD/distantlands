@@ -4,6 +4,7 @@ import distantlands.protocol.{GameIntent => GameCommand}
 import distantlands.protocol.art.ArtCatalog
 import distantlands.protocol.reference.ReferenceAid
 import org.scalajs.dom
+import MatPlacement.place
 import ServerUiSupport._
 
 private[frontend] object WorldBoardRenderer:
@@ -415,16 +416,6 @@ private[frontend] object WorldBoardRenderer:
       control.appendChild(place(FestivalMarker.band(band, links.festivalGrid),
         band, rowRect))
     control
-
-  /** Places `node` at `rect`, each length a percentage of `parent`, which
-    * is the rectangle of the element it is positioned in. */
-  private[frontend] def place[E <: dom.Element](node: E, rect: MatRect,
-      parent: MatRect = MatLayout.Mat): E =
-    node.classList.add("mat-slot")
-    val style = node.asInstanceOf[dom.html.Element].style
-    rect.percentOf(parent).foreach((property, value) =>
-      style.setProperty(property, value))
-    node
 
   /** Stands each of a site's cards in its slot, in the row's order: a
     * relic in the square top of its slot, anything else in the whole of
