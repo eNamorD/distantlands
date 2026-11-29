@@ -3,6 +3,7 @@ package distantlands.frontend
 import distantlands.protocol.art.ArtCatalog
 import org.scalajs.dom
 import ServerUiSupport._
+import CardInspection.Request
 
 /** A banner drawn as its component: a square face, as the printed banner
   * is, with its side across the top, its name in the middle and what it
@@ -72,12 +73,12 @@ private[frontend] object BannerFace:
     val grid = links.bannerGrid(banner.key)
     Option.when(lines.nonEmpty)(title(banner) -> (origin =>
       if banner.face == "festival" then
-        CardInspection.openFestival(heading, lines, festivalAt, grid, origin,
-          Some(banner))
-      else grid.fold(CardInspection.openText(heading, lines, origin,
-          banner = Some(banner)))(
-        ruled => CardInspection.openPower(heading, lines, Some(ruled),
-          origin, Some(banner)))))
+        CardInspection.open(Request.Festival(heading, lines, festivalAt, grid, origin,
+          Some(banner)))
+      else grid.fold(CardInspection.open(Request.Text(heading, lines, origin,
+          banner = Some(banner))))(
+        ruled => CardInspection.open(Request.Power(heading, lines, Some(ruled),
+          origin, Some(banner))))))
 
   /** The face; `festivalAt` is [[festivalSite]], which only the Festival
     * face reads. `links` finds the viewer's consent grid for it. */

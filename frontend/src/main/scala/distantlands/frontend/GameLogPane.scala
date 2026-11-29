@@ -3,6 +3,7 @@ package distantlands.frontend
 import org.scalajs.dom
 import distantlands.protocol.projection.{LogEntry, LogSpan, LogTakenBack}
 import ServerUiSupport._
+import CardInspection.Request
 
 /** One reading of the game log (spec, "Pane" and "Overlay"). The pane and the
   * overlay each hold one, fed the same entries, so both hold the same
@@ -299,6 +300,6 @@ private[frontend] object GameLogPane:
     // list (catalog batch 2, N5).
     case list: LogSpan.Cards =>
       val open = button(list.text, "log-cards")
-      open.onclick = _ => CardInspection.openCards(list.text, list.cards, open)
+      open.onclick = _ => CardInspection.open(Request.Cards(list.text, list.cards, open))
       open
     case LogSpan.Text(value) => dom.document.createTextNode(value)

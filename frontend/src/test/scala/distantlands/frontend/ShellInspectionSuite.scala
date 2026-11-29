@@ -3,6 +3,7 @@ package distantlands.frontend
 import Dom.{all, one}
 import org.scalajs.dom
 import scala.scalajs.js
+import CardInspection.Request
 
 /** What the shell itself decides for the table: the overlay a
   * `CardInspection` request reaches, and the classes the map's scale sets on
@@ -17,8 +18,8 @@ class ShellInspectionSuite extends munit.FunSuite:
       val origin = dom.document.createElement("button")
         .asInstanceOf[dom.html.Element]
       browser.mount.appendChild(origin)
-      CardInspection.openText("Oathkeeper of Supremacy",
-        Vector("Rules the most sites"), origin, Some("oath-goal"))
+      CardInspection.open(Request.Text("Oathkeeper of Supremacy",
+        Vector("Rules the most sites"), origin, Some("oath-goal")))
       assertEquals(all(browser.mount, ".card-overlay .card-plate-oath-goal")
         .map(_.textContent), Vector("Oathkeeper of Supremacy"))
     finally
