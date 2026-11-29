@@ -201,35 +201,37 @@ private[frontend] object NegotiationDealPanel:
       (String, DisclosureOffer, dom.html.Input)]
     val citizenship = scala.collection.mutable.ArrayBuffer.empty[
       (String, dom.html.Input)]
+    // A relic, an adviser or a site goes to one recipient at most: checking
+    // its box for one clears it for the others.
+    def exclusive[A](check: dom.html.Input, recipient: String,
+        boxes: Iterable[(String, A, dom.html.Input)])(same: A => Boolean)
+        : Unit =
+      check.onchange = _ => if check.checked then boxes.foreach:
+        case (other, item, otherCheck) if other != recipient && same(item) =>
+          otherCheck.checked = false
+        case _ => ()
     deal.participantPlayerIds.filterNot(_ == me).foreach { recipient =>
       panel.appendChild(text("h3", "", s"Your terms for $recipient"))
+      val mine = deal.transfers.filter(t => t.authorPlayerId == me &&
+        t.recipientPlayerId == recipient)
       val favor = input("number")
       favor.min = "0"; favor.max = editing.editableFavor.toString
-      favor.value = deal.transfers.find(t => t.authorPlayerId == me &&
-        t.recipientPlayerId == recipient).map(_.favor).getOrElse(0).toString
+      favor.value = mine.headOption.map(_.favor).getOrElse(0).toString
       favor.setAttribute("aria-label", s"Favor offered to $recipient")
       panel.appendChild(amountItem("Favor", favor))
       favors += recipient -> favor
       if editing.secretRecipients.contains(recipient) then
         val secrets = input("number")
         secrets.min = "0"; secrets.max = editing.editableSecrets.toString
-        secrets.value = deal.transfers.find(t => t.authorPlayerId == me &&
-          t.recipientPlayerId == recipient).map(_.secrets).getOrElse(0)
-          .toString
+        secrets.value = mine.headOption.map(_.secrets).getOrElse(0).toString
         secrets.setAttribute("aria-label", s"Secrets offered to $recipient")
         panel.appendChild(amountItem("Secrets", secrets))
         secretBoxes += recipient -> secrets
       editing.editableRelics.foreach { relic =>
         val check = input("checkbox")
         check.setAttribute("aria-label", s"Offer ${relic.name} to $recipient")
-        check.checked = deal.transfers.exists(t => t.authorPlayerId == me &&
-          t.recipientPlayerId == recipient && t.relics.exists(_.cardId == relic.cardId))
-        // A relic goes to one recipient at most.
-        check.onchange = _ => if check.checked then relics.foreach:
-          case (other, otherRelic, otherCheck)
-              if other != recipient && otherRelic == relic.cardId =>
-            otherCheck.checked = false
-          case _ => ()
+        check.checked = mine.exists(_.relics.exists(_.cardId == relic.cardId))
+        exclusive(check, recipient, relics)(_ == relic.cardId)
         panel.appendChild(cardItem(check, "", relic))
         relics += ((recipient, relic.cardId, check))
       }
@@ -237,15 +239,9 @@ private[frontend] object NegotiationDealPanel:
         editing.giftableAdvisers.foreach { adviser =>
           val check = input("checkbox")
           check.setAttribute("aria-label", s"Give ${adviser.name} to $recipient")
-          check.checked = deal.transfers.exists(t => t.authorPlayerId == me &&
-            t.recipientPlayerId == recipient &&
-            t.advisers.exists(_.cardId == adviser.cardId))
-          // An adviser goes to one recipient at most.
-          check.onchange = _ => if check.checked then advisers.foreach:
-            case (other, otherAdviser, otherCheck)
-                if other != recipient && otherAdviser.cardId == adviser.cardId =>
-              otherCheck.checked = false
-            case _ => ()
+          check.checked = mine.exists(
+            _.advisers.exists(_.cardId == adviser.cardId))
+          exclusive(check, recipient, advisers)(_.cardId == adviser.cardId)
           panel.appendChild(cardItem(check, "Give ", adviser))
           advisers += ((recipient, adviser, check))
         }
@@ -253,15 +249,8 @@ private[frontend] object NegotiationDealPanel:
         editing.giftableSites.foreach { site =>
           val check = input("checkbox")
           check.setAttribute("aria-label", s"Give ${site.name} to $recipient")
-          check.checked = deal.transfers.exists(t => t.authorPlayerId == me &&
-            t.recipientPlayerId == recipient &&
-            t.sites.exists(_.siteId == site.siteId))
-          // A site goes to one recipient at most.
-          check.onchange = _ => if check.checked then sites.foreach:
-            case (other, otherSite, otherCheck)
-                if other != recipient && otherSite == site.siteId =>
-              otherCheck.checked = false
-            case _ => ()
+          check.checked = mine.exists(_.sites.exists(_.siteId == site.siteId))
+          exclusive(check, recipient, sites)(_ == site.siteId)
           panel.appendChild(siteItem(check, site))
           sites += ((recipient, site.siteId, check))
         }

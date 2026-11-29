@@ -249,7 +249,7 @@ private[frontend] object GameLogPane:
   def divider: dom.Element = text("li", "log-divider", "Since you last looked")
 
   def item(entry: LogEntry, colors: Map[String, String],
-      start: Boolean = true, end: Boolean = true): dom.Element =
+      start: Boolean, end: Boolean): dom.Element =
     val depth = if entry.depth == 0 then "log-headline" else "log-line"
     val classes = Vector("log-entry", depth, s"log-${entry.kind.key}") ++
       band(entry, start, end)

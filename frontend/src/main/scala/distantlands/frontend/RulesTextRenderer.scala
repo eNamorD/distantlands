@@ -46,7 +46,9 @@ private[frontend] object RulesTextRenderer:
     node
 
   /** A short line that may hold tokens, such as a cost badge ("1 Supply · 1
-    * [favor]"), appended to `into` with each token drawn as its glyph. */
+    * [favor]"), appended to `into` with each token drawn as its glyph.
+    * Kept apart from `tokenise`: `inline` is a soft keyword, so the file's
+    * own calls cannot start a statement with it. */
   def inline(value: String, into: dom.Element): Unit = tokenise(value, into)
 
   /** The same line in words, each token named ("1 Supply · 1 favor"), for a
@@ -64,12 +66,8 @@ private[frontend] object RulesTextRenderer:
   /** One power's text as a paragraph. */
   def power(text: String): dom.Element =
     val node = ServerUiSupport.element("p", "rules-power")
-    emphasise(text, node)
+    rich(text, node)
     node
-
-  /** A line of card markup (`**bold**`, `_italic_`, `[token]`) appended to
-    * `into`, for a place that is not a paragraph, such as a table cell. */
-  def rich(value: String, into: dom.Element): Unit = emphasise(value, into)
 
   /** A cost badge ("1+ Supply or 1 [favor]"): its tokens drawn as glyphs,
     * and each " or " between two ways to pay set apart as its own word, so
@@ -83,8 +81,10 @@ private[frontend] object RulesTextRenderer:
       tokenise(way, into)
     }
 
-  /** `**bold**` and `_italic_` wrap runs that may themselves hold tokens. */
-  private def emphasise(value: String, into: dom.Element): Unit =
+  /** A line of card markup (`**bold**`, `_italic_`, `[token]`) appended to
+    * `into`, for a place that is not a paragraph, such as a table cell.
+    * `**bold**` and `_italic_` wrap runs that may themselves hold tokens. */
+  def rich(value: String, into: dom.Element): Unit =
     var cursor = 0
     Emphasis.findAllMatchIn(value).foreach { found =>
       val isBold = found.group(1) != null

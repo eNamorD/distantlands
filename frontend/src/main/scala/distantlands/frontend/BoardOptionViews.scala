@@ -107,12 +107,10 @@ private[frontend] object BoardOptionViews:
     case "askable" => OptionView(option, OptionState.Askable, option.reason)
     case _ if picks.contains(key(option)) =>
       OptionView(option, OptionState.Selected, None)
-    // Choosable, with its warning on hover.
-    case "warning" => blockedBy(query, picks, option).fold(
-      OptionView(option, OptionState.Available, option.reason))(reason =>
-        OptionView(option, OptionState.Unavailable, Some(reason)))
-    case _ => blockedBy(query, picks, option).fold(
-      OptionView(option, OptionState.Available, None))(reason =>
+    // Choosable; a warning shows on hover.
+    case state => blockedBy(query, picks, option).fold(
+      OptionView(option, OptionState.Available,
+        option.reason.filter(_ => state == "warning")))(reason =>
         OptionView(option, OptionState.Unavailable, Some(reason)))
 
   /** Why adding `option` to `picks` would pass the maximum or a tally's

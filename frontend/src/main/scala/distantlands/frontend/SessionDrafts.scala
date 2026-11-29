@@ -16,8 +16,8 @@ private[frontend] final case class SessionDrafts(
     distribute: Option[WalkerDistributeDraft],
     selection: Option[WalkerSelectionDraft],
     board: Option[BoardSelectionDraft],
-    aid: Option[PlanAidDraft] = None,
-    chooseAmounts: Option[WalkerChooseAmountsDraft] = None):
+    aid: Option[PlanAidDraft],
+    chooseAmounts: Option[WalkerChooseAmountsDraft]):
 
   /** The set after a snapshot: each slot asked to carry over what still
     * answers the same question in the same context, and to drop the rest.
@@ -53,7 +53,7 @@ private[frontend] final case class SessionDrafts(
 
 private[frontend] object SessionDrafts:
   val empty: SessionDrafts =
-    SessionDrafts(None, None, None, None, None)
+    SessionDrafts(None, None, None, None, None, None, None)
 
 /** A draft a panel or the board can stage. `Board` carries an `Option`
   * because a second click on the picked site clears the pick, and that
