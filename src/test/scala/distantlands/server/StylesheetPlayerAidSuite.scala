@@ -18,3 +18,9 @@ class StylesheetPlayerAidSuite extends StylesheetText:
   test("the ? meets the 44px floor on a coarse pointer"):
     assert(coarse.contains(".aid-button"), coarse)
     assert(rule(".aid-button").contains("min-height: 30px;"))
+
+  test("the action pane's button face leaves the ? its own round face"):
+    assert(css.contains(".pane-actions :where(button:not(.card-face, " +
+      ".aid-button)) {"), "the pane's button face still paints the ?")
+    assert(css.contains(".pane-actions :where(button:not(.card-face, " +
+      ".aid-button)):hover"), "the pane's hover still paints the ?")
