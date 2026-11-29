@@ -41,8 +41,8 @@ class PartitionPanelRenderSuite extends munit.FunSuite:
       case other => fail(s"expected a partition, got $other")
     val panel = dom.document.createElement("div")
     WalkerPanelSupport.renderPartitionPanel(
-      Surface.Partition(decision, parkedQuery), draft, "red",
-      canControl, panel, ui)
+      Surface.Partition(decision, parkedQuery), draft, canControl,
+      panel, ui)
     panel
 
   private def controls(): RecordingControls = new RecordingControls()

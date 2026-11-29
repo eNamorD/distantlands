@@ -438,8 +438,8 @@ private[frontend] object WalkerPanelSupport:
     */
   private[frontend] def renderPartitionPanel(
       surface: ParkedDecision.Surface.Partition,
-      partition: Option[WalkerPartitionDraft], playerId: String,
-      canControl: Boolean, panel: dom.Element, controls: TableControls): Unit =
+      partition: Option[WalkerPartitionDraft], canControl: Boolean,
+      panel: dom.Element, controls: TableControls): Unit =
     val decision = surface.decision
     val query = surface.query
     panel.appendChild(text("h2", "", decisionHeading(query)))
@@ -456,7 +456,7 @@ private[frontend] object WalkerPanelSupport:
         "partition-confirm")
       confirm.disabled = !canControl || !draft.canConfirm
       confirm.onclick = _ =>
-        draft.command(playerId).foreach(controls.submitCommand)
+        draft.command.foreach(controls.submitCommand)
       // Its own strip, which the stylesheet pins to the pane's bottom edge:
       // the answer is the last step, and it stays in view while the zones
       // scroll above it.
