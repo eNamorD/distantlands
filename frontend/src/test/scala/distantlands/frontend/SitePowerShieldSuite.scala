@@ -132,5 +132,5 @@ class SitePowerShieldSuite extends munit.FunSuite:
     assertEquals(all(band, ":scope > *").map(_.getAttribute("class")),
       Vector("site-name printed", "site-footer"))
     assertEquals(one(band, ".site-requirement").textContent, "Recover 4")
-    assertEquals(all(site, ".site-heading .site-name, .site-details " +
-      ".site-footer"), Vector.empty)
+    // Each is drawn once, in the band alone.
+    assertEquals(all(site, ".site-name, .site-footer").size, 2)

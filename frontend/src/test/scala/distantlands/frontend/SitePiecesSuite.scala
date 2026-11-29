@@ -54,7 +54,7 @@ class SitePiecesSuite extends munit.FunSuite:
     assertEquals(cover.getAttribute("aria-hidden"), "true")
     val children = all(printing, ":scope > *")
     assert(children.indexOf(cover) <
-      children.indexOf(one(printing, ":scope > .site-heading")))
+      children.indexOf(one(printing, ":scope > .site-token-corner")))
     assertEquals(all(site(prints = false), ".site-print-cover"), Vector.empty)
 
   test("a site's pawns stand in the row MatLayout places on its card, " +
@@ -135,20 +135,22 @@ class SitePiecesSuite extends munit.FunSuite:
     }
 
   /** R74: the loose tokens stand in the corner MatLayout places on the
-    * card, in the heading's order, before the site's name. */
+    * card, before the band that holds the site's name. */
   test("a site's loose tokens stand in the corner MatLayout places on " +
       "its card"):
     val site = siteWithPieces(Vector.empty)
-    val corner = one(site, ".site-heading > .site-token-corner")
+    val corner = one(site, ":scope > .site-token-corner")
     assertEquals(box(corner), MatLayout.siteTokenCorner(1, 0).percentOf(row))
     assertEquals(all(corner, ":scope > *").map(_.getAttribute("class")),
       Vector("site-tokens"))
-    assertEquals(one(site, ".site-heading").firstElementChild, corner)
+    val children = all(site, ":scope > *")
+    assert(children.indexOf(corner) <
+      children.indexOf(one(site, ":scope > .site-name-band")))
 
   test("a site's defense badge stands where MatLayout places the card's " +
       "die, and the drawn site carries its own tint"):
     val site = siteWithPieces(Vector.empty)
-    assertEquals(box(one(site, ".site-heading > .site-defense-short")),
+    assertEquals(box(one(site, ":scope > .site-defense-short")),
       MatLayout.siteDefenseBadge(1, 0).percentOf(row))
     assertEquals(one(site, ":scope > .site-face").asInstanceOf[dom.html.Element]
       .style.getPropertyValue("--site-tint"), SiteTints.of("Mines").get)

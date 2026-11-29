@@ -248,7 +248,7 @@ private[frontend] object WorldBoardRenderer:
   /** The parked decision's badge for the option on `keys`, drawn inside
     * `target`: what choosing it costs (travel destination and search source
     * designs, ruling 3). */
-  private def badged(target: dom.Element, keys: Vector[String],
+  private[frontend] def badged(target: dom.Element, keys: Vector[String],
       options: BoardOptions): Unit =
     options.view(keys).flatMap(_.option.badge).foreach { badge =>
       val chip = text("span", "target-detail-badge", "")
@@ -309,10 +309,8 @@ private[frontend] object WorldBoardRenderer:
       section.appendChild(header)
       val sites = element("div", "sites")
       region.sites.zipWithIndex.foreach { (site, row) =>
-        val pawns = value.pawnLocations.filter(_.siteId == site.siteId)
-          .map(pawn => SitePieces.pawn(value, pawn.playerId, options))
-        sites.appendChild(siteRow(site, column, row, MatLayout.Mat, options,
-          links, pawns))
+        sites.appendChild(SiteRow.render(value, site, column, row,
+          MatLayout.Mat, options, links))
       }
       // A slot no site fills is the frame the mat prints for it.
       (0 until region.emptySlots).foreach(extra =>
@@ -331,107 +329,6 @@ private[frontend] object WorldBoardRenderer:
     panel.appendChild(board)
     panel.appendChild(tableEdge(value, options, links))
     panel
-
-  /** One site's row on the mat (Chronicle Details design, slice 3): the
-    * `article.site` placed at its row inside `within`, then its face,
-    * heading, cost badge, `pawns`, cards and festival marker, each placed
-    * relative to the row `MatLayout.siteRow(column, row)`. `world()`
-    * passes the mat; the Chronicle Details overlay passes the row itself,
-    * so the row fills a box of its ratio. `links` opens the site's powers;
-    * `options` marks what the parked decision offers. */
-  private[frontend] def siteRow(site: GameSite, column: Int, row: Int,
-      within: MatRect, options: BoardOptions, links: SitePowerLinks,
-      pawns: Vector[dom.Element]): dom.Element =
-    val rowRect = MatLayout.siteRow(column, row)
-    val faceRect = MatLayout.siteCard(column, row)
-    val control = place(element("article", "site site-readonly"), rowRect,
-      within)
-    control.setAttribute("aria-label", site.label)
-    // The site's words are laid over its face, so the stylesheet needs
-    // the face's extent in the row.
-    val faceBox = faceRect.percentOf(rowRect).toMap
-    val style = control.asInstanceOf[dom.html.Element].style
-    style.setProperty("--face-left", faceBox("left"))
-    style.setProperty("--face-w", faceBox("width"))
-    // The face reaches past the row's foot by the frame's line; the name
-    // band stands at the face's foot, not the row's.
-    style.setProperty("--face-bottom", MatRect(0, 0, 1,
-      rowRect.bottom - faceRect.bottom).percentOf(MatRect(0, 0, 1, rowRect.h))
-      .toMap.apply("height"))
-    val siteKeys = Vector(BoardOptionViews.key("site", site.siteId))
-    options.decorate(control, siteKeys)
-    // The card itself: drawn wherever its image is missing.
-    val face = place(element("div", "site-face"), faceRect, rowRect)
-    face.setAttribute("aria-hidden", "true")
-    SiteTints.of(site.label).foreach(tint =>
-      face.asInstanceOf[dom.html.Element].style.setProperty("--site-tint", tint))
-    control.appendChild(face)
-    // The image fills the face; the site's printed words lie in the row,
-    // so the row is the box that turns ready.
-    ArtLayer.attach(face, ArtCatalog.cardFace(site.label), Some(control))
-    // The starting resources the card prints, covered under the live
-    // tokens (game art ruling R76). The stylesheet shows it over art only.
-    if site.printsStartingResources then
-      val cover = place(element("div", "site-print-cover"),
-        MatLayout.sitePrintedResources(column, row), rowRect)
-      cover.setAttribute("aria-hidden", "true")
-      control.appendChild(cover)
-    val heading = siteHeading(site)
-    Option(heading.querySelector(".site-token-corner")).foreach(corner =>
-      place(corner, MatLayout.siteTokenCorner(column, row), rowRect))
-    // The defense badge stands where the card prints its die (R80).
-    Option(heading.querySelector(".site-defense-short")).foreach(badge =>
-      place(badge, MatLayout.siteDefenseBadge(column, row), rowRect))
-    control.appendChild(heading)
-    // What reaching this site costs, or why it cannot be reached, comes
-    // from the decision that offers it.
-    badged(control, siteKeys, options)
-    // The pieces in play, each row at its place on the card, and the
-    // shield the card prints its powers in.
-    control.appendChild(place(SitePieces.pawnRow(pawns),
-      MatLayout.sitePawnRow(column, row), rowRect))
-    control.appendChild(place(SitePieces.warbandRow(site),
-      MatLayout.siteWarbandRow(column, row), rowRect))
-    val shield = MatLayout.sitePowerShield(column, row)
-    control.appendChild(place(SitePieces.powerShield(site, links, column,
-      row), shield, rowRect))
-    // The drawn name starts right of the shield, as the card prints it:
-    // how far the shield reaches into the face, as a share of the row.
-    style.setProperty("--shield-reach", MatRect(0, 0,
-      shield.right - faceRect.x, 1).percentOf(MatRect(0, 0, rowRect.w, 1))
-      .toMap.apply("width"))
-    val details = siteDetails(site, options, links)
-    placeCards(details, column, row, rowRect)
-    control.appendChild(details)
-    // The name and the requirement share the band the card prints at its
-    // foot, right of the power shield (game art rulings R77 and R78). It
-    // follows the heading, so the cost badge lies over it.
-    val band = element("div", "site-name-band")
-    Option(heading.querySelector(".site-name")).foreach(band.appendChild)
-    Option(details.querySelector(".site-footer")).foreach(band.appendChild)
-    control.insertBefore(band, heading.nextSibling)
-    // Last, so it lies over the cards.
-    if site.festival then
-      val band = MatLayout.festivalMarker(column, row)
-      control.appendChild(place(FestivalMarker.band(band, links.festivalGrid),
-        band, rowRect))
-    control
-
-  /** Stands each of a site's cards in its slot, in the row's order: a
-    * relic in the square top of its slot, anything else in the whole of
-    * it. */
-  private def placeCards(details: dom.Element, column: Int, row: Int,
-      rowRect: MatRect): Unit =
-    Option(details.querySelector(".site-cards")).foreach { cards =>
-      (0 until cards.children.length).foreach { slot =>
-        val card = cards.children(slot)
-        val relic = card.classList.contains("card-face-relic") ||
-          card.querySelector(".card-face-relic") != null
-        place(card,
-          if relic then MatLayout.relicSlot(column, row, slot)
-          else MatLayout.cardSlot(column, row, slot), rowRect)
-      }
-    }
 
   /** The Cradle's foot, as the mat prints it: the round wheel, the Visions
     * Drawn track, the relic deck and the world deck. */

@@ -22,7 +22,7 @@ private[frontend] object ChronicleDetailsContent:
       body.appendChild(FoundationStrip.render(
         FoundationStrip.ofGame(value.foundations)))
       body.appendChild(scorepad(details))
-      body.appendChild(atlas(details))
+      body.appendChild(atlas(value, details))
       body.appendChild(ChronicleTaskStrip.render())
     }
     body
@@ -41,9 +41,11 @@ private[frontend] object ChronicleDetailsContent:
 
   /** The Recent site in a `.mat-board` box, so the map's site rules apply,
     * at the width and ratio a row has on the map at 100% (implementation
-    * rulings R12 and R13). No pawns, no festival marker, no site-power
-    * links: its powers are read in the inspector, not used. */
-  private def atlas(details: ChronicleDetailsProjection): dom.Element =
+    * rulings R12 and R13). No pawn stands on an Atlas site, and it has no
+    * festival marker and no site-power links: its powers are read in the
+    * inspector, not used. */
+  private def atlas(value: GameProjection,
+      details: ChronicleDetailsProjection): dom.Element =
     val node = section("chronicle-details-atlas", "Atlas · Recent")
     details.atlasRecent match
       case Some(site) =>
@@ -55,8 +57,8 @@ private[frontend] object ChronicleDetailsContent:
         // Two decimals each, as the width: one form on every platform.
         style.setProperty("--atlas-ratio",
           f"${AtlasRow.w}%.2f / ${AtlasRow.h}%.2f")
-        board.appendChild(WorldBoardRenderer.siteRow(site, 0, 0, AtlasRow,
-          BoardOptions.none, SitePowerLinks.none, Vector.empty))
+        board.appendChild(SiteRow.render(value, site, 0, 0, AtlasRow,
+          BoardOptions.none, SitePowerLinks.none))
         frame.appendChild(board)
         node.appendChild(frame)
       case None =>
