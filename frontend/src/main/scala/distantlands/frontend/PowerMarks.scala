@@ -248,7 +248,7 @@ private[frontend] object PowerMarks:
       : dom.Element =
     val node = ServerUiSupport.svgElement("use")
     node.setAttribute("href", s"#mark-$id")
-    node.setAttribute("class", s"power-mark-emblem mark-emblem-$id")
+    node.setAttribute("class", "power-mark-emblem")
     node.setAttribute("x", x.toString)
     node.setAttribute("y", y.toString)
     node.setAttribute("width", size.toString)

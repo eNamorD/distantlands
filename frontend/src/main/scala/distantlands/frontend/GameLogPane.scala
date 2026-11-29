@@ -287,7 +287,7 @@ private[frontend] object GameLogPane:
       colors.getOrElse(id, PlayerColorCss.neutral), name)
     case card: LogSpan.Card => text("span", "log-card", card.text)
     case site: LogSpan.Site => text("span", "log-site", site.text)
-    case amount: LogSpan.Amount => text("span", "log-amount", amount.text)
+    case amount: LogSpan.Amount => text("span", "", amount.text)
     case cost: LogSpan.Cost => text("span", "log-cost", cost.text)
     // The same die chips the table draws.
     case dice: LogSpan.Dice =>

@@ -48,7 +48,7 @@ private[frontend] object DevelopmentRenderer:
    rawEvents.foreach { event =>
      val item = element("li", "raw-event")
      item.appendChild(text("strong", "", s"${event.sequence} · ${event.discriminator}"))
-     item.appendChild(text("pre", "raw-payload", event.rawPayload))
+     item.appendChild(text("pre", "", event.rawPayload))
      list.appendChild(item)
    }
    panel.appendChild(list)

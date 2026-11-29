@@ -40,7 +40,7 @@ private[frontend] object ChooseAmountsPanelRenderer:
     val node = element("div", "amounts-slot")
     node.setAttribute("data-option-id", item)
     node.appendChild(slot.option.card.fold[dom.Element](
-      text("span", "amounts-label", slot.option.label))(CardFace.render))
+      text("span", "", slot.option.label))(CardFace.render))
     node.appendChild(stepper("−", s"Earlier ${slot.option.label}",
       "amounts-decrement", canControl, controls,
       shift => if shift then draft.drain(item) else draft.decrement(item)))

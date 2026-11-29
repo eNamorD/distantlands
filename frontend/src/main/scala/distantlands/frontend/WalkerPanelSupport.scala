@@ -104,7 +104,7 @@ private[frontend] object WalkerPanelSupport:
           val (label, className) =
             if spendsSupply then ("Roll two more dice (1 Supply)", "recover-add")
             else if option.id == stopOptionKey then ("Stop Recover", "recover-stop")
-            else (option.label, "recover-choice")
+            else (option.label, "")
           val control = button(label, className)
           control.disabled = !canControl
           picks(control, option)

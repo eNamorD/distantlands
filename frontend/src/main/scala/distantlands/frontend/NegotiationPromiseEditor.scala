@@ -16,10 +16,10 @@ private[frontend] final class NegotiationPromiseEditor(heading: String,
     noun: String, initial: Vector[String], panel: dom.Element,
     sectionClass: String):
   import NegotiationPromiseEditor.{MaxLength, MaxPerKind}
-  import ServerUiSupport.{button, text}
+  import ServerUiSupport.{button, element, text}
 
   private val section = text("div", sectionClass, "")
-  private val list = text("div", "negotiation-promise-list", "")
+  private val list = element("div", "")
   /** Each promise's field and its Remove button, in row order. */
   private val rows = scala.collection.mutable.ArrayBuffer.empty[
     (dom.html.Input, dom.html.Button)]

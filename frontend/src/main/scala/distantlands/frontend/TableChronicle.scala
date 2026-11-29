@@ -36,7 +36,7 @@ private[frontend] final class TableChronicle(mount: dom.Element,
         .foreach(evolved => save(evolved, value.startingDigest))
       val node = element("section", "table-chronicle")
       node.setAttribute("aria-label", "Chronicle")
-      node.appendChild(text("p", "table-chronicle-name",
+      node.appendChild(text("p", "",
         s"Chronicle: ${value.name}"))
       value.evolved.foreach { evolved =>
         if note.nonEmpty then

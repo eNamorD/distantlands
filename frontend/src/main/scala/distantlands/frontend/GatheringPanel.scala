@@ -54,6 +54,6 @@ private[frontend] object GatheringPanel:
     val row = dom.document.createElement("label").asInstanceOf[dom.html.Label]
     row.className = "gathering-item"
     row.appendChild(check)
-    row.appendChild(text("span", "gathering-item-label", id))
+    row.appendChild(text("span", "", id))
     panel.appendChild(row)
     check

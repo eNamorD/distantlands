@@ -214,7 +214,7 @@ private[frontend] object CardFace:
       PowerMarks.modifier(mark, power.persistent).foreach(marks.appendChild)))
     // A legacy's goal, in words until goals have icons (R34).
     val goal = card.legacyGoal.map(goal =>
-      text("span", s"legacy-goal legacy-goal-${goal.key} printed", goal.text))
+      text("span", "legacy-goal printed", goal.text))
     Vector(Some(header), goal,
       Option.when(tokens.childNodes.length > 0)(tokens),
       Option.when(marks.childNodes.length > 0)(marks)).flatten
