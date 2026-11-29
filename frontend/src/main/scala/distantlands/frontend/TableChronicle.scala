@@ -71,8 +71,7 @@ private[frontend] final class TableChronicle(mount: dom.Element,
 
   private def exportControls(evolved: ChronicleEntry): dom.Element =
     exports.filter(_._1 == evolved.digest).map(_._2).getOrElse {
-      val controls = ChronicleTransfer.exportControls(Some(evolved), client,
-        files)
+      val controls = ChronicleTransfer.exportControls(evolved, client, files)
       exports = Some(evolved.digest -> controls)
       controls
     }

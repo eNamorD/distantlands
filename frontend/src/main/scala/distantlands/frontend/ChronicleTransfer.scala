@@ -150,33 +150,27 @@ private[frontend] object ChronicleTransfer:
     }
     section
 
-  def exportControls(entry: Option[ChronicleEntry], client: ChronicleClient,
+  def exportControls(chronicle: ChronicleEntry, client: ChronicleClient,
       files: ChronicleFiles): dom.Element =
     val box = element("div", "chronicle-export-controls")
     val json = button("Download JSON", "export-chronicle-json")
     val tts = button("Copy TTS string", "export-chronicle-tts")
     val status = statusLine("export-status")
-    entry match
-      case None =>
-        // withhold clears onclick, so it is used only where none is set.
-        Vector(json, tts).foreach(HoverTip.withhold(_,
-          "Load a Chronicle to export it"))
-      case Some(chronicle) =>
-        json.onclick = _ => files.download(
-          ChronicleFiles.filename(chronicle.summary.name), chronicle.json)
-        tts.onclick = _ =>
-          status.textContent = "Writing the TTS string…"
-          client.convert(ChronicleConvertRequest.FromJson(chronicle.json))
-            .foreach {
-              case Left(reason) => status.textContent = reason
-              case Right(response) => response.tts match
-                case None => status.textContent =
-                  "This Chronicle cannot be written as a TTS string."
-                case Some(string) => files.copy(string).foreach { copied =>
-                  if copied then status.textContent = "TTS string copied."
-                  else showForCopying(box, status, string)
-                }
+    json.onclick = _ => files.download(
+      ChronicleFiles.filename(chronicle.summary.name), chronicle.json)
+    tts.onclick = _ =>
+      status.textContent = "Writing the TTS string…"
+      client.convert(ChronicleConvertRequest.FromJson(chronicle.json))
+        .foreach {
+          case Left(reason) => status.textContent = reason
+          case Right(response) => response.tts match
+            case None => status.textContent =
+              "This Chronicle cannot be written as a TTS string."
+            case Some(string) => files.copy(string).foreach { copied =>
+              if copied then status.textContent = "TTS string copied."
+              else showForCopying(box, status, string)
             }
+        }
     Vector(json, tts, status).foreach(box.appendChild)
     box
 
