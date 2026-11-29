@@ -4,8 +4,8 @@ import Dom.{all, one, press}
 import distantlands.protocol.art.ArtCatalog
 import org.scalajs.dom
 
-/** The Settings dialog and its one switch, Game art (game art design,
-  * "The Settings dialog"). Runs the real shell in `TestBrowser`. */
+/** The Settings dialog and its two switches, Game art and Player aid (game
+  * art design, "The Settings dialog"). Runs the real shell in `TestBrowser`. */
 class SettingsDialogSuite extends munit.FunSuite:
   override def afterEach(context: AfterEach): Unit =
     GameArt.reset()

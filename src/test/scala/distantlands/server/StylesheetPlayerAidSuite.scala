@@ -15,8 +15,15 @@ class StylesheetPlayerAidSuite extends StylesheetText:
     assert(row.contains("display: flex;"), row)
     assert(row.contains("align-items: center;"), row)
 
-  test("the ? meets the 44px floor on a coarse pointer"):
-    assert(coarse.contains(".aid-button"), coarse)
+  test("the coarse-pointer list names the bare .aid-button and sets " +
+      "44px for it"):
+    val rules = coarse.stripPrefix("@media (pointer: coarse) {")
+      .split("\\}").map(_.split("\\{", 2))
+    val listing = rules.collectFirst:
+      case Array(selectors, body)
+          if selectors.split(",").map(_.trim).contains(".aid-button") =>
+        body
+    assert(listing.exists(_.contains("min-height: 44px;")), coarse)
     assert(rule(".aid-button").contains("min-height: 30px;"))
 
   test("the action pane's button face leaves the ? its own round face"):

@@ -22,6 +22,10 @@ class ReferenceAidSuite extends munit.FunSuite:
         assert(ReferenceText.anchors.contains(aid.source), aid)
       }
 
+  test("every aid has a non-empty note"):
+    (ReferenceAid.actions.values.toVector :+ ReferenceAid.citizenship)
+      .foreach(aid => assert(aid.text.nonEmpty, aid))
+
   test("every action's note, less the closing pointer, appears word for " +
       "word in the text it quotes"):
     ReferenceAid.actions.foreach { (id, aid) =>
