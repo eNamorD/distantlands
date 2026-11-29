@@ -76,16 +76,18 @@ class SitePiecesSuite extends munit.FunSuite:
     assertEquals(pawn.getAttribute(HoverTip.Attribute), "Red")
 
   /** R48, rewritten by R69: the pawns stand in two rows of three, in
-    * the order the projection gives; the markup of one pawn is the same
-    * among six as alone, and the stylesheet places each. */
-  test("six pawns stand in the order given, and one pawn is drawn the " +
-      "same alone as among six"):
+    * the order the projection gives, pawn `n` in MatLayout's place `n`;
+    * the markup of one pawn is the same among six as alone. */
+  test("six pawns stand in the order given, each in its MatLayout place, " +
+      "and one pawn is drawn the same alone as among six"):
     val alone = one(siteWithPieces(Vector("red")), ".pawn").outerHTML
     val six = all(siteWithPieces(colours.map(_.key)), ".site-pawns > .pawn")
     assertEquals(six.map(_.textContent),
       Vector("Red", "Blue", "Yellow", "Purple", "Black", "White"))
     assertEquals(six.head.outerHTML, alone)
     assertEquals(MatLayout.PawnsPerSite, 6)
+    assertEquals(six.map(box), (0 until 6).map(MatLayout.sitePawnPlace(1, 0, _)
+      .percentOf(MatLayout.sitePawnRow(1, 0))).toVector)
 
   test("a site's warbands stand in their row: the ruler's piece and " +
       "how many, named in words"):
@@ -100,9 +102,13 @@ class SitePiecesSuite extends munit.FunSuite:
     assertEquals(force.getAttribute(HoverTip.Attribute), "Red Exile x2")
     assertEquals(force.getAttribute("data-ruler-kind"), "player")
     assertEquals(force.getAttribute("data-ruler-player-id"), "red")
-    // One or two are drawn singly, overlapping (R70): no count.
+    // One or two are drawn singly, overlapping, each in its MatLayout
+    // place (R70): no count.
     assertEquals(all(force, ":scope > *").map(_.getAttribute("class")),
-      Vector("token-glyph token-warband", "token-glyph token-warband"))
+      Vector.fill(2)("token-glyph token-warband mat-slot"))
+    assertEquals(all(force, ":scope > *").map(box),
+      Vector(0, 1).map(MatLayout.siteWarbandPiece(1, 0, _)
+        .percentOf(MatLayout.siteWarbandRow(1, 0))))
     assertEquals(all(force, ":scope > *").map(_.getAttribute("aria-hidden")),
       Vector("true", "true"))
 
@@ -126,10 +132,14 @@ class SitePiecesSuite extends munit.FunSuite:
     Vector(3, 6, 12).foreach { count =>
       val force = forceOf(count)
       assertEquals(all(force, ":scope > *").map(_.getAttribute("class")),
-        Vector.fill(3)("token-glyph token-warband") :+ "site-force-count")
-      assertEquals(one(force, ".site-force-count").textContent, s"x$count")
-      assertEquals(one(force, ".site-force-count")
-        .getAttribute("aria-hidden"), "true")
+        Vector.fill(3)("token-glyph token-warband mat-slot") :+
+          "site-force-count-slot mat-slot")
+      val slot = one(force, ":scope > .site-force-count-slot")
+      assertEquals(box(slot), MatLayout.siteWarbandCount(1, 0)
+        .percentOf(MatLayout.siteWarbandRow(1, 0)))
+      assertEquals(slot.getAttribute("aria-hidden"), "true")
+      assertEquals(all(slot, ":scope > *").map(_.textContent),
+        Vector(s"x$count"))
       assertEquals(force.getAttribute("aria-label"),
         s"Bandit Warbands x$count")
     }

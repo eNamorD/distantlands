@@ -83,9 +83,9 @@ private[frontend] object SiteRow:
     // shield the card prints its powers in.
     val pawns = value.pawnLocations.filter(_.siteId == site.siteId)
       .map(at => pawn(value, at.playerId, options))
-    control.appendChild(placed(pawnRow(pawns),
+    control.appendChild(placed(pawnRow(pawns, column, row),
       MatLayout.sitePawnRow(column, row)))
-    control.appendChild(placed(warbandRow(site),
+    control.appendChild(placed(warbandRow(site, column, row),
       MatLayout.siteWarbandRow(column, row)))
     val shield = MatLayout.sitePowerShield(column, row)
     control.appendChild(placed(powerShield(site, links, column, row), shield))
@@ -253,27 +253,27 @@ private[frontend] object SiteRow:
     options.decorate(marker, Vector(BoardOptionViews.key("player", playerId)))
     marker
 
-  /** The row a site's pawns stand in, from its left: `MatLayout`'s six
-    * places, of which each pawn takes one whoever else is there (R48). */
-  private def pawnRow(pawns: Vector[dom.Element]): dom.Element =
-    val row = element("div", "site-pawns")
-    pawns.foreach(row.appendChild)
-    row
+  /** The row a site's pawns stand in: pawn `n` in `MatLayout`'s place
+    * `n`, whoever else is there (R48, R69). */
+  private def pawnRow(pawns: Vector[dom.Element], column: Int, row: Int)
+      : dom.Element =
+    val node = element("div", "site-pawns")
+    val within = MatLayout.sitePawnRow(column, row)
+    pawns.zipWithIndex.foreach((pawn, at) => node.appendChild(
+      place(pawn, MatLayout.sitePawnPlace(column, row, at), within)))
+    node
 
-  /** The most warband pictures a site shows: fewer warbands are drawn
-    * one picture each, and this many or more as this many pictures and
-    * the count (game art ruling R70, which rewrites R63). */
-  val WarbandsDrawn = 3
-
-  /** The row a site's warbands stand in: the ruler's pieces, each after
-    * the first half under the one before, one a warband below
-    * [[WarbandsDrawn]], or that many pieces and how many, "x6", from it.
+  /** The row a site's warbands stand in: the ruler's pieces, each in its
+    * `MatLayout` place, one a warband below `MatLayout.WarbandsDrawn`, or
+    * that many pieces and how many, "x6", in the count's place from it.
     * The site holds one force (R49); the row is there, empty, when it
     * holds none, so the site's shape does not depend on it. The force's
     * words ("Red Exile x2") are its name and its hover note, whichever way
     * it is drawn. */
-  private def warbandRow(site: GameSite): dom.Element =
-    val row = element("div", "site-warbands")
+  private def warbandRow(site: GameSite, column: Int, row: Int)
+      : dom.Element =
+    val within = MatLayout.siteWarbandRow(column, row)
+    val node = element("div", "site-warbands")
     site.forces.foreach { forces =>
       val group = element("span", s"site-force ${forceCssClass(forces)}")
       group.setAttribute("role", "img")
@@ -287,18 +287,24 @@ private[frontend] object SiteRow:
           group.setAttribute("data-ruler-kind", "empire")
         case _: SiteForces.Bandit =>
           group.setAttribute("data-ruler-kind", "bandit")
-      def piece(): Unit =
-        val drawn = RulesTextRenderer.warband(forceKey(forces))
-        drawn.setAttribute("aria-hidden", "true")
-        group.appendChild(drawn)
-      (0 until math.min(forces.count, WarbandsDrawn)).foreach(_ => piece())
-      if forces.count >= WarbandsDrawn then
-        val count = text("span", "site-force-count", s"x${forces.count}")
-        count.setAttribute("aria-hidden", "true")
-        group.appendChild(count)
-      row.appendChild(group)
+      (0 until math.min(forces.count, MatLayout.WarbandsDrawn)).foreach {
+        at =>
+          val drawn = RulesTextRenderer.warband(forceKey(forces))
+          drawn.setAttribute("aria-hidden", "true")
+          group.appendChild(place(drawn,
+            MatLayout.siteWarbandPiece(column, row, at), within))
+      }
+      if forces.count >= MatLayout.WarbandsDrawn then
+        // The slot is the count's place; the chip inside it is as wide as
+        // its words.
+        val slot = place(element("span", "site-force-count-slot"),
+          MatLayout.siteWarbandCount(column, row), within)
+        slot.setAttribute("aria-hidden", "true")
+        slot.appendChild(text("span", "site-force-count", s"x${forces.count}"))
+        group.appendChild(slot)
+      node.appendChild(group)
     }
-    row
+    node
 
   /** The shield a site's card prints its powers in, for the site in
     * `column` and `row`: one button a power, on the part of the shield

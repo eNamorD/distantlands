@@ -27,6 +27,13 @@ class MatLayoutSuite extends munit.FunSuite:
   private def near(actual: Double, expected: Double): Boolean =
     math.abs(actual / expected - 1) < 0.01
 
+  /** `inner` within `outer`, allowing for floating-point error at the
+    * edges they share. */
+  private def nearlyWithin(inner: MatRect, outer: MatRect): Boolean =
+    val slack = 1e-6
+    inner.x >= outer.x - slack && inner.y >= outer.y - slack &&
+      inner.right <= outer.right + slack && inner.bottom <= outer.bottom + slack
+
   test("the mat has the image's proportions"):
     assertEquals(Width, 5787.0)
     assertEquals(Height, 2303.0)
@@ -105,8 +112,59 @@ class MatLayoutSuite extends munit.FunSuite:
       assert(pawns.y > warbands.bottom)
       // The lower row of pawns starts half a place in, right of the
       // power shield the card prints at its lower left.
-      assert(pawns.x + pawns.w / PawnGridColumns >=
+      assert(sitePawnPlace(column, row, PawnsPerSite / 2).x >=
         sitePowerShield(column, row).right, pawns.toString)
+    }
+
+  /** R69: two rows of three. A place is two sevenths of the row; the
+    * upper row starts at the row's left, and the lower row starts half a
+    * place right and reaches up over the upper by 6% of the row. */
+  test("a site's six pawn places stand in two rows of three, the lower " +
+      "half a place right and a little over the upper"):
+    sites.foreach { (column, row) =>
+      val pawns = sitePawnRow(column, row)
+      val places = (0 until PawnsPerSite).map(sitePawnPlace(column, row, _))
+      val (upper, lower) = places.splitAt(PawnsPerSite / 2)
+      places.foreach(place => assert(nearlyWithin(place, pawns),
+        place.toString))
+      places.foreach(place => assertEqualsDouble(place.w, pawns.w * 2 / 7,
+        0.001))
+      assertEqualsDouble(upper.head.x, pawns.x, 0.001)
+      upper.foreach(place => assertEqualsDouble(place.y, pawns.y, 0.001))
+      upper.foreach(place => assertEqualsDouble(place.h, pawns.h / 2, 0.001))
+      lower.foreach(place => assertEqualsDouble(place.bottom, pawns.bottom,
+        0.001))
+      lower.foreach(place => assertEqualsDouble(place.y,
+        pawns.y + pawns.h * 0.44, 0.001))
+      upper.zip(lower).foreach((above, below) =>
+        assertEqualsDouble(below.x - above.x, above.w / 2, 0.001))
+      // Side by side in each row: each place starts where the one before
+      // it ends.
+      Vector(upper, lower).foreach(line => line.zip(line.tail).foreach(
+        (left, right) => assertEqualsDouble(right.x, left.right, 0.001)))
+    }
+
+  /** R70: up to three pieces, each a square of the row's height, each
+    * after the first half a piece right of the one before; then the
+    * count's chip, after a gap, to the row's end. */
+  test("a site's warband pieces stand from its row's left, each half " +
+      "over the one before, and the count's chip ends the row"):
+    sites.foreach { (column, row) =>
+      val warbands = siteWarbandRow(column, row)
+      val pieces = (0 until WarbandsDrawn).map(siteWarbandPiece(column, row, _))
+      val count = siteWarbandCount(column, row)
+      assertEqualsDouble(pieces.head.x, warbands.x, 0.001)
+      pieces.foreach { piece =>
+        assert(nearlyWithin(piece, warbands), piece.toString)
+        assertEqualsDouble(piece.w, warbands.h, 0.001)
+        assertEqualsDouble(piece.h, warbands.h, 0.001)
+      }
+      pieces.zip(pieces.tail).foreach((before, after) =>
+        assertEqualsDouble(after.x - before.x, warbands.h / 2, 0.001))
+      assertEqualsDouble(count.x - pieces.last.right, warbands.h * 0.08,
+        0.001)
+      assertEqualsDouble(count.right, warbands.right, 0.001)
+      assert(nearlyWithin(count, warbands), count.toString)
     }
 
   /** A site's loose tokens (game art ruling R74): a corner inside the

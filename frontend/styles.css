@@ -543,27 +543,15 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   font-weight: 700; line-height: 1; }
 /* The pieces on a site are a fixed share of the site at every zoom (game
    art rulings R48 to R52): each row is a box MatLayout places on the
-   card, and every length inside it is a share of that box. The pawns
-   stand in two rows of three (game art ruling R69): a pawn takes two of
-   seven columns, the upper row from the first and the lower from the
-   second, so the lower row stands half a place right, a little over the
-   upper. With three or fewer the upper row alone is used. A pawn's piece
-   is drawn as a disc of its player's colour, and its player's name
-   stands under it. */
-.mat-board .site-pawns { display: grid; grid-template-columns: repeat(7, 1fr);
-  grid-template-rows: repeat(2, 1fr); margin: 0; min-height: 0;
-  container-type: size; }
-.mat-board .pawn { position: relative; isolation: isolate; display: flex;
-  grid-row: 1; flex-direction: column; align-items: center; min-width: 0;
-  box-sizing: border-box; border-radius: 3cqh; font-size: 10cqh;
-  line-height: 1.2; }
-.mat-board .pawn:nth-child(1) { grid-column: 1 / 3; }
-.mat-board .pawn:nth-child(2) { grid-column: 3 / 5; }
-.mat-board .pawn:nth-child(3) { grid-column: 5 / 7; }
-.mat-board .pawn:nth-child(n+4) { grid-row: 2; margin-top: -6cqh; }
-.mat-board .pawn:nth-child(4) { grid-column: 2 / 4; }
-.mat-board .pawn:nth-child(5) { grid-column: 4 / 6; }
-.mat-board .pawn:nth-child(6) { grid-column: 6 / 8; }
+   card, and every length inside it is a share of that box. Each pawn
+   and each warband piece stands in the place MatLayout gives it in its
+   row (rulings R69 and R70); the rows below say only how a piece looks.
+   A pawn's piece is drawn as a disc of its player's colour, and its
+   player's name stands under it. */
+.mat-board .site-pawns { margin: 0; min-height: 0; container-type: size; }
+.mat-board .pawn { isolation: isolate; display: flex; flex-direction: column;
+  align-items: center; min-width: 0; box-sizing: border-box;
+  border-radius: 3cqh; font-size: 10cqh; line-height: 1.2; }
 /* The ground under a pawn's piece and name together: a layer of the
    pawn's own box. On an offered pawn it ends inside the ring, which is
    the pawn's own; a selected, locked or played pawn has none, and shows
@@ -578,19 +566,12 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   border-radius: 50%; background: currentColor; }
 .mat-board .pawn-name { max-width: 100%; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-/* A site's warbands (game art ruling R70): each piece as tall as its
-   row, each after the first half under the one before, up to three, and
-   from three on how many. The row is as long as three pieces and the
-   count, and the pieces start at its left, so a piece keeps its place
-   however many stand there. */
-.mat-board .site-warbands { display: flex; align-items: center;
-  container-type: size; }
-.mat-board .site-force { display: flex; align-items: center; height: 100%;
-  font-size: 55cqh; font-weight: 700; line-height: 1; }
-.mat-board .site-force-count { margin-left: 8cqh; }
-.mat-board .site-force > .token-warband { position: relative; flex: none;
-  width: 100cqh; height: 100cqh; }
-.mat-board .site-force > .token-warband + .token-warband { margin-left: -50cqh; }
+/* A site's warbands (game art ruling R70): the force fills its row, and
+   its count's chip stands in its slot as wide as its words. */
+.mat-board .site-warbands { container-type: size; }
+.mat-board .site-force { position: absolute; inset: 0; font-size: 55cqh;
+  font-weight: 700; line-height: 1; }
+.mat-board .site-force-count-slot { display: flex; align-items: center; }
 /* The shield a site card prints its powers in: each power is a button on
    its part of the shield, no larger, so it takes no click from the pieces
    beside it (R54). Drawn, each part is an outlined box with the power's
