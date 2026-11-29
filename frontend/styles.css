@@ -382,12 +382,6 @@ span.color-swatch { display: inline-block; width: 1.25rem; height: 1.25rem; padd
 .chronicle-dialog-divider { width: 100%; margin: 0.25rem 0; border: 0;
   border-top: 1px solid var(--brass-line); }
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 28px 20px 48px;
-}
-
 h1 { margin: 6px 0; font-family: Georgia, serif; font-size: 2.5rem; }
 h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 
@@ -512,9 +506,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   text-align: left;
   line-height: 1.15; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; }
-/* The lines from the top stand on rows of one height, `--row`, so a line
-   set larger on the zoomed-out map moves the lines under it with it. */
-.mat-board .site { --row: 1.3rem; }
 /* The loose tokens stand in a corner MatLayout places on the card, left
    of the warbands (game art ruling R74). The glance size still sets them,
    but no larger than the corner holds, so on the zoomed-out map they
@@ -779,7 +770,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
    it holds is set against the scale and its rows grow with it. The name's
    band and the defense badge are not part of it: they are a share of the
    face at every zoom, as the card prints them (R80, R81). */
-.map-compact .mat-board .site { --row: calc(var(--glance-text) * 1.3); }
 .map-compact .mat-board :is(.target-detail-badge, .track-note,
   .vision-cell, .visions-drawn-label, .deck-caption) {
   font-size: var(--glance-text); }
@@ -823,7 +813,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
    row, over the pieces' rows, which keep their place and their share of
    the site (R52). A pawn's name is hidden from sight there and stays the
    pawn's name (R50); its colour says whose it is. */
-.map-tiny .mat-board .site { --row: calc(var(--glance-text) * 1.12); }
 .map-tiny .mat-board .site-tokens .token-glyph { width: 1.05em;
   height: 1.05em; }
 .map-tiny .mat-board .site-tokens { line-height: 1.1; }
@@ -834,7 +823,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
    out first (ruling R5). A cost badge wider than the face grows rightward
    over its own row. */
 @media (max-width: 620px) {
-  .map-tiny .mat-board .site { --row: var(--glance-text); }
   .map-tiny .mat-board .site-tokens { line-height: 1; }
   .map-tiny .mat-board .site-tokens .token-glyph { width: 0.85em;
     height: 0.85em; }
@@ -1081,17 +1069,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .force-pink { color: var(--player-pink); }
 .force-brown { color: var(--player-brown); }
 .force-bandit { color: #d7ed72; }
-.site-card {
-  display: inline-flex;
-  min-width: 1.65rem;
-  margin: 3px 4px 0 0;
-  padding: 2px 6px;
-  justify-content: center;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--cream);
-  font-weight: 700;
-}
 /* The festival marker, drawn as the printed one: a teal plate leaning to
    the right, its rim dark, its title in cream capitals. The plate's shape
    is an SVG stretched over the box; the words lie over it. */
@@ -1250,7 +1227,8 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 /* What the battle has already applied, above what is still on offer. */
 .plans-played { margin-bottom: 0.4em; font-size: 0.85em; }
 .plans-played ul { margin: 0; padding-left: 1.2em; }
-.decision-cards, .board-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.decision-cards, .board-cards { display: flex; flex-wrap: wrap;
+  gap: var(--card-gap); }
 .player-selector { min-height: 44px; margin: 5px; }
 /* Zones are as wide as the cards they hold, not as wide as an equal share:
    a Keep-one zone is one card wide and the zones sit side by side while the
@@ -1592,7 +1570,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .walker-amount-option.active { background: var(--pressed); }
 .walker-amount-option[aria-selected="true"]::after { content: "✓";
   color: var(--brass); }
-.decision-cards, .board-cards { gap: var(--card-gap); }
 /* The Public Ambitions row, over the regions while it holds a legacy
    (R38). */
 .public-legacies { display: flex; align-items: center; gap: 10px;
@@ -1817,7 +1794,6 @@ button.foundation-card:hover, button.chronicle-task-card:hover {
 }
 
 @media (max-width: 760px) {
-  #app { padding: 20px 12px 36px; }
   h1 { font-size: clamp(1.8rem, 9vw, 2.5rem); }
   .debug-toolbar { align-items: stretch; flex-direction: column; }
   .debug-toolbar input { min-width: 0; width: 100%; }
@@ -1828,7 +1804,7 @@ button.foundation-card:hover, button.chronicle-task-card:hover {
 }
 /* Arcs-inspired persistent table. Existing content styles stay in styles.css. */
 html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
-#app { width: 100%; height: 100vh; height: 100dvh; max-width: none; margin: 0; padding: 0; }
+#app { width: 100%; height: 100vh; height: 100dvh; padding: 0; }
 /* The start pages are documents, not the table: they scroll within #app and
    keep a gutter. */
 #app.start-page { overflow-y: auto; box-sizing: border-box; padding: 28px 16px 48px; }
@@ -2044,9 +2020,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    on a zoom or in the overlay. The board has the mat's fixed ratio; the
    table's edge under it grows as the scale falls, which only lowers Fit,
    so a Fit that lands near a threshold settles instead of flipping. */
-/* The glance layer's two sizes, named once for the board and the edge. */
-.map-compact { --glance-name: clamp(1.08rem, calc(12px / var(--map-scale, 1)), 3.6rem);
-  --glance-text: clamp(0.86rem, calc(11.6px / var(--map-scale, 1)), 3.6rem); }
+/* The glance layer's text size, named once for the board and the edge. */
+.map-compact { --glance-text: clamp(0.86rem, calc(11.6px / var(--map-scale, 1)), 3.6rem); }
 .map-compact .site-defense,
 .map-compact .site-details { font-size: var(--glance-text); }
 .map-compact .site-details { margin: 0; line-height: 1.15; }
@@ -2241,7 +2216,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .game-log .log-band-campaign, .game-log .log-band-muster,
 .game-log .log-band-challenge, .game-log .log-band-travel,
 .game-log .log-band-search, .game-log .log-band-trade,
-.game-log .log-band-recover, .game-log .log-band-forge {
+.game-log .log-band-recover, .game-log .log-band-forge,
+.game-log .log-band-chronicle-step-0, .game-log .log-band-chronicle-step-1,
+.game-log .log-band-chronicle-step-2, .game-log .log-band-chronicle-step-3,
+.game-log .log-band-chronicle-step-4, .game-log .log-band-chronicle-step-5,
+.game-log .log-band-chronicle-step-6, .game-log .log-band-chronicle-step-7 {
   --band-fill: 9%; --band-edge: 28%; }
 .game-log .log-band-campaign { --band: #d47c74; }
 .game-log .log-band-muster { --band: #c2b25c; }
@@ -2253,11 +2232,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .game-log .log-band-forge { --band: #8fa3bd; }
 /* A Chronicle step's band takes its colour from the step's place in its
    task, reusing the action palette; the Throne's eight steps use all of it. */
-.game-log .log-band-chronicle-step-0, .game-log .log-band-chronicle-step-1,
-.game-log .log-band-chronicle-step-2, .game-log .log-band-chronicle-step-3,
-.game-log .log-band-chronicle-step-4, .game-log .log-band-chronicle-step-5,
-.game-log .log-band-chronicle-step-6, .game-log .log-band-chronicle-step-7 {
-  --band-fill: 9%; --band-edge: 28%; }
 .game-log .log-band-chronicle-step-0 { --band: #8fa3bd; }
 .game-log .log-band-chronicle-step-1 { --band: #c2b25c; }
 .game-log .log-band-chronicle-step-2 { --band: #b88aae; }
