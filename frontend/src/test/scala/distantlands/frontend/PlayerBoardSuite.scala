@@ -1,6 +1,6 @@
 package distantlands.frontend
 
-import distantlands.frontend.Dom.{all, firstMatch}
+import distantlands.frontend.Dom.{all, click, firstMatch}
 import distantlands.frontend.TestBoards.*
 import distantlands.model.PlayerColor
 import distantlands.testkit.Unwrap.{as, present}
@@ -11,6 +11,8 @@ import org.scalajs.dom
   * spends its lines on is pinned here.
   */
 class PlayerBoardSuite extends munit.FunSuite:
+  override def afterEach(context: AfterEach): Unit = PlayerAid.reset()
+
   private val board = quietBoard("red")
   private val oak = CardDetails("a1", "denizen", "Old Oak",
     suit = Some("order"), orientation = Some("face-up"))
@@ -55,6 +57,43 @@ class PlayerBoardSuite extends munit.FunSuite:
   private def identityOf(node: dom.Element, id: String): dom.Element =
     firstMatch(node, s""".player-board[data-player-id="$id"] .player-identity""")
       .getOrElse(fail(s"no identity for $id"))
+
+  /** Red an Exile, Blue the Chancellor and Purple a Citizen, as the
+    * players pane renders them for red. */
+  private def renderRoles(): dom.Element =
+    WorldBoardRenderer.playerBoards(TestProjections.actingProjection(
+      players = Vector(redExile,
+        GamePlayer("blue", "Blue", "Chancellor", PlayerColor.Blue),
+        GamePlayer("purple", "Purple", "Citizen", PlayerColor.Purple))),
+      "red")
+
+  private def roleAidButtons(node: dom.Element, id: String)
+      : Vector[dom.Element] =
+    all(identityOf(node, id), ".aid-button")
+
+  test("a Citizen's and the Chancellor's role get a ? after it; an " +
+      "Exile's does not"):
+    val node = renderRoles()
+    assertEquals(roleAidButtons(node, "red"), Vector.empty)
+    Vector("blue", "purple").foreach { id =>
+      val buttons = roleAidButtons(node, id)
+      assertEquals(buttons.map(_.getAttribute("aria-label")),
+        Vector("Laws and Restrictions of Citizenship"), id)
+      assertEquals(buttons.map(_.getAttribute(HoverTip.Attribute)),
+        Vector("Laws and Restrictions of Citizenship"), id)
+      assert(buttons.head.previousElementSibling.classList
+        .contains("player-role"), id)
+    }
+
+  test("the role's ? opens the Citizenship section"):
+    var opened = Vector.empty[String]
+    PlayerAid.onOpen((anchor, _) => opened :+= anchor)
+    click(roleAidButtons(renderRoles(), "blue").head)
+    assertEquals(opened, Vector("citizenship"))
+
+  test("with Player aid off, no role gets a ?"):
+    PlayerAid.setEnabled(false)
+    assertEquals(all(renderRoles(), ".aid-button"), Vector.empty)
 
   /** Only a game with no Empire can start with someone other than the
     * Chancellor, so there the badge says something the role does not.

@@ -1827,6 +1827,15 @@ button.foundation-card:hover, button.chronicle-task-card:hover {
   border-radius: 8px; }
 .action-group-heading { margin: 0 0 8px; color: var(--parchment-dim); font-size: 0.9rem; }
 .action-option { margin: 4px 0; }
+/* An action and its rules note share a row, the note's `?` after the
+   action's own button (player aid design, "The `?` buttons"). */
+.action-option-aided { display: flex; align-items: center; gap: 6px; }
+.aid-button { flex: none; color: #e8d9bb; background: var(--raised);
+  border: 1px solid var(--brass-line); border-radius: 999px;
+  min-width: 30px; min-height: 30px; padding: 0 8px; font-size: 0.78rem;
+  font-weight: 700; line-height: 1; }
+.aid-button:hover { border-color: var(--cream-bright);
+  background: var(--pressed); }
 
 @media (max-width: 640px) {
   .decision-zones { grid-template-columns: 1fr; }
@@ -1959,6 +1968,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
   border-radius: 999px; padding: 0 0.45em; color: var(--brass-bright);
   font-size: 0.72rem; font-weight: 700; line-height: 1.15; }
 .player-identity > .player-first-badge::before { content: none; }
+/* The role's `?` belongs to the role, as the badge does: no separator,
+   and small enough to keep the strip one line (player aid design). */
+.player-identity > .aid-button::before { content: none; }
+.player-identity > .aid-button { align-self: center; min-width: 22px;
+  min-height: 22px; padding: 0 6px; font-size: 0.72rem; }
 /* Inline and one line tall, so the title costs the strip no height. */
 .player-title { color: var(--token-favor); border: 1px solid var(--token-favor);
   border-radius: 999px; padding: 0 0.45em; font-size: 0.78rem;
@@ -2159,14 +2173,15 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    small movers and steppers beside an option. `:where` keeps each control's
    own size rules (the 30px reorder arrows, the card-wide pickers) in charge
    of size; the faces only paint. A card is a button too, and keeps its own
-   face. */
-.pane-actions :where(button:not(.card-face)) { min-height: 44px;
+   face. The `?` of a Player aid note is a button too, and keeps its own
+   round face. */
+.pane-actions :where(button:not(.card-face, .aid-button)) { min-height: 44px;
   padding: 8px 12px; border: var(--option-ring) solid var(--option-line);
   border-radius: 7px; background: #282117; color: #fff; }
 .pane-actions :where(.distribute-decrement, .distribute-increment,
   .amounts-decrement, .amounts-increment, .plan-aid-step) {
   border-color: var(--brass-line); border-radius: 4px; background: var(--raised); color: #e8d9bb; }
-.pane-actions :where(button:not(.card-face)):hover:not(:disabled, [aria-disabled="true"]) {
+.pane-actions :where(button:not(.card-face, .aid-button)):hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--cream-bright); background: var(--pressed);
   box-shadow: 0 0 0 var(--option-ring) var(--option-glow); }
 .pane-actions :where(button:not(.card-face)):is(:disabled,
@@ -2951,9 +2966,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    the 44px minimum wherever the main pointer is coarse, desktop or not. */
 @media (pointer: coarse) {
   .map-control, .dev-toggle, .dev-close, .settings-toggle, .settings-close,
-  .reference-toggle, .reference-close,
+  .reference-toggle, .reference-close, .aid-button,
   .log-new, .log-overlay-close, .chronicle-details-close, .card-overlay-close, .pane-switch-option, .overlay-confirm button,
   .consent-grid-choice, .consent-request-change { min-width: 44px; min-height: 44px; }
+  .player-identity > .aid-button { min-width: 44px; min-height: 44px; }
   .pane-header { min-height: 52px; }
   .reference-jump ul { gap: 4px 16px; }
   .reference-jump a { display: inline-flex; align-items: center;

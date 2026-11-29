@@ -4,10 +4,12 @@ import Dom.{all, one, press}
 import distantlands.protocol.art.ArtCatalog
 import org.scalajs.dom
 
-/** The Settings dialog and its one switch, Game art (game art design,
-  * "The Settings dialog"). Runs the real shell in `TestBrowser`. */
+/** The Settings dialog and its two switches, Game art and Player aid (game
+  * art design, "The Settings dialog"). Runs the real shell in `TestBrowser`. */
 class SettingsDialogSuite extends munit.FunSuite:
-  override def afterEach(context: AfterEach): Unit = GameArt.reset()
+  override def afterEach(context: AfterEach): Unit =
+    GameArt.reset()
+    PlayerAid.reset()
 
   /** Runs `check` against a shell, with the development tools shown or
     * not, and disposes of it. */
@@ -26,7 +28,9 @@ class SettingsDialogSuite extends munit.FunSuite:
   private def panel(browser: TestBrowser): dom.Element =
     one(browser.mount, ".settings-panel")
   private def switch(browser: TestBrowser): dom.html.Button =
-    one(browser.mount, ".setting-switch").asInstanceOf[dom.html.Button]
+    one(browser.mount, ".setting-switch-art").asInstanceOf[dom.html.Button]
+  private def aidSwitch(browser: TestBrowser): dom.html.Button =
+    one(browser.mount, ".setting-switch-aid").asInstanceOf[dom.html.Button]
   private def reason(browser: TestBrowser): dom.Element =
     one(browser.mount, ".setting-reason")
   /** Whether the switch wears the Withheld face: `aria-disabled`, so it
@@ -127,7 +131,7 @@ class SettingsDialogSuite extends munit.FunSuite:
       assertEquals(control.getAttribute("aria-checked"), "true")
       assert(!control.hasAttribute("aria-disabled"))
       assert(!control.hasAttribute(HoverTip.Attribute))
-      val hint = one(browser.mount, ".setting-hint")
+      val hint = one(browser.mount, "#game-art-hint")
       assertEquals(hint.textContent,
         "Card faces, the mat and pieces drawn from the host's art.")
       assert(control.getAttribute("aria-describedby").split(" ")
@@ -167,7 +171,7 @@ class SettingsDialogSuite extends munit.FunSuite:
   test("a manifest listing part of the catalog adds the count to the hint"):
     TestArt.listing(ArtCatalog.allPaths.take(3)*)
     withShell() { browser =>
-      assertEquals(one(browser.mount, ".setting-hint").textContent,
+      assertEquals(one(browser.mount, "#game-art-hint").textContent,
         "Card faces, the mat and pieces drawn from the host's art. " +
           s"3 of ${ArtCatalog.allPaths.size} images; the rest stay drawn.")
       assert(!withheld(browser))
@@ -217,3 +221,58 @@ class SettingsDialogSuite extends munit.FunSuite:
     finally
       shell.dispose()
       browser.close()
+
+  test("the Player aid switch follows Game art, on by default, with its " +
+      "hint"):
+    withShell() { browser =>
+      toggle(browser).click()
+      assertEquals(all(browser.mount, ".setting-switch-label")
+        .map(_.textContent), Vector("Game art", "Player aid"))
+      val aid = aidSwitch(browser)
+      assertEquals(aid.getAttribute("role"), "switch")
+      assertEquals(aid.getAttribute("aria-checked"), "true")
+      assertEquals(one(aid, ".setting-switch-state").textContent, "On")
+      assertEquals(aid.getAttribute("aria-describedby"), "player-aid-hint")
+      assertEquals(one(browser.mount, "#player-aid-hint").textContent,
+        "Rules notes beside each action. The Reference button stays.")
+    }
+
+  test("the Player aid switch saves the preference and redraws"):
+    val store = new MemoryChronicleStorage()
+    PlayerAid.start(Some(store))
+    var redraws = 0
+    PlayerAid.onChange(() => redraws += 1)
+    withShell() { browser =>
+      toggle(browser).click()
+      aidSwitch(browser).click()
+      assertEquals(store.read(PlayerAid.PreferenceKey), Some("off"))
+      assertEquals(redraws, 1)
+      assertEquals(aidSwitch(browser).getAttribute("aria-checked"), "false")
+      assertEquals(one(aidSwitch(browser), ".setting-switch-state")
+        .textContent, "Off")
+      aidSwitch(browser).click()
+      assertEquals(store.read(PlayerAid.PreferenceKey), Some("on"))
+      assertEquals(redraws, 2)
+      assertEquals(aidSwitch(browser).getAttribute("aria-checked"), "true")
+    }
+
+  test("a stored off shows the switch off"):
+    PlayerAid.start(Some(new MemoryChronicleStorage(
+      Map(PlayerAid.PreferenceKey -> "off"))))
+    withShell() { browser =>
+      toggle(browser).click()
+      assertEquals(aidSwitch(browser).getAttribute("aria-checked"), "false")
+    }
+
+  test("a ? opens the Reference panel at its anchor through the shell, " +
+      "and the Reference button stays with Player aid off"):
+    PlayerAid.setEnabled(false)
+    withShell() { browser =>
+      assertEquals(all(browser.mount, ".reference-toggle").size, 1)
+      val ask = PlayerAid.button("Rules for Recover",
+        distantlands.protocol.reference.ReferenceAid.actions("recover"))
+      browser.mount.appendChild(ask)
+      ask.click()
+      assert(!one(browser.mount, ".reference-panel").hasAttribute("hidden"))
+      assertEquals(dom.document.activeElement.textContent, "Recover")
+    }

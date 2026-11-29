@@ -228,3 +228,14 @@ object ReferenceText:
       case Table(head, rows) => head ++ rows.flatten
       case Marked(_, text) => Vector(text)
     }))
+
+  /** The text at `anchor` as one line: an entry's paragraphs, or a
+    * section's own paragraphs, joined by a space. A `?`'s note quotes it
+    * (player aid design, "The `?` buttons"). */
+  def body(anchor: String): Option[String] =
+    sections.iterator.flatMap(section =>
+      if section.anchor == anchor then
+        Some(section.blocks.collect { case Paragraph(text) => text })
+      else section.blocks.collectFirst {
+        case entry: Entry if entry.anchor == anchor => entry.paragraphs
+      }).nextOption().map(_.mkString(" "))

@@ -34,3 +34,18 @@ Decision: Explore's "(rulebook page 9)" is set in italics, as Challenge's
 "(rulebook page 32)" is.
 Reason: the owner asked for the two to match; the reference cards italicise
 theirs.
+
+**R6. Where a `?` opens.**
+Decision: Campaign's, Recover's and Challenge's `?` open at their full
+sections; each other major action's opens at its entry; each minor
+action's opens at the Minor actions section; Transfer warbands' and Exile
+yourself's open at the Warband Transfers and Self-Exile laws.
+Reason: those three notes end "Click ? for the full rules.", so the click
+must land on the full rules; a minor clause lives in the section's one
+paragraph; the two Imperial actions have no entries of their own.
+
+**R7. Glyphs in a hover note.**
+Decision: `HoverTip.setMarkup` marks a note as card markup, which the tip
+draws through `RulesTextRenderer.rich`; every other note stays plain text.
+Reason: the spec draws a `?` note's icons as glyphs, and the tip drew
+only text.
