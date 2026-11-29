@@ -13,7 +13,7 @@ import distantlands.protocol.{DecisionAnswerWire, DecisionOptionWire,
 private[frontend] final case class BoardSelectionDraft(
     context: BoardSelectionContext, decisionId: String,
     query: DecisionQueryState, keys: Vector[String],
-    home: Option[String] = None):
+    home: Option[String] = None) extends ParkedDraft:
 
   /** After a click on `option`. On a choose-one, a home that several
     * options share opens ([[open]]). Otherwise a picked option is dropped, a
@@ -94,9 +94,8 @@ private[frontend] object BoardSelectionDraft:
   def reconcile(previous: Option[BoardSelectionDraft],
       context: BoardSelectionContext, decision: Option[WalkerDecisionState])
       : Option[BoardSelectionDraft] =
-    previous.filter(draft => draft.context == context &&
-      decision.exists(parked => parked.decisionId == draft.decisionId &&
-        parked.query.contains(draft.query)))
+    previous.filter(draft => decision.exists(parked =>
+      parked.query.exists(draft.asks(context, parked.decisionId, _))))
 
   /** The facedown-adviser pick's decision id, spelled as the engine's
     * `CardPlayProcedure.facedownAdviserDecisionId`. */
@@ -130,7 +129,6 @@ private[frontend] object BoardSelectionDraft:
       context: BoardSelectionContext, decisionId: String,
       query: DecisionQueryState, option: DecisionOptionState)
       : BoardSelectionDraft =
-    previous.filter(draft => draft.context == context &&
-        draft.decisionId == decisionId && draft.query == query)
+    previous.filter(_.asks(context, decisionId, query))
       .getOrElse(BoardSelectionDraft(context, decisionId, query, Vector.empty))
       .click(option)

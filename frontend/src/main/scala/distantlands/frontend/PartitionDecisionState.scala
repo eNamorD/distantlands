@@ -164,7 +164,7 @@ private[frontend] final case class WalkerPartitionDraft(
     decisionId: String,
     query: DecisionQueryState.Partition,
     partition: PartitionDecisionState
-):
+) extends ParkedDraft:
   def optionFor(item: String): Option[DecisionOptionState] =
     query.options.find(option => WalkerPartitionDraft.itemId(option) == item)
 
@@ -218,8 +218,7 @@ private[frontend] object WalkerPartitionDraft:
         case partition: DecisionQueryState.Partition =>
           parked.decisionId -> partition })
       .map { case (decisionId, query) =>
-        previous.filter(draft => draft.context == context &&
-            draft.decisionId == decisionId && draft.query == query)
+        previous.filter(_.asks(context, decisionId, query))
           .getOrElse(WalkerPartitionDraft(context, decisionId, query,
             PartitionDecisionState.filled(query.sections.map(section =>
               PartitionSection(section.key, section.label, section.minRequired,

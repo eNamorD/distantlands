@@ -8,10 +8,7 @@ import distantlands.protocol.{DecisionAnswerWire, DecisionOptionWire,
   * query, so the submitted answer names only projected options or a
   * projected range.
   */
-private[frontend] sealed trait WalkerSelectionDraft:
-  def context: BoardSelectionContext
-  def decisionId: String
-  def query: DecisionQueryState
+private[frontend] sealed trait WalkerSelectionDraft extends ParkedDraft:
   def canConfirm: Boolean
   def command: Option[GameCommand.ResolveWalker]
 
@@ -76,8 +73,7 @@ private[frontend] object WalkerSelectionDraft:
           Some(parked.decisionId -> amount)
         case _ => None)
     asked.map { case (decisionId, query) =>
-      previous.filter(draft => draft.context == context &&
-          draft.decisionId == decisionId && draft.query == query)
+      previous.filter(_.asks(context, decisionId, query))
         .getOrElse(query match
           case many: DecisionQueryState.ChooseMany =>
             WalkerChooseManyDraft(context, decisionId, many, Vector.empty)
