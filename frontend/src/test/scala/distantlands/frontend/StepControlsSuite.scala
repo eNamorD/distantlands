@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent}
 import distantlands.protocol.projection.StepOfferProjection
 import org.scalajs.dom
@@ -10,8 +9,8 @@ import org.scalajs.dom
   * sends its intent. Both share one row under the status line. */
 class StepControlsSuite extends munit.FunSuite:
   private val players = Vector(
-    GamePlayer("red", "Red", "Exile", PlayerColor.Red),
-    GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue))
+    TestProjections.redExile,
+    TestProjections.blueExile)
   private val undoOffer = StepOfferProjection("Undo: Travelled to Buried Giant")
   private val redoOffer = StepOfferProjection("Redo: Travelled to Great Spire")
 

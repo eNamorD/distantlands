@@ -17,7 +17,7 @@ class PlayerBoardSuite extends munit.FunSuite:
   private val oak = CardDetails("a1", "denizen", "Old Oak",
     suit = Some("order"), orientation = Some("face-up"))
 
-  private val redExile = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val redExile = TestProjections.redExile
 
   /** The players pane of a game with red alone, whose pawn stands at
     * "site:woods", holding `playerBoard`. `supplyMaximum` is the Supply
@@ -196,7 +196,7 @@ class PlayerBoardSuite extends munit.FunSuite:
   private def titled(side: String): dom.Element =
     WorldBoardRenderer.playerBoards(
       TestProjections.actingProjection(players = Vector(redExile,
-        GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)))
+        TestProjections.blueExile))
         .copy(playerBoards = Vector(board, board.copy(playerId = "blue")),
           oathkeeper = Some(OathkeeperStatus("supremacy", Some("blue"), side,
             usurperLimited = true, winnerPlayerId = None))),

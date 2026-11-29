@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import ParkedDecision.{RecoverStep, Routed, Surface}
 
 /** The route as a pure function of a viewer's projection: one case per query
@@ -10,17 +9,17 @@ import ParkedDecision.{RecoverStep, Routed, Surface}
   * business.
   */
 class ParkedDecisionSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-  private val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+  private val red = TestProjections.redExile
+  private val blue = TestProjections.blueExile
   private val controls = ServerUiSupport.ViewerPresentation(
     showGameplayControls = true, Vector.empty, Vector.empty, playerId = "red")
   private val observer = controls.copy(showGameplayControls = false)
 
   private def projection(decision: Option[WalkerDecisionState] = None,
       waiting: Option[WalkerWaitingState] = None): GameProjection =
-    GameProjection("game", 9L, "act", Some("red"), Vector(red, blue),
-      Vector.empty, Vector.empty, ready = true,
-      completed = false, walkerDecision = decision, walkerWaiting = waiting)
+    TestProjections.actingProjection(nextSequence = 9L,
+      players = Vector(red, blue))
+      .copy(walkerDecision = decision, walkerWaiting = waiting)
 
   private def routeOf(decision: WalkerDecisionState,
       presentation: ServerUiSupport.ViewerPresentation = controls): Routed =

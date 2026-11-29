@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import Dom.all
 import TestBoardOptions.{available, recording}
 import TestSites.quietSite
@@ -11,14 +10,13 @@ import org.scalajs.dom
 class DiscardPileSuite extends munit.FunSuite:
   private val site = quietSite("site:woods", "Deep Woods")
 
-  private val top = CardDetails("hidden", "denizen", "Facedown denizen",
-    orientation = Some("face-down"), hidden = true)
+  private val top = TestCards.facedown("denizen")
   private val known = CardDetails("denizen:scryer", "denizen", "Scryer",
     suit = Some("arcane"))
 
   private def projection(pile: Vector[CardDetails]): GameProjection =
     actingProjection(
-      players = Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red)),
+      players = Vector(TestProjections.redExile),
       world = Vector(GameRegion("cradle", Vector(site), pile.size,
         pile.headOption.map(_.cardKind), pile)))
 

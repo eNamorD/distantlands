@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import Dom.{all, one}
-import distantlands.model.PlayerColor
 import distantlands.protocol.art.ArtCatalog
 import TestSites.*
 import org.scalajs.dom
@@ -19,8 +18,7 @@ class CardArtSuite extends munit.FunSuite:
     orientation = Some("face-down"), defense = Some(3))
   private val vision = CardDetails("vision:vision-of-faith", "vision",
     "Vision of Faith", orientation = Some("face-up"))
-  private def hidden(kind: String): CardDetails = CardDetails("hidden", kind,
-    s"Facedown $kind", orientation = Some("face-down"), hidden = true)
+  private def hidden(kind: String): CardDetails = TestCards.facedown(kind)
 
   /** The `src` of each image directly in `box`. */
   private def images(box: dom.Element): Vector[String] =
@@ -143,7 +141,7 @@ class CardArtSuite extends munit.FunSuite:
   /** A board with a face-up denizen, a known and an unknown site relic,
     * and a player to see it. */
   private def boardWithCards(): dom.Element =
-    val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+    val red = TestProjections.redExile
     val woods = quietSite("woods", "Woods").withDenizens(
       GameSiteCard("9", "Alchemist", Some(alchemist)))
       .withRelicCapacity(2).withRelics(2, knownRelic)

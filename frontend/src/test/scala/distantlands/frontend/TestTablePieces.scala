@@ -2,6 +2,17 @@ package distantlands.frontend
 
 import scala.collection.mutable.ArrayBuffer
 
+/** Builders for the cards a render suite draws. */
+private[frontend] object TestCards:
+  /** A card's back, as the server projects a `kind` card the viewer does
+    * not know, named "Facedown <kind>". */
+  def facedown(kind: String): CardDetails = facedown(kind, s"Facedown $kind")
+
+  /** The same back under the name `name`. */
+  def facedown(kind: String, name: String): CardDetails =
+    CardDetails("hidden", kind, name, orientation = Some("face-down"),
+      hidden = true)
+
 /** Builders for the sites a render suite draws. A site starts quiet: three
   * denizen slots, no relic slots, nothing on it, no defense. A test adds
   * exactly the facts its outcome depends on, one step each.
@@ -14,8 +25,7 @@ private[frontend] object TestSites:
 
   /** A relic's back, as the server projects a relic the viewer does not
     * know. */
-  val hiddenRelic: CardDetails = CardDetails("hidden", "relic",
-    "Facedown relic", orientation = Some("face-down"), hidden = true)
+  val hiddenRelic: CardDetails = TestCards.facedown("relic")
 
   extension (site: GameSite)
     def withDenizens(cards: GameSiteCard*): GameSite =

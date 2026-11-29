@@ -3,12 +3,11 @@ package distantlands.frontend
 import distantlands.frontend.Dom.one
 import distantlands.frontend.TestBoardOptions.recording
 import distantlands.frontend.TestSites.quietSite
-import distantlands.model.PlayerColor
 
 /** The parked source decision draws each pile's cost or reason on the pile
   * (search source design, rulings 2 to 5). */
 class SearchLaunchSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val woods = quietSite("woods", "Deep Woods")
   private val table = TestProjections.actingProjection(players = Vector(red),
     world = Vector(GameRegion("cradle", Vector(woods)))).copy(

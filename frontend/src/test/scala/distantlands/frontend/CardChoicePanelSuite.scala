@@ -25,9 +25,7 @@ class CardChoicePanelSuite extends munit.FunSuite:
     ParkedDecision.recoverRelicDecisionId,
     query = Some(relicQuery)), RecoverStep.Relic(relicQuery))
 
-  private val table = GameProjection("game", 1L, "act", Some("red"),
-    Vector.empty, Vector.empty, Vector.empty, ready = true,
-    completed = false)
+  private val table = TestProjections.actingProjection()
 
   private def recoverRelics(ui: RecordingControls = new RecordingControls())
       : dom.Element =

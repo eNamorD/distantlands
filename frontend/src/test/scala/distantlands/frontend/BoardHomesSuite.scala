@@ -2,7 +2,6 @@ package distantlands.frontend
 
 import distantlands.frontend.TestBoards.*
 import distantlands.frontend.TestSites.*
-import distantlands.model.PlayerColor
 
 /** Whether an option has a place on the table the projection draws, which
   * decides between the board and the Action panel.
@@ -13,7 +12,7 @@ class BoardHomesSuite extends munit.FunSuite:
     .withDenizenCapacity(3).withRelicCapacity(1)
     .withDenizens(GameSiteCard("fox", "Fox", Some(fox)))
     .withRelics(1, CardDetails("cup", "relic", "Cup"))
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val board = quietBoard("red").standingAt("woods")
     .withAdvisers(CardDetails("oak", "denizen", "Old Oak"),
       CardDetails("hidden", "denizen", "Facedown denizen", hidden = true))

@@ -2,7 +2,6 @@ package distantlands.frontend
 
 import distantlands.frontend.Dom.{all, click, one}
 import distantlands.frontend.TestBoards.*
-import distantlands.model.PlayerColor
 import distantlands.protocol.{DecisionAnswerWire, GameIntent => Intent}
 
 /** "Play facedown adviser" starts the walker with no card. The walk's first
@@ -15,7 +14,7 @@ class FacedownAdviserPickSuite extends munit.FunSuite:
     name, suit = Some("order"), orientation = Some("face-down"))
   private val oak = facedown("a1", "Old Oak")
   private val bandits = facedown("a2", "Bandits")
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private def option(card: CardDetails) =
     DecisionOptionState("denizen", card.cardId, card.name, card = Some(card))
 

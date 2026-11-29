@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import distantlands.frontend.Dom.{all, one}
-import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent, WalkerStartArgWire}
 import org.scalajs.dom
 
@@ -9,8 +8,8 @@ import org.scalajs.dom
   * "Frontend", "Requests list"): the turn's requests about a power, as
   * the viewer answered them. Red rules the Narrow Pass; Blue asked. */
 class ConsentRequestsViewSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-  private val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+  private val red = TestProjections.redExile
+  private val blue = TestProjections.blueExile
   private val power = "site.narrow-pass.pass"
 
   private def row(answer: String, change: String,

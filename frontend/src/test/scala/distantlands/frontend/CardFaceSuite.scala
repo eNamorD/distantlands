@@ -14,8 +14,7 @@ class CardFaceSuite extends munit.FunSuite:
     rulesText = Some("**ACTION:** Gain [favor]."),
     orientation = Some("face-up"), favor = 2, secrets = 1)
 
-  private val hidden = CardDetails("hidden", "vision", "Facedown vision",
-    orientation = Some("face-down"), hidden = true)
+  private val hidden = TestCards.facedown("vision")
 
   private val knowable = CardDetails("r7", "relic", "Ancient Crown",
     rulesText = Some("Rule"), orientation = Some("face-down"),
@@ -28,8 +27,7 @@ class CardFaceSuite extends munit.FunSuite:
       case (kind, box) =>
         val up = CardFace.render(CardDetails("c", kind, "Name",
           orientation = Some("face-up")))
-        val down = CardFace.render(CardDetails("hidden", kind,
-          s"Facedown $kind", orientation = Some("face-down"), hidden = true))
+        val down = CardFace.render(TestCards.facedown(kind))
         assert(up.classList.contains(box), kind)
         assert(down.classList.contains(box), kind)
     }
@@ -54,8 +52,7 @@ class CardFaceSuite extends munit.FunSuite:
     assertEquals(all(node, ".printed").map(_.getAttribute("class")
       .split(" ").head), Vector("card-header"))
     assertEquals(all(node, ".card-tokens.printed"), Vector.empty)
-    val back = CardFace.render(CardDetails("hidden", "denizen",
-      "Facedown denizen", orientation = Some("face-down"), hidden = true))
+    val back = CardFace.render(TestCards.facedown("denizen"))
     assertEquals(all(back, ".card-back-letter.printed").size, 1)
 
   /** Every part of a face, each on the side of the line it belongs to: what
@@ -275,10 +272,8 @@ class CardFaceSuite extends munit.FunSuite:
     * the face must therefore never collapse the two into one letter.
     */
   test("an unidentifiable adviser still says whether it is a denizen or a vision"):
-    val denizenBack = CardFace.render(CardDetails("hidden", "denizen",
-      "Facedown denizen", orientation = Some("face-down"), hidden = true))
-    val visionBack = CardFace.render(CardDetails("hidden", "vision",
-      "Facedown vision", orientation = Some("face-down"), hidden = true))
+    val denizenBack = CardFace.render(TestCards.facedown("denizen"))
+    val visionBack = CardFace.render(TestCards.facedown("vision"))
     assertEquals(firstMatch(denizenBack, ".card-back-letter")
       .map(_.textContent), Some("D"))
     assertEquals(firstMatch(visionBack, ".card-back-letter")
@@ -304,8 +299,7 @@ class CardFaceSuite extends munit.FunSuite:
       "darkest-secret", "Hold the Darkest Secret.")))
 
   test("a legacy back reads L, and its key is a legacy's (R27)"):
-    val back = CardFace.render(CardDetails("hidden", "legacy", "Legacy",
-      orientation = Some("face-down"), hidden = true))
+    val back = CardFace.render(TestCards.facedown("legacy", "Legacy"))
     assertEquals(firstMatch(back, ".card-back-letter").map(_.textContent),
       Some("L"))
     assertEquals(BoardOptions.cardKey(seer), "legacy:L22")

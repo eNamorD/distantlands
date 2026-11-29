@@ -2,7 +2,6 @@ package distantlands.frontend
 
 import distantlands.frontend.Dom.{click, one}
 import distantlands.frontend.TestBoards.{quietBoard, withAdvisers}
-import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent}
 import distantlands.testkit.Unwrap.present
 
@@ -10,8 +9,8 @@ import distantlands.testkit.Unwrap.present
   * with their consent preferences, as a site's card does (ruling 16):
   * Ancient Bloodline, an adviser-only denizen, rules from Red's board. */
 class BoardCardConsentGridSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-  private val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+  private val red = TestProjections.redExile
+  private val blue = TestProjections.blueExile
   private val bloodline = CardDetails("165", "denizen", "Ancient Bloodline",
     orientation = Some("face-up"))
   private val tableWithRedHoldingTheBloodline =

@@ -2,7 +2,6 @@ package distantlands.frontend
 
 import Dom.{all, one}
 import TestSites.*
-import distantlands.model.PlayerColor
 import org.scalajs.dom
 
 /** One site's row drawn alone (Chronicle Details design, slice 3): placed
@@ -73,8 +72,8 @@ class SiteRowSuite extends munit.FunSuite:
 
   test("it draws the pawns the projection puts on it, and no other"):
     assertEquals(all(woodsRowFillingItsBox(), ".site-pawns > *").size, 0)
-    val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-    val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+    val red = TestProjections.redExile
+    val blue = TestProjections.blueExile
     val value = TestProjections.actingProjection(players = Vector(red, blue))
       .copy(pawnLocations = Vector(GamePawn("red", "woods"),
         GamePawn("blue", "elsewhere")))

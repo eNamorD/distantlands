@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import distantlands.frontend.Dom.click
-import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent, WalkerStartArgWire}
 import ParkedDecision.Surface
 import org.scalajs.dom
@@ -9,8 +8,8 @@ import org.scalajs.dom
 /** An askable option asks before it sends (consent design, user story steps
   * 1 and 2, "Frontend"). */
 class ConsentAskingSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-  private val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+  private val red = TestProjections.redExile
+  private val blue = TestProjections.blueExile
   private val table = TestProjections.actingProjection(
     players = Vector(red, blue), activePlayer = Some("blue"))
   private val ask = ConsentAskState(Vector("red"), Vector("Narrow Pass"))
