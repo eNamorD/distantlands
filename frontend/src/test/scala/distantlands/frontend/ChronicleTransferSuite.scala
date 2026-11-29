@@ -23,7 +23,7 @@ class ChronicleTransferSuite extends munit.FunSuite:
     imported
 
   private def mountExportControls(browser: TestBrowser,
-      chronicle: Option[distantlands.protocol.ChronicleEntry],
+      chronicle: distantlands.protocol.ChronicleEntry,
       transport: JsonTransport, files: FakeChronicleFiles): Unit =
     browser.mount.appendChild(ChronicleTransfer.exportControls(chronicle,
       ChronicleClient(transport), files))
@@ -192,22 +192,10 @@ class ChronicleTransferSuite extends munit.FunSuite:
         assertEquals(imported.size, 0)
       }
 
-  test("export without a Chronicle is withheld with a reason"):
-    TestBrowser.useSynchronously(): browser =>
-      val files = FakeChronicleFiles()
-      mountExportControls(browser, None, convertingTransport(), files)
-      Vector("export-chronicle-json", "export-chronicle-tts").foreach { name =>
-        val control = browser.byClass(name).head
-        assertEquals(control.getAttribute("aria-disabled"), "true")
-        assertEquals(control.getAttribute(HoverTip.Attribute),
-          "Load a Chronicle to export it")
-        assertEquals(as[dom.html.Button](control).onclick, null)
-      }
-
   test("Download JSON downloads <name>.chronicle.json holding the JSON"):
     TestBrowser.useSynchronously(): browser =>
       val files = FakeChronicleFiles()
-      mountExportControls(browser, Some(entry("Ashen Crown")),
+      mountExportControls(browser, entry("Ashen Crown"),
         convertingTransport(), files)
       browser.click("export-chronicle-json")
       assertEquals(files.downloads.toVector, Vector(
@@ -216,7 +204,7 @@ class ChronicleTransferSuite extends munit.FunSuite:
   test("Copy TTS string copies the server's TTS"):
     TestBrowser.use(): browser =>
       val files = FakeChronicleFiles()
-      mountExportControls(browser, Some(entry("Ashen Crown")),
+      mountExportControls(browser, entry("Ashen Crown"),
         convertingTransport(), files)
       browser.click("export-chronicle-tts")
       browser.settle.map { _ =>
@@ -227,7 +215,7 @@ class ChronicleTransferSuite extends munit.FunSuite:
   test("a Chronicle TTS cannot hold says so"):
     TestBrowser.use(): browser =>
       val files = FakeChronicleFiles()
-      mountExportControls(browser, Some(entry("Ashen Crown")),
+      mountExportControls(browser, entry("Ashen Crown"),
         convertingTransport(tts = None), files)
       browser.click("export-chronicle-tts")
       browser.settle.map { _ =>
@@ -240,7 +228,7 @@ class ChronicleTransferSuite extends munit.FunSuite:
     TestBrowser.use(): browser =>
       val files = FakeChronicleFiles()
       files.copyWorks = false
-      mountExportControls(browser, Some(entry("Ashen Crown")),
+      mountExportControls(browser, entry("Ashen Crown"),
         convertingTransport(), files)
       browser.click("export-chronicle-tts")
       browser.settle.flatMap { _ =>
