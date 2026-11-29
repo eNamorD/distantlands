@@ -45,13 +45,9 @@ private[frontend] object RoundWheel:
     die.setAttribute("role", "img")
     die.setAttribute("aria-label",
       s"End die after round ${target.round}: ${target.words}")
-    val wins = target.pips match
-      case 6 => "a 6"
-      case 5 => "a 5 or 6"
-      case _ => "a 3 or more"
     HoverTip.set(die, s"End of round ${target.round}: if the Chancellor or " +
       s"a Citizen is the Oathkeeper, roll the end die. The Chancellor wins " +
-      s"on $wins." + (if rolls then "" else " No roll now: the Oathkeeper " +
+      s"on a ${target.words}." + (if rolls then "" else " No roll now: the Oathkeeper " +
         "is not the Chancellor or a Citizen."))
     val face = svgElement("rect")
     face.setAttribute("class", "end-die-face")

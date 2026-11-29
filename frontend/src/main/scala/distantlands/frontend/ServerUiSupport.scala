@@ -204,12 +204,8 @@ private[frontend] object ServerUiSupport:
       value: GameProjection,
       playerId: String
   ): dom.Element =
-    val player = value.players.find(_.playerId == playerId)
-    val node = text(
-      "span",
-      s"player-ref ${PlayerColorCss.of(player.map(_.color))}",
-      player.fold(playerId)(_.displayName)
-    )
+    val node = text("span", s"player-ref ${playerColorClass(value, playerId)}",
+      playerDisplayName(value, playerId))
     node.setAttribute("data-player-id", playerId)
     node
 

@@ -23,8 +23,6 @@ private[frontend] object TrustedHostUi:
   val MinPlayers = 2
   val MaxPlayers = 6
 
-  def defaultPlayerId(color: PlayerColor): String = name(color)
-
   /** "Chronicle 2026-10-29", today's date: the name field's default. */
   def defaultChronicleName(): String =
     "Chronicle " + ChronicleText.localDate(new js.Date().toISOString())
@@ -176,7 +174,7 @@ private[frontend] object TrustedHostUi:
       val input = dom.document.createElement("input").asInstanceOf[dom.html.Input]
       input.className = "host-player-id"
       input.setAttribute("aria-label", s"${label(color)} player ID")
-      input.value = defaultPlayerId(color)
+      input.value = name(color)
       input.required = true
       // An ID is kept as typed, so a phone must not capitalize or correct it.
       input.setAttribute("autocapitalize", "none")

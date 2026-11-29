@@ -150,10 +150,6 @@ components:
   option-pressed:
     backgroundColor: "{colors.pressed}"
     textColor: "{colors.cream-bright}"
-  chip-site-card:
-    textColor: "{colors.cream}"
-    rounded: "{rounded.pill}"
-    padding: "2px 6px"
   pill-player-title:
     textColor: "{colors.token-favor}"
     rounded: "{rounded.pill}"
@@ -458,10 +454,8 @@ the wheel's limiter mark, a card's inspect button, a selected card's badge:
 implementation ruling R10; and a site's pieces, which shrink with their
 site by the owner's request, game art ruling R52). The board has the mat's fixed ratio; the table's edge
 under it grows as the scale falls, which only lowers Fit, so a Fit that
-lands near a threshold settles instead of flipping. The two glance sizes are named once on `.map-compact`
-(`--glance-name`, `--glance-text`, each capped at 3.6rem). A site face's
-lines stand on rows of one height, `--row`, which grows with the glance
-size. Below a scale of
+lands near a threshold settles instead of flipping. The glance text size is named once on `.map-compact`
+(`--glance-text`, capped at 3.6rem). Below a scale of
 0.4 the map also carries `map-tiny`, a second step: a site face keeps its
 name, its tokens, its pieces and its defense badge, and its requirement
 leaves (implementation ruling R5). A pawn's

@@ -18,8 +18,7 @@ private[frontend] trait Navigation:
   * from one seat. It holds the displayed position, the failure on show and
   * the draft set; loads, polls and submits under the session identity; and
   * is the table's controls, the development toolbar's session and the
-  * screen's view. `repaint` draws the screen; the session calls it through
-  * `redraw()` wherever `ServerModeUi` used to render.
+  * screen's view. `repaint` draws the screen.
   */
 private[frontend] final class TableSession(
     client: GameClient,
@@ -97,7 +96,7 @@ private[frontend] final class TableSession(
                   Ordering[(Long, Int)].gt(entry.sequence -> entry.ordinal,
                     key)))
               logSequence = math.max(logSequence, page.nextSequence)
-              redraw()
+              repaint()
               if advanced then projection.foreach(current =>
                 fetchLog(current.nextSequence))
             // A log page this build cannot parse is the same stale bundle
@@ -106,7 +105,7 @@ private[frontend] final class TableSession(
             case Left(error) if TableSession.unsupported(error) =>
               polling.stop()
               failure = Some(error)
-              redraw()
+              repaint()
             // Any other decode failure means the payload is wrong, which a
             // reload would not mend -- but it must not be silent either, or
             // the pane stops updating with no message, which is the posture
@@ -115,7 +114,7 @@ private[frontend] final class TableSession(
             // clears on the next page that parses.
             case Left(error: GameClientFailure.DecodeFailure) =>
               failure = Some(error)
-              redraw()
+              repaint()
             // A transient failure keeps the posture the spec sets: it
             // changes nothing, and the next advancing position asks again.
             case Left(_) => ()
@@ -154,7 +153,7 @@ private[frontend] final class TableSession(
         resetLog()
         failure = Some(GameClientFailure.HttpFailure(403, "seat-changed",
           "Open your assigned seat link."))
-        redraw()
+        repaint()
         None
     routed.foreach:
       case ProjectionRoute.Display(displayed, retainedNotice) =>
@@ -163,7 +162,7 @@ private[frontend] final class TableSession(
           displayed)
         projection = Some(displayed)
         failure = retainedNotice
-        redraw()
+        repaint()
         polling.resume(coordinator.capture)
         if displayed.logRevision != logRevision then
           refetchLog(displayed.logRevision)
@@ -172,7 +171,7 @@ private[frontend] final class TableSession(
           rawHistorySequence = Some(displayed.nextSequence)
           client match
             case development: HttpGameClient => development.loadRawEventHistory(gameId).foreach:
-              case Right(events) => rawEvents = events; redraw()
+              case Right(events) => rawEvents = events; repaint()
               case Left(_) => ()
             case _ => ()
       case ProjectionRoute.ReloadForActivePlayer(
@@ -187,7 +186,7 @@ private[frontend] final class TableSession(
         failure = retainedNotice
         selectedPlayer = nextRequest.playerId
         showSession()
-        redraw()
+        repaint()
         client.load(gameId, selectedPlayer).foreach { result =>
           accept(nextRequest, result, retainedNotice)
         }
@@ -210,9 +209,41 @@ private[frontend] final class TableSession(
           projection = None
           resetLog()
         failure = Some(error)
-        redraw()
+        repaint()
 
-  private def loadExisting(id: String, playerId: String): Unit =
+  private def poll(request: ServerRequestIdentity): Unit =
+    client.load(request.gameId, request.playerId).foreach:
+      case Right(snapshot) =>
+        val takes = invalidTrustedViewer(snapshot) ||
+          projection.forall(current => coordinator.snapshotAdvances(request,
+            current.nextSequence, snapshot.nextSequence))
+        val accepted = polling.complete(request, continuePolling = !takes)
+        if accepted then
+          if takes then accept(request, Right(snapshot))
+          else coordinator.recordSnapshotSuccess(request)
+      case Left(error) =>
+        val transient = GameClientFailure.isTransient(error)
+        val accepted = polling.complete(request, continuePolling = !transient)
+        if accepted then accept(request, Left(error))
+
+  /** Forwards the page's visibility to the poller. */
+  def visibilityChanged(hidden: Boolean): Unit = polling.visibilityChanged(hidden)
+
+  /** The bootstrap: the first render, then the trusted seat's load, the
+    * queried game, or a new game.
+    */
+  def open(queryGameId: Option[String]): Unit =
+    repaint()
+    if trusted then client.load(gameId, selectedPlayer).foreach(accept(coordinator.capture, _))
+    else queryGameId match
+      case Some(existing) => loadSession(existing, selectedPlayer)
+      case None => createGame()
+
+  // SessionControls (the development toolbar).
+  def currentGameId: String = gameId
+  def currentPlayerId: String = selectedPlayer
+  def displayedProjection: Option[GameProjection] = projection
+  def loadSession(id: String, playerId: String): Unit =
     if trusted then return
     polling.stop()
     gameId = id.trim
@@ -227,47 +258,31 @@ private[frontend] final class TableSession(
       case value => value
     val request = coordinator.switchSession(gameId, selectedPlayer)
     showSession()
-    redraw()
+    repaint()
     client.load(gameId, selectedPlayer).foreach(accept(request, _))
 
-  private def newGame(): Unit =
+  def createGame(): Unit =
     if trusted then return
     polling.stop()
     navigation.startOver()
 
-  private def reconnect(): Unit =
+  def reconnectSession(): Unit =
     polling.stop()
     failure = None
     val request = coordinator.reconnect()
     showSession()
-    redraw()
+    repaint()
     client.load(gameId, selectedPlayer).foreach(accept(request, _))
 
-  private def poll(request: ServerRequestIdentity): Unit =
-    client.load(request.gameId, request.playerId).foreach:
-      case Right(snapshot) if invalidTrustedViewer(snapshot) =>
-        val accepted = polling.complete(request, continuePolling = false)
-        if accepted then accept(request, Right(snapshot))
-      case Right(snapshot) =>
-        val advances = projection.forall(current =>
-          coordinator.snapshotAdvances(
-            request,
-            current.nextSequence,
-            snapshot.nextSequence
-          )
-        )
-        if advances then
-          val accepted = polling.complete(request, continuePolling = false)
-          if accepted then accept(request, Right(snapshot))
-        else
-          val accepted = polling.complete(request, continuePolling = true)
-          if accepted then coordinator.recordSnapshotSuccess(request)
-      case Left(error) =>
-        val transient = GameClientFailure.isTransient(error)
-        val accepted = polling.complete(request, continuePolling = !transient)
-        if accepted then accept(request, Left(error))
+  def reloadClient(): Unit = navigation.reload()
 
-  private def submitTransport(command: GameCommand): Unit =
+  // TableControls (the panels and the board).
+  def stage(draft: Draft): Unit =
+    drafts = drafts.staged(draft)
+    repaint()
+  /** Sends under the session's identity, at the displayed position; with
+    * no position displayed, nothing is sent. */
+  def submitCommand(command: GameCommand): Unit =
     projection.foreach { current =>
       val request = coordinator.capture
       client
@@ -277,43 +292,11 @@ private[frontend] final class TableSession(
               if coordinator.accepts(request) =>
             drafts = SessionDrafts.empty
             failure = Some(stale)
-            redraw()
+            repaint()
             client.load(gameId, selectedPlayer).foreach:
               refreshed => accept(request, refreshed, Some(stale))
           case other => accept(request, other)
     }
-
-  /** Forwards the page's visibility to the poller. */
-  def visibilityChanged(hidden: Boolean): Unit = polling.visibilityChanged(hidden)
-
-  /** The bootstrap: the first render, then the trusted seat's load, the
-    * queried game, or a new game.
-    */
-  def open(queryGameId: Option[String]): Unit =
-    redraw()
-    if trusted then client.load(gameId, selectedPlayer).foreach(accept(coordinator.capture, _))
-    else queryGameId match
-      case Some(existing) => loadExisting(existing, selectedPlayer)
-      case None => newGame()
-
-  // SessionControls (the development toolbar).
-  def currentGameId: String = gameId
-  def currentPlayerId: String = selectedPlayer
-  def displayedProjection: Option[GameProjection] = projection
-  def loadSession(id: String, playerId: String): Unit = loadExisting(id, playerId)
-  def reconnectSession(): Unit = reconnect()
-  def createGame(): Unit = newGame()
-  def reloadClient(): Unit = navigation.reload()
-
-  // TableControls (the panels and the board).
-  def stage(draft: Draft): Unit =
-    drafts = drafts.staged(draft)
-    redraw()
-  /** Sends under the session's identity, at the displayed position; with
-    * no position displayed, nothing is sent. */
-  def submitCommand(command: GameCommand): Unit = submitTransport(command)
-
-  private def redraw(): Unit = repaint()
 
   // TableView (the screen).
   def viewedGameId: String = gameId
