@@ -214,19 +214,18 @@ private[frontend] object WorldBoardRenderer:
     * rays, shown until the marker's image loads and wherever it is absent.
     */
   private def drawnEye(): dom.Element =
-    val svg = "http://www.w3.org/2000/svg"
-    val root = dom.document.createElementNS(svg, "svg")
+    val root = svgElement("svg")
     root.setAttribute("viewBox", "0 0 24 24")
     root.setAttribute("class", "vision-eye-drawn")
     Vector("M2 14 Q12 4 22 14 Q12 22 2 14 Z",
         "M12 3 V6", "M5 6 L7 8.5", "M19 6 L17 8.5").foreach { d =>
-      val path = dom.document.createElementNS(svg, "path")
+      val path = svgElement("path")
       path.setAttribute("d", d)
       root.appendChild(path)
     }
-    val pupil = dom.document.createElementNS(svg, "ellipse")
+    val pupil = svgElement("ellipse")
     Vector("cx" -> "12", "cy" -> "13.5", "rx" -> "1.6", "ry" -> "3")
-      .foreach((name, value) => pupil.setAttribute(name, value))
+      .foreach(pupil.setAttribute)
     root.appendChild(pupil)
     root
 
