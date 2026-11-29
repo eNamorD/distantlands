@@ -45,12 +45,12 @@ class MenuPanelSuite extends munit.FunSuite:
         activePlayer = Some("red")), canControl = canControl, panel, ui)
     panel
 
-  private def asks(panel: dom.Element): Vector[String] =
+  private def aidButtonLabels(panel: dom.Element): Vector[String] =
     all(panel, ".aid-button").map(_.getAttribute("aria-label"))
 
   test("major and minor actions get a ?, after their own button"):
     val panel = draw(Vector(search, recover, peek, power, flame, ending))
-    assertEquals(asks(panel), Vector("Rules for Search",
+    assertEquals(aidButtonLabels(panel), Vector("Rules for Search",
       "Rules for Recover", "Rules for Peek at relics at your site"))
     val row = all(panel, ".action-option").head
     assert(row.classList.contains("action-option-aided"))
@@ -61,7 +61,7 @@ class MenuPanelSuite extends munit.FunSuite:
       "their ids"):
     val unheaded = button("search", "Search", "other")
     val closing = button("recover", "End Act and Rest", "ending")
-    assertEquals(asks(draw(Vector(unheaded, power, flame, closing))),
+    assertEquals(aidButtonLabels(draw(Vector(unheaded, power, flame, closing))),
       Vector.empty)
     assert(!all(draw(Vector(power, ending)), ".action-option")
       .exists(_.classList.contains("action-option-aided")))
@@ -71,7 +71,8 @@ class MenuPanelSuite extends munit.FunSuite:
     val banner = button("place-banner-resource",
       "Place favor or secrets on a banner", "minor")
     val unknown = button("take-wealth", "Take wealth", "major")
-    assertEquals(asks(draw(Vector(banner, unknown, ending))), Vector.empty)
+    assertEquals(aidButtonLabels(draw(Vector(banner, unknown, ending))),
+      Vector.empty)
 
   test("the ? note is the card's text drawn as markup; Campaign's points " +
       "to the full rules"):
@@ -118,7 +119,7 @@ class MenuPanelSuite extends munit.FunSuite:
   test("with Player aid off, no ? is drawn"):
     PlayerAid.setEnabled(false)
     val panel = draw(Vector(search, recover, peek, ending))
-    assertEquals(asks(panel), Vector.empty)
+    assertEquals(aidButtonLabels(panel), Vector.empty)
     assert(!all(panel, ".action-option")
       .exists(_.classList.contains("action-option-aided")))
 

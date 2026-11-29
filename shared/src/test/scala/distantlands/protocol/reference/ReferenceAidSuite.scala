@@ -4,6 +4,8 @@ package distantlands.protocol.reference
   * wording less its cost line, and where the Reference panel opens. */
 class ReferenceAidSuite extends munit.FunSuite:
   private val pointing = Set("campaign", "recover", "challenge")
+  private val everyAid =
+    ReferenceAid.actions.values.toVector :+ ReferenceAid.citizenship
 
   test("a body is an entry's paragraphs, or a section's own paragraphs, " +
       "joined by a space"):
@@ -16,15 +18,13 @@ class ReferenceAidSuite extends munit.FunSuite:
     assertEquals(ReferenceText.body("no-such-anchor"), None)
 
   test("every aid opens at an anchor the reference has, and quotes one"):
-    (ReferenceAid.actions.values.toVector :+ ReferenceAid.citizenship)
-      .foreach { aid =>
-        assert(ReferenceText.anchors.contains(aid.anchor), aid)
-        assert(ReferenceText.anchors.contains(aid.source), aid)
-      }
+    everyAid.foreach { aid =>
+      assert(ReferenceText.anchors.contains(aid.anchor), aid)
+      assert(ReferenceText.anchors.contains(aid.source), aid)
+    }
 
   test("every aid has a non-empty note"):
-    (ReferenceAid.actions.values.toVector :+ ReferenceAid.citizenship)
-      .foreach(aid => assert(aid.text.nonEmpty, aid))
+    everyAid.foreach(aid => assert(aid.text.nonEmpty, aid))
 
   test("every action's note, less the closing pointer, appears word for " +
       "word in the text it quotes"):

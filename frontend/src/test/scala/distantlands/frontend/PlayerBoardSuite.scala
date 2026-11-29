@@ -3,7 +3,6 @@ package distantlands.frontend
 import distantlands.frontend.Dom.{all, click, firstMatch}
 import distantlands.frontend.TestBoards.*
 import distantlands.model.PlayerColor
-import distantlands.protocol.reference.ReferenceAid
 import distantlands.testkit.Unwrap.{as, present}
 
 import org.scalajs.dom
@@ -68,28 +67,28 @@ class PlayerBoardSuite extends munit.FunSuite:
         GamePlayer("purple", "Purple", "Citizen", PlayerColor.Purple))),
       "red")
 
-  private def rolesAsk(node: dom.Element, id: String): Vector[dom.Element] =
+  private def roleAidButtons(node: dom.Element, id: String)
+      : Vector[dom.Element] =
     all(identityOf(node, id), ".aid-button")
 
   test("a Citizen's and the Chancellor's role get a ? after it; an " +
       "Exile's does not"):
     val node = renderRoles()
-    assertEquals(rolesAsk(node, "red"), Vector.empty)
+    assertEquals(roleAidButtons(node, "red"), Vector.empty)
     Vector("blue", "purple").foreach { id =>
-      val asks = rolesAsk(node, id)
-      assertEquals(asks.map(_.getAttribute("aria-label")),
+      val buttons = roleAidButtons(node, id)
+      assertEquals(buttons.map(_.getAttribute("aria-label")),
         Vector("Laws and Restrictions of Citizenship"), id)
-      assertEquals(asks.map(_.getAttribute(HoverTip.Attribute)),
+      assertEquals(buttons.map(_.getAttribute(HoverTip.Attribute)),
         Vector("Laws and Restrictions of Citizenship"), id)
-      assert(asks.head.previousElementSibling.classList
+      assert(buttons.head.previousElementSibling.classList
         .contains("player-role"), id)
     }
 
   test("the role's ? opens the Citizenship section"):
     var opened = Vector.empty[String]
     PlayerAid.onOpen((anchor, _) => opened :+= anchor)
-    click(rolesAsk(renderRoles(), "blue").head)
-    assertEquals(opened, Vector(ReferenceAid.citizenship.anchor))
+    click(roleAidButtons(renderRoles(), "blue").head)
     assertEquals(opened, Vector("citizenship"))
 
   test("with Player aid off, no role gets a ?"):

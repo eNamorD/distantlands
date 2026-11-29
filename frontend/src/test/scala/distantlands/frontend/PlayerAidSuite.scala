@@ -42,20 +42,20 @@ class PlayerAidSuite extends munit.FunSuite:
     val holder = dom.document.createElement("div")
     var bubbled = false
     holder.addEventListener("click", (_: dom.Event) => bubbled = true)
-    val ask = PlayerAid.button("Rules for Recover",
+    val aidButton = PlayerAid.button("Rules for Recover",
       ReferenceAid.actions("recover"))
-    holder.appendChild(ask)
+    holder.appendChild(aidButton)
     dom.document.body.appendChild(holder)
     try
-      assertEquals(ask.textContent, "?")
-      assertEquals(ask.getAttribute("aria-label"), "Rules for Recover")
-      assert(ask.classList.contains("aid-button"))
-      assertEquals(ask.getAttribute(HoverTip.Attribute),
+      assertEquals(aidButton.textContent, "?")
+      assertEquals(aidButton.getAttribute("aria-label"), "Rules for Recover")
+      assert(aidButton.classList.contains("aid-button"))
+      assertEquals(aidButton.getAttribute(HoverTip.Attribute),
         ReferenceAid.actions("recover").text)
-      assert(ask.hasAttribute(HoverTip.MarkupAttribute))
-      assert(!ask.disabled)
-      ask.click()
-      assertEquals(opened, Vector(("recover", ask)))
+      assert(aidButton.hasAttribute(HoverTip.MarkupAttribute))
+      assert(!aidButton.disabled)
+      aidButton.click()
+      assertEquals(opened, Vector(("recover", aidButton)))
       assert(!bubbled)
     finally holder.remove()
 

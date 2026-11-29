@@ -9,8 +9,9 @@ import ServerUiSupport._
   * the development panel is. It holds two switches, Game art and Player aid.
   *
   * `opening` runs before the dialog opens, so the shell can close what
-  * shares its place. `refresh` brings the switch up to date in place and
-  * never rebuilds it, so a redraw of the table leaves focus on it.
+  * shares its place. `refresh` brings the switches up to date in place
+  * and never rebuilds them, so a redraw of the table leaves focus where it
+  * was.
   */
 private[frontend] final class SettingsDialog(mount: dom.Element,
     opening: () => Unit):
