@@ -191,7 +191,7 @@ private[frontend] final case class WalkerPartitionDraft(
 
   def canConfirm: Boolean = partition.canConfirm
 
-  def command(playerId: String): Option[GameCommand.ResolveWalker] =
+  def command: Option[GameCommand.ResolveWalker] =
     Option.when(canConfirm)(GameCommand.ResolveWalker(decisionId,
       DecisionAnswerWire.PartitionWire(partition.placements.flatMap {
         case (item, sectionKey) => optionFor(item).map(option =>
