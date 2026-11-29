@@ -36,4 +36,14 @@ class StylesheetPlayerAidSuite extends StylesheetText:
       "44px"):
     assert(css.contains(
       ".player-identity > .aid-button::before { content: none; }"))
+    val face = rule(".player-identity > .aid-button")
+    assert(face.contains("position: relative;"), face)
+    assert(face.contains("margin-block: -2px;"), face)
     assert(coarse.contains(".player-identity > .aid-button"), coarse)
+
+  test("on a coarse pointer the role's ? keeps its 22px face and reaches " +
+      "44px through an 11px halo, so the strip does not grow"):
+    assert(coarse.contains(".player-identity > .aid-button { " +
+      "min-width: 22px; min-height: 22px; }"), coarse)
+    assert(coarse.contains(".player-identity > .aid-button::after { " +
+      "content: \"\"; position: absolute;\n    inset: -11px; }"), coarse)
