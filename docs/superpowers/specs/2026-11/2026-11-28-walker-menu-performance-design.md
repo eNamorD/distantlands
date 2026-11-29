@@ -106,17 +106,17 @@ bounded concurrent map that is emptied when it is full. `WalkerPowers` holds
 one beside `searchMemo`.
 
 - **Key.** The menu, the actor, the `PhasePowers` by value, the
-  `ExecutableCatalog` by identity, and the whole state by value. The hash is
-  taken once per key, as `SearchMemo.Base` takes it.
+  `ExecutableCatalog` by identity, and the state by value with no walk open
+  (see "Cold-cost fixes"). The hash is taken once per key, as
+  `SearchMemo.Base` takes it.
 - **Value.** The `Vector[PhaseMenu.Offered]` that `offers` returns.
 
 `PhaseMenu.offers` becomes a memo lookup around today's body, which moves
 unchanged into a private method.
 
-The open-walk fields stay in the key. `PhasePowerProcedure.sources` calls
-`PowerAccess.accessible`, which reads the walk's actor, and the open entry
-names that actor. A state is therefore priced at most twice, before its menu
-parks and after, rather than once.
+As first built, the key held the whole state, so a state was priced twice:
+before its menu parked and after. "Cold-cost fixes" below removes the second
+pricing.
 
 After slice 1, every build of the menu tree on one state shares one
 pricing. The first menu on a new state still pays the full cost.
@@ -152,6 +152,31 @@ of violations or the reasons of options.
 When slice 2 lands, the ROADMAP item "Gather each restriction window once" is
 deleted.
 
+### Cold-cost fixes (2026-11-28, after the merge)
+
+A profile of the cold command alone (about 24,000 samples) found two causes
+that the first profile, which was mostly warm runs, had hidden. A new state
+costs the same on a used catalog as on a new one, so the cost is per state.
+
+**Sort the burn takers once.** `BurnTakes.replace` sorted every power on
+every recorded batch, and each sort key builds a string. `WalkerPowers` gains
+`lazy val burnTakers`, the powers that take burns in chaining order, and
+`BurnTakes` reads it. A stable sort of the takers alone gives the order the
+sort of every power gave them.
+
+**Price a state once.** The memo's key and the pricing itself use the state
+with no walk open: nothing pending, no procedure, no start arguments and no
+start facts (`OffersMemo.settled`). `QueuedStart.startingFrom` already clears
+those four fields before it prices an option. The entry the walk started
+from stays, since `PowerAccess.accessible` reads the walk's actor from it.
+A menu's park therefore finds the pricing made before it parked.
+
+That the pricing of a parked state equals the pricing of the same state with
+no walk open was checked once: a temporary assertion compared the two on
+every call, and the root suite passed with it (7037 tests, no difference).
+The assertion is not in the code, so this proves only the paths the suites
+reach.
+
 ## Testing
 
 **Slice 1.** A new `OffersMemoSuite` covers:
@@ -159,7 +184,9 @@ deleted.
 - one board: a kept pricing equals a fresh one;
 - a state with less Supply is priced apart;
 - another actor's menu is priced apart;
-- an equal state built again shares the entry.
+- an equal state built again shares the entry;
+- a parked menu shares the entry of the state before its park;
+- a walk started from another entry is priced apart.
 
 **Slice 2.** It changes no behavior, so the existing suites are the gate:
 no test was added. `RestrictionAnswersSuite` and `RestrictionLookAheadSuite`
@@ -194,6 +221,10 @@ After slice 2: the command took 472 ms cold and 10 ms warm (three runs: 473,
 profile (101 samples, so the shares are rough),
 `WalkerPowerGather.attributed` is 2% of the samples (37% before), and
 `QueuedStart.needs` with `waiting` is 1% (24% before).
+
+After the cold-cost fixes: the command took 230 ms cold and 5 ms warm (three
+runs: 229, 231 and 230 ms cold); parks and reads took 1, 0, 1 and 1 ms on
+the four boards.
 
 **Budget.** A warm read takes under 50 ms; the benchmark fails otherwise. A
 cold run is reported with no hard limit. After slice 2 the cold number goes

@@ -112,9 +112,10 @@ object PhaseMenu:
   def offers(menu: Menu, catalog: ExecutableCatalog, ready: ReadyGame,
       actor: PlayerId, phasePowers: PhasePowers, powers: WalkerPowers)
       : Vector[Offered] =
+    val settled = OffersMemo.settled(ready)
     powers.offersMemo.offers(
-      new OffersMemo.Key(menu, actor, catalog, phasePowers, ready))(
-      priced(menu, catalog, ready, actor, phasePowers, powers))
+      new OffersMemo.Key(menu, actor, catalog, phasePowers, settled))(
+      priced(menu, catalog, settled, actor, phasePowers, powers))
 
   private def priced(menu: Menu, catalog: ExecutableCatalog, ready: ReadyGame,
       actor: PlayerId, phasePowers: PhasePowers, powers: WalkerPowers)

@@ -63,7 +63,7 @@ private[walker] object WalkerSteps:
       : Either[OathViolation, WalkCtx] =
     // A Vow of Kinship holder's spend draws on the Nomad bank first, while
     // the batch still holds its costs (`KinshipDraws`).
-    val swapped = BurnTakes.replace(ctx.state, ctx.powers.powers,
+    val swapped = BurnTakes.replace(ctx.state, ctx.powers.burnTakers,
       KinshipDraws.before(ctx.state, ops))
     val ran =
       if swapped.operations.isEmpty then
