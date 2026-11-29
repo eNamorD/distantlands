@@ -15,12 +15,10 @@ class RoundWheelSuite extends munit.FunSuite:
 
   /** The wheel of a game in `round`, the Usurper limited at `limiter`. */
   private def wheelAt(round: Int, limiter: Int): dom.Element =
-    one(WorldBoardRenderer.world(TestProjections.actingProjection(
-      players = Vector(red),
-      world = Vector(GameRegion("cradle", Vector.empty))).copy(
-      tracks = Some(GameTracksProjection(round = round, visionsDrawn = 0,
-        usurperLimited = true, limiterRound = limiter,
-        firstPlayerId = "red"))), BoardOptions.none), ".round-tracker svg")
+    val track = GameTracksProjection(round = round, visionsDrawn = 0,
+      usurperLimited = true, limiterRound = limiter, firstPlayerId = "red")
+    one(RoundWheel.render(TestProjections.actingProjection(
+      players = Vector(red)).copy(tracks = Some(track)), track), "svg")
 
   private def round(wheel: dom.Element, number: Int): dom.Element =
     one(wheel, s"""g[data-round="$number"]""")
@@ -112,7 +110,7 @@ class RoundWheelSuite extends munit.FunSuite:
     val wheel = wheelAt(round = 1, limiter = 4)
     val mark = one(round(wheel, 4), "path.limiter-marker")
     assertEquals(mark.getAttribute("d"),
-      WorldBoardRenderer.roundSegment(4).path)
+      RoundWheel.segment(4).path)
     assertLockIsOnTheWholeWedge(wheel)
     assertEquals(one(round(wheel, 4), "text.limiter-diamond").textContent,
       "◆")
@@ -157,3 +155,26 @@ class RoundWheelSuite extends munit.FunSuite:
       .asInstanceOf[dom.Element]
     all(copy, ".art").foreach(_.remove())
     assertEquals(copy.outerHTML, drawn.outerHTML)
+
+  test("round tracker geometry is eight circular ring wedges"):
+    // The tracker is drawn on a 200 by 200 viewBox, so its center is
+    // (100, 100); a round label sits 68.5 from it, inside the 30 to 170
+    // band.
+    val segments = (1 to 8).map(RoundWheel.segment)
+    assertEquals(segments.map(_.path).distinct.size, 8)
+    segments.foreach { segment =>
+      assert(segment.path.startsWith("M "))
+      assertEquals(" A ".r.findAllIn(segment.path).length, 2)
+      assert(segment.path.contains(" L "))
+      assert(segment.path.endsWith(" Z"))
+      assert(segment.centreX >= 30.0 && segment.centreX <= 170.0)
+      assert(segment.centreY >= 30.0 && segment.centreY <= 170.0)
+    }
+    // The segments start at round 1, so index 3 is round 4. The limiter's
+    // diamond stands in the rim, farther out than the label.
+    val roundFour = segments(3)
+    val rimRadius = Math.hypot(roundFour.rimX - 100.0,
+      roundFour.rimY - 100.0)
+    val labelRadius = Math.hypot(roundFour.centreX - 100.0,
+      roundFour.centreY - 100.0)
+    assert(rimRadius > labelRadius)
