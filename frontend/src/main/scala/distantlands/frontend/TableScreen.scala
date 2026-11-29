@@ -81,6 +81,7 @@ private[frontend] final class TableScreen(
         projection.fold(selectedPlayer)(playerDisplayName(_, selectedPlayer))))
     chronicle.flatMap(_.section(projection.flatMap(_.chronicle)))
       .foreach(actionContent.appendChild)
+    val submit = Option.when(view.controlsAvailable)(controls.submitCommand)
     val (players, world, decision) = projection match
       case None if failure.isEmpty =>
         actionContent.appendChild(text("div", "status", "Loading game…"))
@@ -115,9 +116,9 @@ private[frontend] final class TableScreen(
             BoardOptionViews.key(chosen)))))))
           .getOrElse(BoardOptions.none)
         (WorldBoardRenderer.playerBoards(value, selectedPlayer, options,
-          Option.when(view.controlsAvailable)(controls.submitCommand)),
+          submit),
           WorldBoardRenderer.world(value, options,
-            Option.when(view.controlsAvailable)(controls.submitCommand)),
+            submit),
           decisionKey)
     val development = element("div", "development-content")
     if !view.trusted then
@@ -133,5 +134,5 @@ private[frontend] final class TableScreen(
     shell.showChronicleDetails(projection)
     shell.showReference(projection)
     projection.foreach(value => shell.showConsentRequests(SitePowerLinks.of(
-      value, Option.when(view.controlsAvailable)(controls.submitCommand)),
+      value, submit),
       value.nextSequence, failure))
