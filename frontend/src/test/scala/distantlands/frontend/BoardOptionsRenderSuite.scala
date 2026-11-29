@@ -4,7 +4,6 @@ import distantlands.frontend.Dom.{all, click, one, press}
 import distantlands.frontend.TestBoardOptions.{available, option, recording}
 import distantlands.frontend.TestBoards.*
 import distantlands.frontend.TestSites.*
-import distantlands.model.PlayerColor
 import org.scalajs.dom
 import scala.scalajs.js
 
@@ -21,7 +20,7 @@ class BoardOptionsRenderSuite extends munit.FunSuite:
   private val woods = quietSite("woods", "Deep Woods")
     .withDenizenCapacity(3).withDenizens(GameSiteCard("fox", "Fox", Some(fox)))
     .withRelicCapacity(1).withRelics(1)
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val oak = CardDetails("oak", "denizen", "Old Oak")
   private val horn = CardDetails("horn", "relic", "Horn")
   private val board = quietBoard("red").standingAt("woods")

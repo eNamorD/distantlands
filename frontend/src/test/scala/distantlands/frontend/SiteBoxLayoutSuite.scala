@@ -2,7 +2,6 @@ package distantlands.frontend
 
 import distantlands.frontend.TestBoardOptions.recording
 import distantlands.frontend.TestSites.quietSite
-import distantlands.model.PlayerColor
 
 import org.scalajs.dom
 
@@ -14,10 +13,9 @@ class SiteBoxLayoutSuite extends munit.FunSuite:
   private val site = quietSite("site:woods", "Deep Woods")
 
   private def projection(pawns: Vector[GamePawn] = Vector.empty): GameProjection =
-    GameProjection("game", 1L, "act", Some("red"),
-      Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red)),
-      Vector(GameRegion("cradle", Vector(site))), pawns,
-      ready = true, completed = false)
+    TestProjections.actingProjection(players = Vector(TestProjections.redExile),
+      world = Vector(GameRegion("cradle", Vector(site))))
+      .copy(pawnLocations = pawns)
 
   private def world(value: GameProjection,
       options: BoardOptions = BoardOptions.none): dom.Element =

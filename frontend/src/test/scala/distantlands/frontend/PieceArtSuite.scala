@@ -14,7 +14,7 @@ import org.scalajs.dom
 class PieceArtSuite extends munit.FunSuite:
   override def afterEach(context: AfterEach): Unit = GameArt.reset()
 
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val black = GamePlayer("black", "Black", "Exile", PlayerColor.Black)
 
   private def site(id: String, forces: SiteForces): GameSite =

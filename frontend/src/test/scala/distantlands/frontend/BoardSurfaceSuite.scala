@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import distantlands.protocol.{DecisionAnswerWire, GameIntent => Intent}
 import Dom.{all, click, one, press}
 import ParkedDecision.{Routed, Surface}
@@ -20,7 +19,7 @@ class BoardSurfaceSuite extends munit.FunSuite:
     .withDenizens(GameSiteCard("denizen:fox", "Fox", Some(fox)))
   private val city = woods.copy(siteId = "site:city", label = "Ancient City",
     denizens = Vector.empty)
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
 
   private val woodsOption = DecisionOptionState("site", "site:woods", "Deep Woods")
   private val cityOption = DecisionOptionState("site", "site:city", "Ancient City")

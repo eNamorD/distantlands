@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import distantlands.frontend.Dom.{all, one}
-import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent}
 import org.scalajs.dom
 import scala.scalajs.js
@@ -14,8 +13,8 @@ import CardInspection.Request
   * scroll back; that the reader's place holds on screen is the browser
   * check's. */
 class ConsentRequestsLiveSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-  private val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+  private val red = TestProjections.redExile
+  private val blue = TestProjections.blueExile
   private val power = "site.narrow-pass.pass"
   private val pass = SitePower("pass", "Pass", Some("Printed text."), power)
 

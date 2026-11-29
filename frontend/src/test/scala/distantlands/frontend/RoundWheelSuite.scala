@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import Dom.{all, one}
-import distantlands.model.PlayerColor
 import distantlands.protocol.projection.GameTracksProjection
 import org.scalajs.dom
 
@@ -11,7 +10,7 @@ import org.scalajs.dom
 class RoundWheelSuite extends munit.FunSuite:
   override def afterEach(context: AfterEach): Unit = GameArt.reset()
 
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
 
   /** The wheel of a game in `round`, the Usurper limited at `limiter`. */
   private def wheelAt(round: Int, limiter: Int): dom.Element =

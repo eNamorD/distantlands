@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import distantlands.testkit.Unwrap.present
 
 /** The draft set as a value: what `reconcile` keeps and drops, and what
@@ -12,7 +11,7 @@ class SessionDraftsSuite extends munit.FunSuite:
       parked: Option[WalkerDecisionState] = Some(ForgeFixture.parked))
       : GameProjection =
     TestProjections.actingProjection(nextSequence = 9L, players = Vector(
-      GamePlayer("red", "Red", "Exile", PlayerColor.Red)))
+      TestProjections.redExile))
       .copy(walkerDecision = parked)
 
   /** Every slot the projection fills, all bound to `context`. */

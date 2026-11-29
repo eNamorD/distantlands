@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import Dom.{all, one}
-import distantlands.model.PlayerColor
 import distantlands.protocol.projection.{GameTracksProjection,
   SitePowerProjection}
 import TestSites.*
@@ -14,7 +13,7 @@ import org.scalajs.dom
 class WorldArtSuite extends munit.FunSuite:
   override def afterEach(context: AfterEach): Unit = GameArt.reset()
 
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val alchemist = CardDetails("9", "denizen", "Alchemist",
     suit = Some("arcane"), orientation = Some("face-up"))
 

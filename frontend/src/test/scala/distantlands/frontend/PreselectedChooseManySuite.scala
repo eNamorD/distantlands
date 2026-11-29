@@ -2,7 +2,6 @@ package distantlands.frontend
 
 import distantlands.frontend.Dom.{all, one}
 import distantlands.frontend.TestSites.quietSite
-import distantlands.model.PlayerColor
 import distantlands.protocol.{DecisionAnswerWire, DecisionOptionWire,
   GameIntent => Intent}
 import distantlands.testkit.Unwrap.as
@@ -15,7 +14,7 @@ import org.scalajs.dom
   */
 class PreselectedChooseManySuite extends munit.FunSuite:
   private val context = BoardSelectionContext("game", "red", 1L)
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private def site(id: String) = quietSite(id, s"Site $id")
   private val decisionId = "chronicle.shape-empire.remove"
   private def option(id: String, preselected: Boolean = true) =

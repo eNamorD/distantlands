@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 
 import org.scalajs.dom
 import Dom.{click, one}
@@ -20,7 +19,7 @@ class PanelPlacementSuite extends munit.FunSuite:
       oathkeeper: Option[OathkeeperStatus] = Some(oath),
       trackState: Option[distantlands.protocol.projection.GameTracksProjection] = Some(tracks)): GameProjection =
     TestProjections.actingProjection(
-      players = Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red)),
+      players = Vector(TestProjections.redExile),
       // The tracker is drawn inside the cradle, so the region has to exist
       // for the notice under it to be reachable at all.
       world = Vector(GameRegion("cradle", Vector.empty)))

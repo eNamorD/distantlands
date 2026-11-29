@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import distantlands.protocol.{DecisionAnswerWire, GameIntent => GameCommand}
 
 import distantlands.protocol.projection.{LogKind, LogPage, LogSpan,
@@ -100,8 +99,8 @@ class TableSessionSuite extends munit.FunSuite:
     done.future
 
   private val players = Vector(
-    GamePlayer("red", "Red", "Exile", PlayerColor.Red),
-    GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue))
+    TestProjections.redExile,
+    TestProjections.blueExile)
 
   private def snapshot(sequence: Long, active: String = "red", ready: Boolean = true,
       viewer: Option[String] = None): GameProjection =

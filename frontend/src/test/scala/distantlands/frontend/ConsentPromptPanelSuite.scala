@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import distantlands.frontend.Dom.all
-import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent}
 import distantlands.protocol.projection.WalkerWaitingProjection
 import org.scalajs.dom
@@ -9,8 +8,8 @@ import org.scalajs.dom
 /** The asked ruler's prompt and the requester's wait (consent design, user
   * story steps 3 to 6). Red rules the Pass; Blue asks. */
 class ConsentPromptPanelSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-  private val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+  private val red = TestProjections.redExile
+  private val blue = TestProjections.blueExile
   private val table = TestProjections.actingProjection(
     players = Vector(red, blue), activePlayer = Some("blue"))
   private val prompted = table.copy(

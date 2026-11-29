@@ -3,7 +3,6 @@ package distantlands.frontend
 import distantlands.frontend.Dom.{all, click, one}
 import distantlands.frontend.TestBoards.quietBoard
 import distantlands.frontend.TestSites.quietSite
-import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent}
 import distantlands.testkit.Unwrap.present
 import org.scalajs.dom
@@ -14,8 +13,8 @@ import org.scalajs.dom
   * Red holds the banner, Festival face up, and the marker lies at Deep
   * Woods. */
 class BannerConsentGridSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-  private val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+  private val red = TestProjections.redExile
+  private val blue = TestProjections.blueExile
   private val festival = BannerState("darkest-secret", "festival",
     Some("red"), 2)
   private val festivalPower = "banner.darkest-secret.festival"

@@ -9,7 +9,7 @@ import org.scalajs.dom
   * piece at the rectangle `MatLayout` gives it.
   */
 class MatBoardSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val tracks = distantlands.protocol.projection.GameTracksProjection(
     round = 1, visionsDrawn = 2, usurperLimited = false, limiterRound = 4,
     firstPlayerId = "red")

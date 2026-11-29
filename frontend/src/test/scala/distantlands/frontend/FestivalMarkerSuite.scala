@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import Dom.{all, click, one}
 import TestBoardOptions.{available, option, recording}
 import TestProjections.actingProjection
@@ -40,7 +39,7 @@ class FestivalMarkerSuite extends munit.FunSuite:
   private def worldWith(options: BoardOptions, sites: GameSite*)
       : dom.Element =
     WorldBoardRenderer.world(actingProjection(
-      players = Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red)),
+      players = Vector(TestProjections.redExile),
       world = Vector(GameRegion("provinces", sites.toVector)))
       .copy(pawnLocations = Vector(GamePawn("red", "site:woods"))),
       options)
@@ -100,7 +99,7 @@ class FestivalMarkerSuite extends munit.FunSuite:
       "lies at, and the map keeps its own marker"):
     val festival = BannerState("darkest-secret", "festival", None, 0)
     val root = WorldBoardRenderer.world(actingProjection(
-      players = Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red)),
+      players = Vector(TestProjections.redExile),
       world = Vector(GameRegion("provinces",
         Vector(woods, peaks.copy(festival = true)))))
       .copy(banners = Vector(festival)), BoardOptions.none)

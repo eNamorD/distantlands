@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import Dom.{all, one}
 import TestSites.*
 import org.scalajs.dom
@@ -10,7 +9,7 @@ import org.scalajs.dom
   * them in words.
   */
 class MatCostStripsSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private def tracks(visions: Int) =
     distantlands.protocol.projection.GameTracksProjection(round = 1,
       visionsDrawn = visions, usurperLimited = false, limiterRound = 4,

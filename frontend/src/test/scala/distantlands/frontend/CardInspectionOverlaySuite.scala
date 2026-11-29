@@ -14,8 +14,7 @@ class CardInspectionOverlaySuite extends munit.FunSuite:
     rulesText = Some("**ACTION:** Gain [favor].\n\n[secret] Persistent."),
     orientation = Some("face-up"), relicValue = None, favor = 1)
 
-  private val hidden = CardDetails("hidden", "relic", "Facedown relic",
-    orientation = Some("face-down"), hidden = true)
+  private val hidden = TestCards.facedown("relic")
 
   /** A div on the body and the overlay built on it. */
   private final case class MountedOverlay(root: dom.Element,
