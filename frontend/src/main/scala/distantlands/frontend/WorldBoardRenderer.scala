@@ -6,6 +6,7 @@ import distantlands.protocol.reference.ReferenceAid
 import org.scalajs.dom
 import MatPlacement.place
 import ServerUiSupport._
+import CardInspection.Request
 
 private[frontend] object WorldBoardRenderer:
   /** A resource as its glyph and its count, with the sentence the words used
@@ -101,12 +102,12 @@ private[frontend] object WorldBoardRenderer:
       HoverTip.set(supply, SupplyAtRest.note(player.role, board))
       supply.onclick = _ =>
         if SupplyAtRest.readsTrack(player.role) then
-          CardInspection.openSupply(SupplyAtRest.panel(board,
+          CardInspection.open(Request.Supply(SupplyAtRest.panel(board,
             if board.supplyBands.nonEmpty then board.supplyBands
             else value.supplyBands, value.supplyMaximum, player.color,
-            own = player.playerId == playerId), supply)
-        else CardInspection.openText(SupplyAtRest.title,
-          SupplyAtRest.citizenLines, supply)
+            own = player.playerId == playerId), supply))
+        else CardInspection.open(Request.Text(SupplyAtRest.title,
+          SupplyAtRest.citizenLines, supply))
       resources.appendChild(supply)
       identity.appendChild(resources)
 
@@ -121,9 +122,9 @@ private[frontend] object WorldBoardRenderer:
           val pill = button(oath.side.capitalize, s"player-title title-${oath.side}")
           val title = presented.fold(oath.goal)(_.title)
           HoverTip.set(pill, title)
-          pill.onclick = _ => CardInspection.openText(title,
+          pill.onclick = _ => CardInspection.open(Request.Text(title,
             presented.fold(Vector.empty[String])(_.lines), pill,
-            Some("oathkeeper-title"), ArtCatalog.title(oath.side))
+            Some("oathkeeper-title"), ArtCatalog.title(oath.side)))
           slots.appendChild(pill)
         }
       // A Vision is a tile two lines tall: the Visions Drawn marker's eye
@@ -138,7 +139,7 @@ private[frontend] object WorldBoardRenderer:
       val replacing = lit.exists(_.option.replaces.nonEmpty)
       board.revealedVisions.foreach { card =>
         val tile = visionTile("player-slot-vision", None, card.name)
-        tile.onclick = _ => CardInspection.open(card, tile)
+        tile.onclick = _ => CardInspection.open(Request.Card(card, tile))
         // The warbands on the Vision (False Prophet's claims), one mark in
         // each claimant's colour; the card face counts them. The marks are
         // hidden from assistive technology, so the tile's name says them.
@@ -153,7 +154,7 @@ private[frontend] object WorldBoardRenderer:
         }
         slots.appendChild(
           if replacing then options.control(tile, visionKey,
-            Some(card.name -> (CardInspection.open(card, _))))
+            Some(card.name -> (origin => CardInspection.open(Request.Card(card, origin)))))
           else tile)
       }
       lit.filterNot(_ => replacing).foreach { _ =>
@@ -302,9 +303,9 @@ private[frontend] object WorldBoardRenderer:
       badged(discard, discardKeys, options)
       header.appendChild(place(deckFigure("Discard", options.control(discard,
         discardKeys, Option.when(region.discardCount > 0)(discardTitle ->
-          (anchor => CardInspection.openCards(
+          (anchor => CardInspection.open(Request.Cards(
             s"$discardTitle (${region.discardCount})", region.discardCards,
-            anchor))))), MatLayout.discard(column)))
+            anchor)))))), MatLayout.discard(column)))
       section.appendChild(header)
       val sites = element("div", "sites")
       region.sites.zipWithIndex.foreach { (site, row) =>
@@ -465,9 +466,9 @@ private[frontend] object WorldBoardRenderer:
       short.setAttribute("aria-hidden", "true")
       goal.appendChild(short)
       ArtLayer.attach(goal, ArtCatalog.oathGoal(oath.goal))
-      goal.onclick = _ => CardInspection.openText(title,
+      goal.onclick = _ => CardInspection.open(Request.Text(title,
         presented.fold(Vector.empty[String])(_.lines), goal, Some("oath-goal"),
-        ArtCatalog.oathGoal(oath.goal))
+        ArtCatalog.oathGoal(oath.goal)))
       status.appendChild(goal)
       status.appendChild(text("span", "oathkeeper-holder",
         s"${oath.side.capitalize}: ${oath.holderPlayerId.getOrElse("unheld")}"))

@@ -3,6 +3,7 @@ package distantlands.frontend
 import distantlands.protocol.{GameIntent => GameCommand, WalkerStartArgWire}
 import org.scalajs.dom
 import ServerUiSupport.playerDisplayName
+import CardInspection.Request
 
 /** Asking for consent from the table (consent design, user story steps 1
   * and 2). The projection names players by id; this words their display
@@ -76,9 +77,9 @@ private[frontend] object ConsentAsking:
           controls.submitCommand(GameCommand.RequestConsent(decisionId,
             WalkerStartArgWire(option.kind, option.id), granters))
         choices(value, ask) match
-          case Vector() => CardInspection.openConfirm(question(value, ask),
-            () => send(Vector.empty), origin)
-          case found => CardInspection.openChoices(question(value, ask),
+          case Vector() => CardInspection.open(Request.Confirm(question(value, ask),
+            () => send(Vector.empty), origin))
+          case found => CardInspection.open(Request.Choices(question(value, ask),
             found.map(choice => choice.label -> (() =>
-              send(choice.granters))), origin)
+              send(choice.granters))), origin))
       }

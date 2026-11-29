@@ -5,6 +5,7 @@ import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent}
 import org.scalajs.dom
 import scala.scalajs.js
+import CardInspection.Request
 
 /** The requests list stays live while the overlay is open (reconsider
   * design, "Live while open"): redrawn from each projection, while the
@@ -240,8 +241,8 @@ class ConsentRequestsLiveSuite extends munit.FunSuite:
       val origin = dom.document.createElement("button")
         .asInstanceOf[dom.html.Element]
       browser.mount.appendChild(origin)
-      CardInspection.openPower("Pass", Vector("Printed text."),
-        SitePowerLinks.of(tableWhereRedAnswered(), None).grid(pass), origin)
+      CardInspection.open(Request.Power("Pass", Vector("Printed text."),
+        SitePowerLinks.of(tableWhereRedAnswered(), None).grid(pass), origin))
       shell.showConsentRequests(SitePowerLinks.of(tableWhereRedAnswered(
         row("refused", "open")), None), 1L, None)
       assertEquals(all(browser.mount, ".consent-request-asked")

@@ -3,6 +3,7 @@ package distantlands.frontend
 import org.scalajs.dom
 import scala.scalajs.js
 import ServerUiSupport.{button, element}
+import CardInspection.Request
 
 /** A Vision waiting in the hand points at the spot a reveal would put it
   * in. A player who drew a Vision reaches for the card, not for a frame on
@@ -43,7 +44,7 @@ private[frontend] object VisionSpotPointer:
       reader.setAttribute("aria-label", s"Inspect ${card.name}")
       reader.addEventListener("click", (event: dom.Event) => {
         event.stopPropagation()
-        CardInspection.open(card, reader)
+        CardInspection.open(Request.Card(card, reader))
       })
       box.appendChild(reader)
       box

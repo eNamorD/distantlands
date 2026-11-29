@@ -4,6 +4,7 @@ import distantlands.protocol.art.ArtCatalog
 import org.scalajs.dom
 import MatPlacement.place
 import ServerUiSupport._
+import CardInspection.Request
 
 /** A site's row on the mat (`CONTEXT.md`): its card, and everything the
   * card prints or holds in play, each part placed where `MatLayout` puts it
@@ -335,8 +336,8 @@ private[frontend] object SiteRow:
         description => s"${power.label}: $description"))
       item.onclick = (event: dom.MouseEvent) =>
         event.stopPropagation()
-        CardInspection.openPower(power.label, power.description.toVector,
-          links.grid(power), item)
+        CardInspection.open(Request.Power(power.label, power.description.toVector,
+          links.grid(power), item))
       shield.appendChild(place(item, region, within))
     }
     shield

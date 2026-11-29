@@ -3,6 +3,7 @@ package distantlands.frontend
 import distantlands.protocol._
 import org.scalajs.dom
 import scala.scalajs.js
+import CardInspection.Request
 
 /** A trusted seat's page: the game it is in and the player whose seat it is. */
 private[frontend] final case class SeatPage(gameId: String, playerId: String)
@@ -22,7 +23,7 @@ private[frontend] object ServerUiSupport:
     val face = CardFace.render(details)
     val ruled = links.cardGrid(details).map(grid =>
       (origin: dom.html.Element) =>
-        CardInspection.openRuled(details, grid, origin))
+        CardInspection.open(Request.RuledCard(details, grid, origin)))
     ruled.foreach(open => face.onclick = _ => open(face))
     (face, ruled)
 
@@ -82,7 +83,7 @@ private[frontend] object ServerUiSupport:
 
   /** A pile whose cards a player may list, drawn as `deckBody` is: a button
     * that opens them top first in the card overlay, the way a log line's
-    * card list opens (`CardInspection.openCards`), disabled while the pile
+    * card list opens (`CardInspection.Request.Cards`), disabled while the pile
     * is empty.
     */
   private[frontend] def openableDeck(count: Int, topCardKind: Option[String],
@@ -91,7 +92,7 @@ private[frontend] object ServerUiSupport:
     node.setAttribute("aria-label",
       s"$title, $count ${if count == 1 then "card" else "cards"}")
     node.disabled = count == 0
-    node.onclick = _ => CardInspection.openCards(s"$title ($count)", cards, node)
+    node.onclick = _ => CardInspection.open(Request.Cards(s"$title ($count)", cards, node))
     node.appendChild(deckCard(count, topCardKind))
     node
 
@@ -286,7 +287,7 @@ private[frontend] object ServerUiSupport:
   /** A card's name, as a run of words that opens the card in the overlay. */
   private[frontend] def cardLink(card: CardDetails): dom.html.Button =
     val node = button(card.name, "card-link")
-    node.onclick = _ => CardInspection.open(card, node)
+    node.onclick = _ => CardInspection.open(Request.Card(card, node))
     node
 
   private[frontend] def text(tag: String, className: String, value: String): dom.Element =

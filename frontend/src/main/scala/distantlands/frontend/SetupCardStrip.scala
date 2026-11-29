@@ -3,6 +3,7 @@ package distantlands.frontend
 import distantlands.protocol.art.ArtKey
 import org.scalajs.dom
 import ServerUiSupport.{element, text}
+import CardInspection.Request
 
 /** A read-only strip of setup cards under a heading (Chronicle Details
   * design, slice 2): the foundations (`FoundationStrip`) and the Chronicle
@@ -47,8 +48,8 @@ private[frontend] object SetupCardStrip:
     // numeral.
     node.setAttribute("aria-label", card.label)
     node.onclick = _ =>
-      CardInspection.openText(card.title, card.lines, node, card.plate,
-        card.art)
+      CardInspection.open(Request.Text(card.title, card.lines, node, card.plate,
+        card.art))
     // The name is cut to one line on a small map; the note keeps it whole.
     HoverTip.set(node, card.title)
     card.mark.foreach(mark =>

@@ -4,6 +4,7 @@ import Dom.{all, one}
 import distantlands.protocol.projection.{FoundationProjection,
   OathkeeperProjection}
 import org.scalajs.dom
+import CardInspection.Request
 
 /** The printed cards the table shows as words have their image on the
   * inspection overlay's plate (game art design, "Card faces"): a
@@ -64,13 +65,13 @@ class PlateArtSuite extends munit.FunSuite:
         .asInstanceOf[dom.html.Element]
       mount.appendChild(origin)
       TestArt.listingWholeCatalog()
-      CardInspection.openText("Oathkeeper", Vector("Line"), origin,
-        Some("oathkeeper-title"))
+      CardInspection.open(Request.Text("Oathkeeper", Vector("Line"), origin,
+        Some("oathkeeper-title")))
       assertEquals(plateImages(mount), Vector.empty)
       GameArt.setEnabled(false)
-      CardInspection.openText("Foundation I · Wide Horizons", Vector("Rule"),
+      CardInspection.open(Request.Text("Foundation I · Wide Horizons", Vector("Rule"),
         origin, Some("foundation"),
-        distantlands.protocol.art.ArtCatalog.foundation(1, "Wide Horizons"))
+        distantlands.protocol.art.ArtCatalog.foundation(1, "Wide Horizons")))
       assertEquals(plateImages(mount), Vector.empty)
     }
 
@@ -111,7 +112,7 @@ class PlateArtSuite extends munit.FunSuite:
       assertEquals(all(face, "img"), Vector.empty)
       assertEquals(all(face, ".banner-side").map(_.textContent),
         Vector("Mob"))
-      CardInspection.openText("Supply", Vector("Line"), mob)
+      CardInspection.open(Request.Text("Supply", Vector("Line"), mob))
       assertEquals(all(mount, ".card-overlay-body > .banner-face"),
         Vector.empty)
     }
@@ -156,10 +157,10 @@ class PlateArtSuite extends munit.FunSuite:
       val origin = dom.document.createElement("button")
         .asInstanceOf[dom.html.Element]
       mount.appendChild(origin)
-      CardInspection.openPower("Banner of the Darkest Secret · Wandering " +
+      CardInspection.open(Request.Power("Banner of the Darkest Secret · Wandering " +
         "Flame", Vector("Line"), Some(ConsentGrid(Vector(
           ConsentGridRow("Blue", "Blue", "ask")), None)), origin,
-        Some(BannerState("darkest-secret", "wandering-flame", None, 1)))
+        Some(BannerState("darkest-secret", "wandering-flame", None, 1))))
       assertEquals(all(mount, ".card-overlay .consent-grid").size, 1)
       assertOverlayFaceIsInert(mount)
       assertEquals(all(mount, ".card-overlay .consent-grid").size, 1)

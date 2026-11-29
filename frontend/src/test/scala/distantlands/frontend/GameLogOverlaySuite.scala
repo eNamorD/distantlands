@@ -3,6 +3,7 @@ package distantlands.frontend
 import Dom.{click, press}
 import distantlands.protocol.projection.LogKind
 import org.scalajs.dom
+import CardInspection.Request
 
 /** The Log pane's heading opens the whole log over the table (spec,
   * "Overlay"), and the shell keeps each seat's place (spec, "Divider").
@@ -96,7 +97,7 @@ class GameLogOverlaySuite extends munit.FunSuite:
   test("while it is open the table behind is inert, and an open card overlay closes first"):
     withShell() { (browser, _) =>
       val table = browser.mount.querySelector(".game-table")
-      CardInspection.openText("Rules", Vector("A line"), heading(browser))
+      CardInspection.open(Request.Text("Rules", Vector("A line"), heading(browser)))
       assert(!browser.mount.querySelector(".card-overlay").hasAttribute("hidden"))
       click(heading(browser))
       assert(browser.mount.querySelector(".card-overlay").hasAttribute("hidden"))

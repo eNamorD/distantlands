@@ -4,6 +4,7 @@ import distantlands.protocol.art.ArtCatalog
 import org.scalajs.dom
 import scala.scalajs.js
 import ServerUiSupport._
+import CardInspection.Request
 
 /** The one place a projected `CardDetails` becomes DOM.
   *
@@ -140,7 +141,7 @@ private[frontend] object CardFace:
     // box on the board, ignores events that came from a card
     // (`WorldBoardRenderer.onCard`); the card itself does not stop them, so
     // an ancestor that wants to know a card was clicked still can.
-    node.onclick = _ => CardInspection.open(card, node)
+    node.onclick = _ => CardInspection.open(Request.Card(card, node))
     node
 
   /** Priority order, dropped from the bottom as the box shrinks: the header
