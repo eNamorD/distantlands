@@ -49,7 +49,7 @@ private[frontend] object ChooseAmountsDecisionState:
 private[frontend] final case class WalkerChooseAmountsDraft(
     context: BoardSelectionContext, decisionId: String,
     query: DecisionQueryState.ChooseAmounts,
-    state: ChooseAmountsDecisionState):
+    state: ChooseAmountsDecisionState) extends ParkedDraft:
   def increment(item: String): WalkerChooseAmountsDraft =
     copy(state = state.increment(item))
   def decrement(item: String): WalkerChooseAmountsDraft =
@@ -78,8 +78,7 @@ private[frontend] object WalkerChooseAmountsDraft:
         case amounts: DecisionQueryState.ChooseAmounts =>
           parked.decisionId -> amounts })
       .map { case (decisionId, query) =>
-        previous.filter(draft => draft.context == context &&
-            draft.decisionId == decisionId && draft.query == query)
+        previous.filter(_.asks(context, decisionId, query))
           .getOrElse(WalkerChooseAmountsDraft(context, decisionId, query,
             ChooseAmountsDecisionState.opened(query.slots.map(slot =>
               DistributeSlotBounds(WalkerPartitionDraft.itemId(slot.option),

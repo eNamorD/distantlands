@@ -73,7 +73,7 @@ private[frontend] final case class WalkerDistributeDraft(
     decisionId: String,
     query: DecisionQueryState.Distribute,
     state: DistributeDecisionState
-):
+) extends ParkedDraft:
   def increment(item: String): WalkerDistributeDraft = copy(state = state.increment(item))
   def decrement(item: String): WalkerDistributeDraft = copy(state = state.decrement(item))
   def fill(item: String): WalkerDistributeDraft = copy(state = state.fill(item))
@@ -97,8 +97,7 @@ private[frontend] object WalkerDistributeDraft:
         case distribute: DecisionQueryState.Distribute =>
           parked.decisionId -> distribute })
       .map { case (decisionId, query) =>
-        previous.filter(draft => draft.context == context &&
-            draft.decisionId == decisionId && draft.query == query)
+        previous.filter(_.asks(context, decisionId, query))
           .getOrElse(WalkerDistributeDraft(context, decisionId, query,
             DistributeDecisionState.opened(query.slots.map(slot =>
               DistributeSlotBounds(WalkerPartitionDraft.itemId(slot.option),
