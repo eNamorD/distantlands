@@ -257,25 +257,18 @@ class StylesheetArtSuite extends StylesheetText:
     * it is a share of the row. No rule sets a piece against the map's
     * scale or the glance size. */
   test("a site's pieces are sized as shares of their rows, at every zoom"):
+    // Where each pawn stands is MatLayout's (R69, `MatLayoutSuite`); the
+    // stylesheet lays out nothing in the row.
     val pawns = rule(".mat-board .site-pawns")
-    // Two rows of three on seven columns (R69): a pawn takes two, the
-    // lower row starts at the second, and the box is MatLayout's.
-    Vector("container-type: size", "display: grid",
-      "grid-template-columns: repeat(7, 1fr)",
-      "grid-template-rows: repeat(2, 1fr)").foreach(part =>
-      assert(pawns.contains(part), part))
+    assert(pawns.contains("container-type: size"))
+    Vector("display: grid", "grid-template").foreach(part =>
+      assert(!pawns.contains(part), part))
     val pawn = rule(".mat-board .pawn")
-    Vector("grid-row: 1", "flex-direction: column", "font-size: 10cqh")
+    Vector("flex-direction: column", "font-size: 10cqh")
       .foreach(part => assert(pawn.contains(part), part))
-    Vector(1 -> "1 / 3", 2 -> "3 / 5", 3 -> "5 / 7", 4 -> "2 / 4",
-      5 -> "4 / 6", 6 -> "6 / 8").foreach { (at, columns) =>
-      assert(rule(s".mat-board .pawn:nth-child($at)")
-        .contains(s"grid-column: $columns"), at.toString)
-    }
-    assert(rule(".mat-board .pawn:nth-child(n+4)").contains("grid-row: 2"))
-    val layout = Files.readString(Path.of("frontend", "src", "main", "scala",
-      "distantlands", "frontend", "MatLayout.scala"))
-    assert(layout.contains("val PawnGridColumns = 7"))
+    Vector("grid-", "position:").foreach(part =>
+      assert(!pawn.contains(part), part))
+    assert(!css.contains(".mat-board .pawn:nth-child"))
     val name = rule(".mat-board .pawn-name")
     Vector("overflow: hidden", "text-overflow: ellipsis",
       "white-space: nowrap").foreach(part => assert(name.contains(part), part))
@@ -325,18 +318,15 @@ class StylesheetArtSuite extends StylesheetText:
     assert(rule(".mat-board .site-token-corner").contains("container-type: size"))
     assert(rule(".mat-board .site-token-corner > .site-tokens").contains(
       "font-size: min(var(--glance-text, 1em), 60cqh, 24cqw)"))
+    // Where each warband piece and the count stand is MatLayout's (R70,
+    // `MatLayoutSuite`): the force fills its row, and the count's chip is
+    // as wide as its words in its slot.
     val force = rule(".mat-board .site-force")
-    assert(force.contains("font-size: 55cqh"))
-    // Up to three pieces, each after the first half under the one before
-    // (R70): two row heights, and the count's chip, in a row 3.3 long.
-    assert(!force.contains("gap"))
-    assert(rule(".mat-board .site-force > .token-warband + .token-warband")
-      .contains("margin-left: -50cqh"))
-    assert(layout.contains("private val WarbandRowLength = 3.3"))
-    assert(!force.contains("wrap"))
-    val warband = rule(".mat-board .site-force > .token-warband")
-    Vector("width: 100cqh", "height: 100cqh")
-      .foreach(part => assert(warband.contains(part), part))
+    Vector("position: absolute", "inset: 0", "font-size: 55cqh")
+      .foreach(part => assert(force.contains(part), part))
+    assert(rule(".mat-board .site-force-count-slot")
+      .contains("align-items: center"))
+    assert(!css.contains(".token-warband + .token-warband"))
     // R50: the name is hidden from sight on the tiny map alone.
     assert(rule(".map-tiny .mat-board .pawn-name")
       .contains("clip-path: inset(50%)"))

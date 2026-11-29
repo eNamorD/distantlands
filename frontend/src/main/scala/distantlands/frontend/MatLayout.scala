@@ -93,10 +93,14 @@ private[frontend] object MatLayout:
     * (game art ruling R48). */
   val PawnsPerSite = 6
 
-  /** The columns of a site's pawn grid (game art ruling R69): a pawn
-    * takes two, the upper row of three from the first and the lower row
-    * of three from the second, half a place right and over the upper. */
-  val PawnGridColumns = 7
+  /** The columns a site's pawn row is cut into (game art ruling R69): a
+    * pawn takes two, the upper row of three from the first and the lower
+    * row of three from the second, half a place right of the upper. */
+  private val PawnGridColumns = 7
+
+  /** How far the lower row of pawns reaches up over the upper, as a share
+    * of the pawn row's height (R69). */
+  private val LowerPawnRise = 0.06
 
   /** The box a site's pawns stand in, on its card: two rows under its
     * warbands, the lower row starting right of the power
@@ -104,10 +108,55 @@ private[frontend] object MatLayout:
   def sitePawnRow(column: Int, row: Int): MatRect =
     inFrame(column, row, 0.08, 0.255, 0.88, 0.575)
 
-  /** How many row heights a site's warband row is long: three pieces,
-    * each after the first half under the one before, then the count's
-    * chip (game art ruling R70). */
-  private val WarbandRowLength = 3.3
+  /** Place `at` of a site's six pawn places (game art ruling R69), in
+    * order: the upper row of three from the pawn row's left, then the
+    * lower row of three, half a place right and reaching a little over
+    * the upper. With three pawns or fewer, the upper row alone is used. */
+  def sitePawnPlace(column: Int, row: Int, at: Int): MatRect =
+    val pawns = sitePawnRow(column, row)
+    val columnWidth = pawns.w / PawnGridColumns
+    val perRow = PawnsPerSite / 2
+    if at < perRow then
+      MatRect(pawns.x + columnWidth * 2 * at, pawns.y, columnWidth * 2,
+        pawns.h / 2)
+    else
+      val rise = pawns.h * LowerPawnRise
+      MatRect(pawns.x + columnWidth * (2 * (at - perRow) + 1),
+        pawns.y + pawns.h / 2 - rise, columnWidth * 2, pawns.h / 2 + rise)
+
+  /** The most warband pieces a site shows: fewer warbands are drawn one
+    * piece each, and this many or more as this many pieces and the count
+    * (game art ruling R70, which rewrites R63). */
+  val WarbandsDrawn = 3
+
+  /** How far each warband piece after the first stands right of the one
+    * before, in pieces: half, so it lies half under the next (R70). */
+  private val WarbandStep = 0.5
+
+  /** The gap before the count's chip and the chip's length, in pieces. */
+  private val WarbandCountGap = 0.08
+  private val WarbandCountLength = 1.22
+
+  /** How many row heights a site's warband row is long: the pieces, then
+    * the count's chip (game art ruling R70). */
+  private val WarbandRowLength = (WarbandsDrawn - 1) * WarbandStep + 1 +
+    WarbandCountGap + WarbandCountLength
+
+  /** Where warband piece `at` stands in a site's warband row: a square of
+    * the row's height, from the row's left, so a piece keeps its place
+    * however many stand there (R70). */
+  def siteWarbandPiece(column: Int, row: Int, at: Int): MatRect =
+    val warbands = siteWarbandRow(column, row)
+    MatRect(warbands.x + warbands.h * WarbandStep * at, warbands.y,
+      warbands.h, warbands.h)
+
+  /** Where the count's chip stands in a site's warband row: after the
+    * last piece drawn, to the row's end (R70). */
+  def siteWarbandCount(column: Int, row: Int): MatRect =
+    val warbands = siteWarbandRow(column, row)
+    val left = siteWarbandPiece(column, row, WarbandsDrawn - 1).right +
+      warbands.h * WarbandCountGap
+    MatRect(left, warbands.y, warbands.right - left, warbands.h)
 
   /** The row a site's warbands stand in: inside the card's top edge, a
     * fifth of its height, ending just left of the die the card prints

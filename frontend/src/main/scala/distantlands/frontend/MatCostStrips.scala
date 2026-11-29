@@ -85,7 +85,7 @@ private[frontend] object MatCostStrips:
     node.setAttribute("aria-label", note)
 
   private def chip(classes: String, action: String, at: MatRect): dom.Element =
-    val node = WorldBoardRenderer.place(element("div",
+    val node = MatPlacement.place(element("div",
       s"$classes mat-cost-strip printed"), at)
     node.appendChild(PowerMarks.actionEmblem(action, "cost-emblem"))
     node

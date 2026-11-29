@@ -2,12 +2,13 @@ package distantlands.frontend
 
 import Dom.{all, one}
 import TestSites.*
+import distantlands.model.PlayerColor
 import org.scalajs.dom
 
 /** One site's row drawn alone (Chronicle Details design, slice 3): placed
   * within the rectangle it is given, with its face, its cards and its
-  * relic where `MatLayout` places them in the row, and only the pawns it
-  * is given. */
+  * relic where `MatLayout` places them in the row, and the pawns the
+  * projection puts on it. */
 class SiteRowSuite extends munit.FunSuite:
   private val relic = CardDetails("r1", "relic", "Brass Horse",
     orientation = Some("face-up"))
@@ -20,13 +21,13 @@ class SiteRowSuite extends munit.FunSuite:
   private val whole = MatLayout.siteRowWithCard(1, 1)
 
   /** Deep Woods in the Provinces' second row, drawn alone in the box
-    * that holds its row and its whole site card, with `pawns` and nothing
-    * to choose. */
+    * that holds its row and its whole site card, from `value` and with
+    * nothing to choose. */
   private def woodsRowFillingItsBox(
-      pawns: Vector[dom.Element] = Vector.empty,
+      value: GameProjection = TestProjections.actingProjection(),
       site: GameSite = woodsWithTwoDenizenSlotsAndAKnownRelic): dom.Element =
-    WorldBoardRenderer.siteRow(site, 1, 1, whole, BoardOptions.none,
-      SitePowerLinks.none, pawns)
+    SiteRow.render(value, site, 1, 1, whole, BoardOptions.none,
+      SitePowerLinks.none)
 
   /** The four placement properties of `node`, as its inline style has
     * them. */
@@ -70,11 +71,15 @@ class SiteRowSuite extends munit.FunSuite:
       Vector(MatLayout.cardSlot(1, 1, 0), MatLayout.cardSlot(1, 1, 1),
         MatLayout.relicSlot(1, 1, 2)).map(_.percentOf(row)))
 
-  test("it draws the pawns it is given"):
+  test("it draws the pawns the projection puts on it, and no other"):
     assertEquals(all(woodsRowFillingItsBox(), ".site-pawns > *").size, 0)
-    val pawn = ServerUiSupport.element("span", "pawn")
-    assertEquals(all(woodsRowFillingItsBox(Vector(pawn)), ".site-pawns > *"),
-      Vector(pawn))
+    val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+    val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+    val value = TestProjections.actingProjection(players = Vector(red, blue))
+      .copy(pawnLocations = Vector(GamePawn("red", "woods"),
+        GamePawn("blue", "elsewhere")))
+    assertEquals(all(woodsRowFillingItsBox(value), ".site-pawns > .pawn")
+      .map(_.getAttribute(HoverTip.Attribute)), Vector("Red"))
 
   test("only a festival site draws the festival marker, where MatLayout " +
       "lays it over the cards in the row"):
@@ -87,9 +92,9 @@ class SiteRowSuite extends munit.FunSuite:
 
   test("on the mat, the row stands where world() places Deep Woods, and " +
       "its face and cards still stand relative to the row"):
-    val onMat = WorldBoardRenderer.siteRow(
+    val onMat = SiteRow.render(TestProjections.actingProjection(),
       woodsWithTwoDenizenSlotsAndAKnownRelic, 1, 1, MatLayout.Mat,
-      BoardOptions.none, SitePowerLinks.none, Vector.empty)
+      BoardOptions.none, SitePowerLinks.none)
     assertEquals(box(onMat), row.percentOf(MatLayout.Mat))
     val face = one(onMat, ".site-face")
     assertEquals(face.getAttribute("aria-hidden"), "true")

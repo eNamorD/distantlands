@@ -374,6 +374,16 @@ campaign all game and no one can take one in play. Whoever wins, the Sun's
 Crown Chancellor step discards them, so Stock Reliquary never adds to them.
 _Avoid_: discarded Reliquary, empty Reliquary
 
+### World map
+
+**Site row**:
+A site's card on the mat with everything it prints or holds in play: its
+loose tokens, its defense badge, its name band, its pawns and warbands, its
+power shield, its cards and its festival marker. `MatLayout` places each part
+in the row. The world mat draws one in each filled slot, and Chronicle Details
+draws the Atlas's Recent site as one.
+_Avoid_: site box, site panel, site heading
+
 ### Undo
 
 **Command batch**:

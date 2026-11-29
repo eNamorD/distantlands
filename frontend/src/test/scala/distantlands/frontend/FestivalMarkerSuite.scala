@@ -67,7 +67,7 @@ class FestivalMarkerSuite extends munit.FunSuite:
     assertEquals(
       all(root, ".site[aria-label='Deep Woods'] .site-pawns > *")
         .map(_.getAttribute("class")),
-      Vector("pawn"))
+      Vector("pawn mat-slot"))
 
   test("with the marker beside the map no site draws it"):
     assertEquals(all(world(woods, peaks), ".festival-marker").size, 0)

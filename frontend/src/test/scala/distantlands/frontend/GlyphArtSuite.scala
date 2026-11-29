@@ -121,8 +121,10 @@ class GlyphArtSuite extends munit.FunSuite:
       3), None)
     assertEquals(all(banner, ".card-tokens image.art")
       .map(_.getAttribute("href")), Vector("/art/tokens/favor.png"))
-    val site = ServerUiSupport.siteDetails(TestSites.quietSite("forge",
-      "Forge").copy(forgeCost = Some(ForgeCost(1, 1))))
+    val site = SiteRow.render(TestProjections.actingProjection(),
+      TestSites.quietSite("forge", "Forge").copy(
+        forgeCost = Some(ForgeCost(1, 1))), 1, 1, MatLayout.Mat,
+      BoardOptions.none, SitePowerLinks.none)
     assertEquals(all(site, ".site-requirement image.art")
       .map(_.getAttribute("href")), Vector("/art/symbols/symbol-favor.png",
       "/art/symbols/symbol-secret.png"))
