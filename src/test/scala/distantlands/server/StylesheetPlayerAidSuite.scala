@@ -24,3 +24,9 @@ class StylesheetPlayerAidSuite extends StylesheetText:
       ".aid-button)) {"), "the pane's button face still paints the ?")
     assert(css.contains(".pane-actions :where(button:not(.card-face, " +
       ".aid-button)):hover"), "the pane's hover still paints the ?")
+
+  test("beside a role the ? takes no separator, and a finger still gets " +
+      "44px"):
+    assert(css.contains(
+      ".player-identity > .aid-button::before { content: none; }"))
+    assert(coarse.contains(".player-identity > .aid-button"), coarse)

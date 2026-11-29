@@ -2,6 +2,7 @@ package distantlands.frontend
 
 import distantlands.protocol.{GameIntent => GameCommand}
 import distantlands.protocol.art.ArtCatalog
+import distantlands.protocol.reference.ReferenceAid
 import org.scalajs.dom
 import ServerUiSupport._
 
@@ -56,6 +57,11 @@ private[frontend] object WorldBoardRenderer:
       val identity = element("h3", "player-identity")
       identity.appendChild(playerReference(value, player.playerId))
       identity.appendChild(RoleText.span(player.role, "player-role"))
+      // The laws an Imperial lives under (player aid design, "The `?`
+      // beside an Imperial role"), before the First Player badge.
+      if RoleText.imperial(player.role) && PlayerAid.enabled then
+        identity.appendChild(PlayerAid.button(
+          ReferenceAid.citizenship.text, ReferenceAid.citizenship))
       // With the Empire in play the Chancellor is always the first player
       // (a Citizen standing in becomes the Chancellor), and the role says so.
       if value.tracks.exists(_.firstPlayerId == player.playerId) &&
