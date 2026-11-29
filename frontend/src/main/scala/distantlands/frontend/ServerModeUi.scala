@@ -34,6 +34,8 @@ object ServerModeUi:
     session.visibilityChanged(dom.document.hidden)
     // The manifest arriving, or the Game art switch, redraws the table.
     GameArt.onChange(() => screen.render())
+    // The Player aid switch redraws the table, showing or hiding each `?`.
+    PlayerAid.onChange(() => screen.render())
     session.open(queryParameter("gameId"))
 
 /** The browser's address bar and start page, for the table session. */

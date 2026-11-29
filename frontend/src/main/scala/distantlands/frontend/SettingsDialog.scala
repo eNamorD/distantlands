@@ -6,7 +6,7 @@ import ServerUiSupport._
 
 /** The table's settings (game art design, "The Settings dialog"): a
   * button for the Players pane header and the dialog it opens, built as
-  * the development panel is. It holds one switch, Game art.
+  * the development panel is. It holds two switches, Game art and Player aid.
   *
   * `opening` runs before the dialog opens, so the shell can close what
   * shares its place. `refresh` brings the switch up to date in place and
@@ -34,7 +34,7 @@ private[frontend] final class SettingsDialog(mount: dom.Element,
   header.appendChild(closeButton)
   private val content = element("div", "pane-content")
 
-  private val art = button("", "setting-switch")
+  private val art = button("", "setting-switch setting-switch-art")
   art.setAttribute("role", "switch")
   art.setAttribute("aria-describedby", "game-art-hint game-art-reason")
   art.appendChild(text("span", "setting-switch-label", "Game art"))
@@ -49,6 +49,21 @@ private[frontend] final class SettingsDialog(mount: dom.Element,
   private val setting = element("div", "setting")
   Vector(art, hint, reason).foreach(setting.appendChild)
   content.appendChild(setting)
+
+  // Player aid (player aid design, "The Player aid setting"), built as
+  // Game art is, and never withheld.
+  private val aid = button("", "setting-switch setting-switch-aid")
+  aid.setAttribute("role", "switch")
+  aid.setAttribute("aria-describedby", "player-aid-hint")
+  aid.appendChild(text("span", "setting-switch-label", "Player aid"))
+  private val aidState = text("span", "setting-switch-state", "On")
+  aidState.setAttribute("aria-hidden", "true")
+  aid.appendChild(aidState)
+  private val aidHint = text("p", "setting-hint", SettingsDialog.AidHint)
+  aidHint.id = "player-aid-hint"
+  private val aidSetting = element("div", "setting")
+  Vector(aid, aidHint).foreach(aidSetting.appendChild)
+  content.appendChild(aidSetting)
   node.appendChild(header)
   node.appendChild(content)
   mount.appendChild(node)
@@ -97,6 +112,8 @@ private[frontend] final class SettingsDialog(mount: dom.Element,
     reason.textContent = why
     if why.isEmpty then reason.setAttribute("hidden", "")
     else reason.removeAttribute("hidden")
+    aid.setAttribute("aria-checked", PlayerAid.enabled.toString)
+    aidState.textContent = if PlayerAid.enabled then "On" else "Off"
 
   toggle.onclick = _ => if isOpen then close() else open()
   closeButton.onclick = _ => close()
@@ -107,6 +124,11 @@ private[frontend] final class SettingsDialog(mount: dom.Element,
     if !art.hasAttribute("aria-disabled") then
       GameArt.setEnabled(!GameArt.enabled)
       refresh()
+  // Saves the preference and redraws the table, which hides or shows
+  // every `?`; the direct refresh covers a page with no table to redraw.
+  aid.onclick = _ =>
+    PlayerAid.setEnabled(!PlayerAid.enabled)
+    refresh()
   private val escape: dom.KeyboardEvent => Unit = event =>
     if event.key == "Escape" && isOpen then
       event.preventDefault()
@@ -120,4 +142,5 @@ private[frontend] final class SettingsDialog(mount: dom.Element,
     node.remove()
 
 private[frontend] object SettingsDialog:
+  val AidHint = "Rules notes beside each action. The Reference button stays."
   val Hint = "Card faces, the mat and pieces drawn from the host's art."

@@ -202,6 +202,9 @@ private[frontend] final class GameTableShell(mount: dom.Element,
   headerControls.appendChild(reference.toggle)
   headerControls.appendChild(settings.toggle)
   if developmentTools then headerControls.appendChild(devToggle)
+  // A `?` beside an action or a role opens the Reference panel at its
+  // rules (player aid design, "The `?` buttons").
+  PlayerAid.onOpen((anchor, origin) => reference.open(Some(anchor), origin))
   private def setDev(open: Boolean): Unit =
     if open then
       settings.close(returnFocus = false)
@@ -313,6 +316,7 @@ private[frontend] final class GameTableShell(mount: dom.Element,
     dev.removeEventListener("keydown", escape)
     CardInspection.clear()
     ChronicleDetails.clear()
+    PlayerAid.clear()
     chronicleDetails.dispose()
     inspector.dispose()
     dom.window.removeEventListener("pagehide", leaving)
