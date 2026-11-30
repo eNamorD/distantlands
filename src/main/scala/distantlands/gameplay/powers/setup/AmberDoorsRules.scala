@@ -37,11 +37,6 @@ sealed abstract class DoorsRule extends PlacedPawnEdificeRule:
     ChronicleTasks.lineageOf(ready, actor).toRight(
       OathViolation.InvalidEventOrder(s"${actor.value} has no lineage"))
 
-  /** The legacies `actor`'s lineage holds in `ready`, in lineage order. */
-  protected final def held(ready: ReadyGame, actor: PlayerId)
-      : Vector[LegacyState] =
-    ChronicleTasks.lineageOf(ready, actor).toVector.flatMap(lineage =>
-      ready.game.campaign.lineages.get(lineage).toVector.flatMap(_.legacies))
 
 /** Lost Doors (E05 ruined): the player draws 1 legacy, dormant, then
   * discards one dormant legacy they hold, the new one included, to the
@@ -89,8 +84,8 @@ case object LostDoors extends DoorsRule:
 
   private def discard(actor: PlayerId, decisionId: String): Operation =
     Branch((live, _) =>
-      held(live, actor).collect { case LegacyState(legacy, false) =>
-        legacy } match
+      ChronicleTasks.legaciesOf(live, actor).collect {
+        case LegacyState(legacy, false) => legacy } match
         case Vector() => Vector.empty
         case Vector(only) => discardOf(actor, _ => Some(only))
         case dormant => LegacyDraws.pick(decisionId, actor, dormant,
@@ -172,7 +167,8 @@ case object AmberDoors extends DoorsRule:
           "to draw 2 and activate one"))),
       Branch((live, pending) =>
         if !used(pending) then Vector.empty
-        else discardAll(actor, held(live, actor).map(_.id))),
+        else discardAll(actor,
+          ChronicleTasks.legaciesOf(live, actor).map(_.id))),
       Branch((live, pending) =>
         if !used(pending) then Vector.empty
         else LegacyDraws.top(live, Drawn) match

@@ -90,7 +90,7 @@ object ResolveLegacies:
           if Imperials.role(state, player).contains(Role.Exile) &&
             !bathed(player)
         steadfast = ChronicleLegacyRules.keepsOthersActive(state, player)
-        legacy <- legaciesOf(state, player)
+        legacy <- ChronicleTasks.legaciesOf(state, player)
           if legacy.active && !meets(catalog, state, legacy.id, player) &&
             !(steadfast && legacy.id != SteadfastCard.id)
       yield player -> legacy.id
@@ -122,7 +122,8 @@ object ResolveLegacies:
   def reactivation(player: PlayerId, notesOf: PowerId,
       reactivatedKey: NoteKey): Operation =
     Branch((state, _) =>
-      val dormant = legaciesOf(state, player).filterNot(_.active).map(_.id)
+      val dormant = ChronicleTasks.legaciesOf(state, player)
+        .filterNot(_.active).map(_.id)
         .filterNot(state.game.current.keptDormant)
       if dormant.isEmpty then Vector.empty
       else BuildOps((live, _) => Right(dormant.map(id => Flip(id,
@@ -138,7 +139,8 @@ object ResolveLegacies:
   def cap(player: PlayerId, decisionId: String, notesOf: PowerId,
       cappedKey: NoteKey): Operation =
     Branch((state, _) =>
-      val active = legaciesOf(state, player).filter(_.active).map(_.id)
+      val active = ChronicleTasks.legaciesOf(state, player)
+        .filter(_.active).map(_.id)
       val excess = active.size - MaxActive
       if excess <= 0 then Vector.empty
       else Vector(
@@ -168,11 +170,6 @@ object ResolveLegacies:
   private def lineageOf(ready: ReadyGame, player: PlayerId): LineageId =
     ready.game.current.player(player).get.lineage
 
-  private def legaciesOf(ready: ReadyGame, player: PlayerId)
-      : Vector[LegacyState] =
-    ready.game.campaign.lineages.get(lineageOf(ready, player)).toVector
-      .flatMap(_.legacies)
-
   private def line(key: NoteKey, args: NoteArg*): Operation =
     Note(noteId, _ => Some(key.sourceless(args*)))
 
@@ -185,7 +182,7 @@ object ResolveLegacies:
       val bathed = BathsRules.exempt(state, EdificeSide.Intact)
       val resolved = for
         player <- TurnOrder.order(state)
-        legacy <- legaciesOf(state, player) if !legacy.active
+        legacy <- ChronicleTasks.legaciesOf(state, player) if !legacy.active
       yield (player, legacy.id, meets(catalog, state, legacy.id, player))
       val (kept, settled) = resolved.partition((player, _, met) =>
         !met && bathed(player))

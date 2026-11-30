@@ -83,9 +83,8 @@ object LineageScoring:
     * re-ruled by the owner 2026-11-14). Chronicler, Score Lineage Points
     * and Iron Hand's scoring all read this set. */
   def unscored(ready: ReadyGame, player: PlayerId): Vector[LegacyId] =
-    ChronicleTasks.lineageOf(ready, player)
-      .flatMap(ready.game.campaign.lineages.get).toVector.flatMap(_.legacies)
-      .filter(_.active).map(_.id).filterNot(ready.game.current.scoredLegacies)
+    ChronicleTasks.legaciesOf(ready, player).filter(_.active).map(_.id)
+      .filterNot(ready.game.current.scoredLegacies)
 
   def steps(catalog: ExecutableCatalog): Vector[Operation] =
     Vector(Branch((state, _) =>

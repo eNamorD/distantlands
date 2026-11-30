@@ -69,9 +69,7 @@ case object Gatekeeper extends ContributingPower:
       holder: PlayerId): Vector[(PlayerId, LegacyId)] = for
     enemy <- TurnOrder.order(state)
       if enemy != holder
-    lineage <- ChronicleTasks.lineageOf(state, enemy).toVector
-    legacy <- state.game.campaign.lineages.get(lineage).toVector
-      .flatMap(_.legacies) if legacy.active
+    legacy <- ChronicleTasks.legaciesOf(state, enemy) if legacy.active
       if catalog.legacy(legacy.id).exists(card =>
         LegacyGoals.meeting(state, catalog, card)(holder))
   yield enemy -> legacy.id
