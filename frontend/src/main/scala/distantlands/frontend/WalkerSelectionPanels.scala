@@ -34,9 +34,7 @@ private[frontend] object WalkerSelectionPanels:
       controls)
     // The roll first, as the choose-amount panel draws it: a reroll or
     // modifier question is about the dice already rolled.
-    WalkerPanelSupport.rollFeedback(decision, panel)
-    panel.appendChild(text("h2", "", WalkerPanelSupport.decisionHeading(query)))
-    WalkerPanelSupport.statusFacts(decision.status, panel)
+    WalkerPanelSupport.header(decision, query, panel)
     panel.appendChild(text("p", "walker-many-instruction",
       if query.minOptions == query.maxOptions then s"Choose ${query.minOptions}."
       else if query.minOptions == 0 && query.maxOptions >=
@@ -85,10 +83,7 @@ private[frontend] object WalkerSelectionPanels:
       canControl: Boolean, panel: dom.Element, controls: TableControls): Unit =
     // The roll first, then what it came to, then the question about it: the
     // sacrifice question is only answerable by reading the attack.
-    WalkerPanelSupport.rollFeedback(decision, panel)
-    val heading = WalkerPanelSupport.decisionHeading(query)
-    panel.appendChild(text("h2", "", heading))
-    WalkerPanelSupport.statusFacts(decision.status, panel)
+    val heading = WalkerPanelSupport.header(decision, query, panel)
     panel.appendChild(text("p", "walker-amount-instruction",
       if query.minAmount == query.maxAmount then s"Enter ${query.minAmount}."
       else s"Enter ${query.minAmount} to ${query.maxAmount}."))

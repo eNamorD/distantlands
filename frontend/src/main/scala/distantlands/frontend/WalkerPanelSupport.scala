@@ -81,14 +81,6 @@ private[frontend] object WalkerPanelSupport:
     val decision = surface.decision
     val ask = ConsentAsking.asker(decision.decisionId, value, canControl,
       controls)
-    // An askable option asks its granters first (consent design,
-    // "Frontend"); any other is picked.
-    def picks(control: dom.html.Button, option: DecisionOptionState): Unit =
-      if option.state == "askable" then
-        control.classList.add("walker-choice-askable")
-        control.onclick = _ => ask(option, control)
-      else control.onclick = _ => controls.submitCommand(
-        resolveChooseOneCommand(decision, option))
     surface.step match
       case ParkedDecision.RecoverStep.Choice(query) =>
         panel.appendChild(text("h2", "", decisionHeading(query)))
@@ -107,7 +99,8 @@ private[frontend] object WalkerPanelSupport:
             else (option.label, "")
           val control = button(label, className)
           control.disabled = !canControl
-          picks(control, option)
+          answers(control, option, decision, ask, controls,
+            "walker-choice-askable")
           // Without the Supply the buy is withheld, not merely disabled, so
           // the control says why it cannot be used.
           if spendsSupply && !hasSupply then
@@ -130,7 +123,8 @@ private[frontend] object WalkerPanelSupport:
           val choose = button("Take facedown", "recover-relic-choice")
           choose.setAttribute("aria-label", s"Take ${option.label} facedown")
           choose.disabled = !canControl
-          picks(choose, option)
+          answers(choose, option, decision, ask, controls,
+            "walker-choice-askable")
           choice.appendChild(choose)
           relics.appendChild(choice)
           withholds(choose, option)
@@ -143,6 +137,32 @@ private[frontend] object WalkerPanelSupport:
     * keeps its control as it is and names its reason the same way. Any other
     * option is left as it is.
     */
+  /** Wires `control` to answer `decision` with `option`. An askable option
+    * asks its granters first (consent design, "Frontend") and is marked with
+    * `askableClass`; any other submits the answer at once.
+    */
+  private[frontend] def answers(control: dom.html.Button,
+      option: DecisionOptionState, decision: WalkerDecisionState,
+      ask: (DecisionOptionState, dom.html.Element) => Unit,
+      controls: TableControls, askableClass: String): Unit =
+    if option.state == "askable" then
+      control.classList.add(askableClass)
+      control.onclick = _ => ask(option, control)
+    else control.onclick = _ =>
+      controls.submitCommand(resolveChooseOneCommand(decision, option))
+
+  /** What opens most parked panels, in this order: the roll the question is
+    * asked after, the question as the heading, then the facts the server
+    * shows beside it. Returns the heading.
+    */
+  private[frontend] def header(decision: WalkerDecisionState,
+      query: DecisionQueryState, panel: dom.Element): String =
+    rollFeedback(decision, panel)
+    val heading = decisionHeading(query)
+    panel.appendChild(text("h2", "", heading))
+    statusFacts(decision.status, panel)
+    heading
+
   private[frontend] def withholds(control: dom.html.Button,
       option: DecisionOptionState): Unit =
     if option.state == "unavailable" then option.reason.fold(
@@ -159,9 +179,7 @@ private[frontend] object WalkerPanelSupport:
       controls)
     // The roll the question is asked after (a Campaign's relocation),
     // first, as on every panel a roll belongs beside.
-    rollFeedback(decision, panel)
-    panel.appendChild(text("h2", "", decisionHeading(query)))
-    statusFacts(decision.status, panel)
+    header(decision, query, panel)
     // The card a placement is about is not among its options; it is drawn
     // with the cards in hand (`temporaryHandPreview`), not here.
     // What this loop has already applied. A `Repeat` re-asks with the
@@ -215,13 +233,7 @@ private[frontend] object WalkerPanelSupport:
       option.card.filter(_ => option.badge.isEmpty)
         .flatMap(card => card.legacyGoal.map(_.text).orElse(card.rulesText))
         .foreach(HoverTip.set(choose, _))
-      // An askable option asks its granters first (consent design,
-      // "Frontend").
-      val askable = option.state == "askable"
-      if askable then choose.classList.add("walker-choice-askable")
-      choose.onclick = _ =>
-        if askable then ask(option, choose)
-        else controls.submitCommand(resolveChooseOneCommand(decision, option))
+      answers(choose, option, decision, ask, controls, "walker-choice-askable")
       // A battle plan is chosen by reading what it does, so its card is
       // drawn above its button -- beside it, never inside: the face is
       // itself a button that opens the inspector, and a click meant to

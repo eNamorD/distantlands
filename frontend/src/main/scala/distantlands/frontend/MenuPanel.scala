@@ -57,13 +57,9 @@ private[frontend] object MenuPanel:
       option.card.flatMap(_.rulesText)
         .foreach(HoverTip.set(choose, _))
       // An askable power asks its granters first; picking it outright is a
-      // start the engine refuses (consent design, "Frontend").
-      val askable = option.state == "askable"
-      if askable then choose.classList.add("walker-choice-askable")
-      choose.onclick = _ =>
-        if askable then ask(option, choose)
-        else controls.submitCommand(WalkerPanelSupport
-          .resolveChooseOneCommand(surface.decision, option))
+      // start the engine refuses.
+      WalkerPanelSupport.answers(choose, option, surface.decision, ask,
+        controls, "walker-choice-askable")
       row.appendChild(choose)
       WalkerPanelSupport.withholds(choose, option)
       // The action's rules, beside it (player aid design, "The `?`

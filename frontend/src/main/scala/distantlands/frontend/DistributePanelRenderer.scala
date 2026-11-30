@@ -19,9 +19,7 @@ private[frontend] object DistributePanelRenderer:
     val query = surface.query
     // A Campaign's placement is asked after the defense roll; the roll
     // comes first, as on every panel a roll belongs beside.
-    WalkerPanelSupport.rollFeedback(decision, panel)
-    panel.appendChild(text("h2", "", WalkerPanelSupport.decisionHeading(query)))
-    WalkerPanelSupport.statusFacts(decision.status, panel)
+    WalkerPanelSupport.header(decision, query, panel)
     distribute.filter(_.decisionId == decision.decisionId)
         .foreach { draft =>
       val rows = element("div", "distribute-slots")
