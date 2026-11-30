@@ -20,7 +20,6 @@ import distantlands.model._
   */
 object PeoplesFavorMob extends ContributingPower:
   val id: PowerId = PowerId("banner.peoples-favor.mob")
-  def source: RuleSourceRef = RuleSourceRef.Banner(Banner.PeoplesFavor.key)
 
   /** The player plays a card while holding the banner, Mob face up. */
   override def applicable(ctx: PowerCtx): Boolean =

@@ -40,7 +40,6 @@ class OperationAsksSuite extends munit.FunSuite:
   private def favorOnAlchemistBannedBy(granter: Option[PlayerId])
       : ContributingPower = new ContributingPower:
     def id: PowerId = ban
-    def source: RuleSourceRef = RuleSourceRef.GameRule(ban.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def operationRestrictions(catalog: ExecutableCatalog)
       : Vector[OperationRestriction] =

@@ -25,7 +25,7 @@ object ModifierOffers:
       case None => Vector.empty
       case Some(window) => powers.powers.filter(power =>
         power.resolution == PowerResolution.PlayerSelected &&
-        power.applicable(PowerCtx(powers.catalog, ready, actor, power.source,
+        power.applicable(PowerCtx(powers.catalog, ready, actor,
           window,
           Vector.empty, Sequence(Vector.empty, Some(window)),
           Some(procedure), useRestrictions = powers.useRestrictions)) &&

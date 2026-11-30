@@ -35,7 +35,6 @@ object ChroniclerCard extends Legacy(LegacyId("L02"), "Chronicler",
   * ruling 19). */
 case object Chronicler extends ContributingPower:
   val id: PowerId = ChroniclerCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleAfterResolveLegacies -> Vector(Transform(
       (ctx, ops) => ops :+ step(ctx.catalog))))

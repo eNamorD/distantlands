@@ -18,7 +18,7 @@ class SupplyStripSuite extends munit.FunSuite:
 
   /** The context of folding the cost window, a windowed `Sequence`. */
   private val folding: PowerCtx = PowerCtx(catalog, ready, actor,
-    RuleSourceRef.GameRule("test"), window, Vector("0"),
+    window, Vector("0"),
     Sequence(Vector.empty, Some(window)))
 
   test("the actor's payment is removed in the tree, in what a Branch " +

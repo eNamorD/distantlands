@@ -33,7 +33,6 @@ case object ProvingGrounds extends ContributingPower:
   val gained: NoteKey = NoteSupport.gainedKey(notes, "gained")
 
   val edifice: EdificeId = ProvingGroundsCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private def at(ctx: PowerCtx): Option[(PlayerId, SiteId)] =
     for
@@ -79,7 +78,6 @@ case object EmptyGrounds extends ContributingPower:
   val id: PowerId = ProvingGroundsCard.ruined.power.id
 
   val edifice: EdificeId = ProvingGroundsCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private def at(ctx: PowerCtx): Option[SiteId] =
     ctx.state.game.current.edificeSite(edifice, EdificeSide.Ruined)

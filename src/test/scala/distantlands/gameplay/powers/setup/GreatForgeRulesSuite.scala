@@ -110,7 +110,6 @@ class GreatForgeRulesSuite extends munit.FunSuite:
     * answer (R27). */
   private case object AskInWindow extends ContributingPower:
     val id: PowerId = PowerId("test.setup.ask-in-window")
-    val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     val contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.SetupPawnPlaced -> Vector(OfferResolution(ctx =>
         Option.when(SetupPawnPlacement.latest(ctx.answered)

@@ -43,7 +43,6 @@ class ConsentPowersSuite extends munit.FunSuite:
   /** A power waivable only on its options. */
   private object TargetBarrier extends ContributingPower:
     val id: PowerId = PowerId("test.target-barrier")
-    val source: RuleSourceRef = RuleSourceRef.Site(NarrowPassSite.id)
     private val at = PowerSourceRef.Site(NarrowPassSite.id)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.CampaignTargetSelection -> Vector(OptionRestriction(

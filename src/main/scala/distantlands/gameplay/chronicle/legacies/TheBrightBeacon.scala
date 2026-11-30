@@ -29,7 +29,6 @@ object TheBrightBeaconCard extends Legacy(LegacyId("L24"), "The Bright Beacon",
   * the Dispossessed with The Bright Beacon". */
 case object TheBrightBeacon extends ContributingPower:
   val id: PowerId = TheBrightBeaconCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   /** The newcomers the Dispossessed give. */

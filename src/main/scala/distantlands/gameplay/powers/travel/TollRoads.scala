@@ -233,7 +233,6 @@ case object TollRoads extends ContributingPower:
       case _ => Sending.Barred(sentNoFavor(card, them))
 
   val cardId: DenizenId = TollRoadsCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(TollRoadsCard.power)
 

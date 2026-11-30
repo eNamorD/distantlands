@@ -33,7 +33,6 @@ class PlanOfferRestrictionSuite extends munit.FunSuite:
   private final case class ForbidsDefenderPlan(forbidden: DecisionOptionRef,
       noted: Boolean) extends ContributingPower:
     val id: PowerId = PowerId("test.forbids-defender-plan")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     override def noteKeys: Vector[NoteKey] = Vector(barred)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.CampaignDefenderBattlePlans -> Vector(OptionRestriction(

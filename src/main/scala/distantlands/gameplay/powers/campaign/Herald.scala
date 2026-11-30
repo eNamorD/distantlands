@@ -48,7 +48,6 @@ case object Herald extends ContributingPower:
   val gained: NoteKey = NoteSupport.gainedFromKey(notes, "gained")
 
   val cardId: DenizenId = HeraldCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(HeraldCard.power)
   override def narratedDecisions: Set[String] = Set(Herald.decisionId)

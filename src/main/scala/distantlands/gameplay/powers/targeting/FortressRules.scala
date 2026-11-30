@@ -63,7 +63,6 @@ sealed abstract class FortressRule extends ContributingPower:
   protected def shields(catalog: ExecutableCatalog, ready: ReadyGame,
       attacker: PlayerId, defender: PlayerId): Boolean
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   final override lazy val resolution: PowerResolution =
     CatalogResolution.of(power)
 

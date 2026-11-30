@@ -38,7 +38,6 @@ case object ChaosCult extends ContributingPower:
     NotePart.Text(" took "), NotePart.Arg(1), NotePart.Text(" from "),
     NotePart.Arg(2), NotePart.Text(".")))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   override def noteKeys: Vector[NoteKey] = notes.declared
 

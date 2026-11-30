@@ -24,7 +24,6 @@ class EnclosingProcedureSuite extends munit.FunSuite:
   private def spy(name: String, chosen: PowerResolution): ContributingPower =
     new ContributingPower:
       def id: PowerId = PowerId(name)
-      def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       override def resolution: PowerResolution = chosen
       def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
         PowerWindow.MusterSourceSelection -> Vector.empty,

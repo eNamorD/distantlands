@@ -14,7 +14,6 @@ import distantlands.model._
   */
 case object CouncilArbiter extends ContributingPower:
   val id: PowerId = CouncilArbiterCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
 /** Festival District (E21, intact): "**WHEN NEGOTIATING:** Players may
@@ -26,5 +25,4 @@ case object CouncilArbiter extends ContributingPower:
   */
 case object FestivalDistrict extends ContributingPower:
   val id: PowerId = FestivalDistrictCard.intact.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

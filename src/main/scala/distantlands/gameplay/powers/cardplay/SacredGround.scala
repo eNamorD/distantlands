@@ -17,7 +17,6 @@ case object SacredGround extends ContributingPower:
   val edifice: EdificeId = SacredGroundCard.id
   val id: PowerId = SacredGroundCard.intact.power.id
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private val notes = NoteSet(id)
   notes.include(VisionPlay.notes)

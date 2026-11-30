@@ -50,7 +50,6 @@ case object ForcedLabor extends ContributingPower:
   def free(site: SiteId): DecisionOptionRef.Button = PayOrAsk.free(site.value)
 
   val cardId: DenizenId = ForcedLaborCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(ForcedLaborCard.power)
 

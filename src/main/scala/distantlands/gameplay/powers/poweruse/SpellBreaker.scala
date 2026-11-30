@@ -24,7 +24,6 @@ object SpellBreakerCard extends Denizen(DenizenId("162"), "Spell Breaker", Suit.
   */
 case object SpellBreaker extends ContributingPower with PowerUseRestriction:
   val id: PowerId = SpellBreakerCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   override def powerUseRestrictions: Vector[PowerUseRestriction] =
     Vector(this)

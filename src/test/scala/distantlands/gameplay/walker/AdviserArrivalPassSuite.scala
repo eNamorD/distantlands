@@ -27,7 +27,6 @@ class AdviserArrivalPassSuite extends munit.FunSuite:
       follow: AdviserArrivals => Vector[CoreOperation])
       extends FollowsArrivals:
     def id: PowerId = PowerId(name)
-    def source: RuleSourceRef = RuleSourceRef.GameRule(name)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     def onArrival(arrived: AdviserArrivals): Option[ArrivalFollowUp] =
       val cards = arrived.arrivals.map(_.card)

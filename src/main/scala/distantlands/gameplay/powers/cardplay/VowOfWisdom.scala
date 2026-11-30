@@ -33,7 +33,6 @@ case object VowOfWisdom extends ContributingPower:
   val cardId: DenizenId = VowOfWisdomCard.id
   val id: PowerId = VowOfWisdomCard.power.id
   val Secrets: Int = 1
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.SearchPlayAdviser -> Vector(Transform((ctx, children) =>

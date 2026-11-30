@@ -38,7 +38,6 @@ case object VowOfPeaceContribution extends ContributingPower:
     NotePart.Text("The attacker cannot sacrifice against "), NotePart.Arg(0),
     NotePart.Text(".")))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(

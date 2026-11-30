@@ -32,7 +32,6 @@ case object SecretPolice extends ContributingPower:
   val cardId: DenizenId = SecretPoliceCard.id
   val id: PowerId = SecretPoliceCard.power.id
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private val notes = NoteSet(id)
   /** "Cannot play a Vision faceup without ruler's consent.": the reason of

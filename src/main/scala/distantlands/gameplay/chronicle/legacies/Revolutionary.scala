@@ -30,7 +30,6 @@ object RevolutionaryCard extends Legacy(LegacyId("L15"), "Revolutionary",
   * "p2 discarded 3 denizens with Revolutionary" (R12). */
 case object Revolutionary extends ContributingPower:
   val id: PowerId = RevolutionaryCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleAfterBuildEdifice -> Vector(Transform(
       (ctx, ops) => ops :+ step(ctx.catalog))))

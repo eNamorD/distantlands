@@ -91,7 +91,6 @@ trait BattlePlan extends ContributingPower:
         case _ => false
       })
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   final override def resolution: PowerResolution = PowerResolution.Automatic
 
   final override lazy val contributions: Map[PowerWindow, Vector[Contribution]] =

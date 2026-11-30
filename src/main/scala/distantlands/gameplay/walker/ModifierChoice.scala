@@ -67,7 +67,7 @@ final class ModifierChoice(val actor: PlayerId, modifierWindow: PowerWindow,
     ref <- DecisionOptionRef.ofCard(card)
     shown <- DecisionOption.forRef(ref)
   yield
-    val ctx = PowerCtx(pass.powers.catalog, pass.state, actor, power.source,
+    val ctx = PowerCtx(pass.powers.catalog, pass.state, actor,
       modifierWindow,
       Vector.empty, this, pass.procedure, pass.answered,
       pass.powers.useRestrictions)

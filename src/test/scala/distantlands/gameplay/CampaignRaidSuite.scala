@@ -223,7 +223,6 @@ class CampaignRaidSuite extends munit.FunSuite:
   /** Drops every Raid's consequences: the seam Keep relies on. */
   private object DropsRaidConsequences extends ContributingPower:
     val id: PowerId = PowerId("test.drops-raid-consequences")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.CampaignRaidConsequences ->
         Vector(Transform((_, _) => Vector.empty)))

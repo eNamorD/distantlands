@@ -23,7 +23,6 @@ object ArbiterCard extends Legacy(LegacyId("L23"), "Arbiter",
   * before the roll. */
 case object Arbiter extends ContributingPower:
   val id: PowerId = ArbiterCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
 /** Arbiter's step, a triggered walker procedure the driver starts at a

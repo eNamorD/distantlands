@@ -84,7 +84,6 @@ case object SchoolOfVines extends OnEdificeFace:
   val edifice: EdificeId = SchoolOfVinesCard.id
   val side: EdificeSide = EdificeSide.Intact
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution = CatalogResolution.of(printed)
   override def selectionCard: Option[CardId] = Some(edifice)
   override def selectionWindows: Set[PowerWindow] =

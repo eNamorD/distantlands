@@ -57,7 +57,6 @@ case object GraspingVines extends ContributingPower:
   def free(site: SiteId): DecisionOptionRef.Button = PayOrAsk.free(site.value)
 
   val cardId: DenizenId = GraspingVinesCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(GraspingVinesCard.power)
 

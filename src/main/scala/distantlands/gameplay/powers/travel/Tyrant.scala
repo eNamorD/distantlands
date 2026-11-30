@@ -34,7 +34,6 @@ object TyrantCard extends Denizen(DenizenId("111"), "Tyrant", Suit.Order) with L
 case object Tyrant extends ContributingPower:
   val cardId: DenizenId = TyrantCard.id
   val id: PowerId = TyrantCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   val Warbands: Int = 1
   private val notes = NoteSet(id)
   /** "Killed {n} {Blue} warband at {site}." */

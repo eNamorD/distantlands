@@ -35,7 +35,6 @@ object ReformerCard extends Legacy(LegacyId("L35"), "Reformer",
   * Reformer". */
 case object Reformer extends ContributingPower:
   val id: PowerId = ReformerCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleStartOfThrone -> Vector(Transform(
       (ctx, ops) => ops :+ step(ctx.catalog))))

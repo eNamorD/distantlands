@@ -30,7 +30,6 @@ import distantlands.model._
 case object BoilingLakeTravel extends ContributingPower:
   val edifice: EdificeId = BoilingLakeCard.id
   val id: PowerId = BoilingLakeCard.intact.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   val Warbands: Int = 2
   private val notes = NoteSet(id)
   /** "Killed {2} {Blue} warbands." */

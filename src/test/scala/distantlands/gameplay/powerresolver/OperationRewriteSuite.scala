@@ -31,7 +31,7 @@ class OperationRewriteSuite extends munit.FunSuite:
 
   /** The context of folding `operation` at `window`, with `foldState`. */
   private def foldingCtx(operation: Operation): PowerCtx =
-    PowerCtx(catalog, foldState, actor, RuleSourceRef.GameRule("test"), window,
+    PowerCtx(catalog, foldState, actor, window,
       Vector("0"), operation)
 
   /** The context of folding a windowed `Sequence`. */

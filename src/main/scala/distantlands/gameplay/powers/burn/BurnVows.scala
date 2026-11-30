@@ -40,7 +40,6 @@ sealed abstract class BurnVow extends TakesBurns:
   /** Whether `resource` is the one it takes. */
   protected def takes(resource: Piece.Counted): Boolean
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   /** The player holding the card faceup, if any. */
   final def holderOf(ready: ReadyGame): Option[PlayerId] =

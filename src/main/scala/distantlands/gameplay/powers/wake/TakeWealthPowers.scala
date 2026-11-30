@@ -25,7 +25,6 @@ import distantlands.model._
   */
 case object TakeWealthLimit extends ContributingPower:
   val id: PowerId = PowerId("site.take-wealth")
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] =
     Map(PowerWindow.WakeTakeWealth -> Vector(
@@ -57,7 +56,6 @@ case object TakeWealthLimit extends ContributingPower:
   * words are unchanged. A game rule, not a printed power. */
 case object TakeWealthPawnGate extends ContributingPower:
   val id: PowerId = PowerId("rule.take-wealth.enemy-pawns")
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] =
     Map(PowerWindow.WakeTakeWealth -> Vector(

@@ -32,7 +32,6 @@ object TheStandardBearerCard extends Legacy(LegacyId("L18"), "The Standard Beare
   * the shared bank no longer holds it. */
 case object TheStandardBearer extends ContributingPower:
   val id: PowerId = TheStandardBearerCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.SetupPawnPlaced -> Vector(OfferResolution(ctx =>
       SetupPawnPlacement.latest(ctx.answered).map(_._1)

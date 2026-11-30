@@ -27,7 +27,6 @@ object AncestralLandsCard extends Legacy(LegacyId("L08"), "Ancestral Lands",
   */
 case object AncestralLands extends ContributingPower:
   val id: PowerId = AncestralLandsCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   /** Folds after every other Travel power, Special Envoy included. */
   val Priority: Int = SpecialEnvoy.Priority + 1
   override def priority: Int = AncestralLands.Priority

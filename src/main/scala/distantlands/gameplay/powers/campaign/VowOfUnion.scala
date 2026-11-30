@@ -79,7 +79,6 @@ case object VowOfUnion extends ContributingPower:
     NotePart.Arg(0), NotePart.Text(" moved "), NotePart.Arg(1),
     NotePart.Text(" from their board to sites.")))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] =
     Set(directionDecisionId, arrangeDecisionId)

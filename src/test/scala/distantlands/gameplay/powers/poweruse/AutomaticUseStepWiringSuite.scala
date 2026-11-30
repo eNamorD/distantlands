@@ -35,7 +35,6 @@ class AutomaticUseStepWiringSuite extends munit.FunSuite:
   private object RefusesEveryUseUnlessP3Consents extends ContributingPower
       with PowerUseRestriction:
     val id: PowerId = PowerId("test.refuses-every-use-waivably")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def powerUseRestrictions: Vector[PowerUseRestriction] =
       Vector(this)
@@ -65,11 +64,11 @@ class AutomaticUseStepWiringSuite extends munit.FunSuite:
       Operation)] = Vector(
     ("Threatening Roar", ThreateningRoar,
       PowerWindow.ActionCardPlayedFaceup, CardPlayedFaceup(
-        ThreateningRoarCard.id, p1, RuleSourceRef.GameRule(
-          ThreateningRoar.id.value))),
+        ThreateningRoarCard.id, p1, RuleSourceRef.Adviser(p1,
+          ThreateningRoarCard.id))),
     ("Conspiracy", ConspiracyWhenPlayed, PowerWindow.ActionCardPlayedFaceup,
-      CardPlayedFaceup(VisionRules.Conspiracy, p1, RuleSourceRef.GameRule(
-        ConspiracyWhenPlayed.id.value))),
+      CardPlayedFaceup(VisionRules.Conspiracy, p1, RuleSourceRef.Adviser(p1,
+        VisionRules.Conspiracy))),
     ("Tyrant", Tyrant, PowerWindow.TravelCost, p2Travels),
     ("Hospitality", Hospitality, PowerWindow.TravelCost,
       p2Travels),

@@ -25,7 +25,6 @@ object MatchmakerCard extends Legacy(LegacyId("L14"), "Matchmaker",
   * This power hooks no window. Line: "p3 kept a legacy for p2 with Matchmaker". */
 case object Matchmaker extends ContributingPower:
   val id: PowerId = MatchmakerCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   private val notes = NoteSet(ProcedureNotes.id(TriggeredProcedureRef.Setup))

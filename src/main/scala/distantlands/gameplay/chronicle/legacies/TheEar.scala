@@ -34,7 +34,6 @@ object TheEarCard extends Legacy(LegacyId("L19"), "The Ear",
   * with The Ear". */
 case object TheEar extends ContributingPower:
   val id: PowerId = TheEarCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   /** The ACTION half's lines: a power listed in both catalogs declares the
     * same notes in each. */

@@ -18,7 +18,6 @@ class ChronicleWindowsSuite extends munit.FunSuite:
   private final case class PointPerWindow(lineage: LineageId,
       windows: Vector[PowerWindow]) extends ContributingPower:
     val id: PowerId = PowerId("test.chronicle.point-per-window")
-    val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     val contributions: Map[PowerWindow, Vector[Contribution]] =
       windows.map(window => window -> Vector[Contribution](Transform(
         (_, ops) => ops :+ BuildOps((_, _) =>

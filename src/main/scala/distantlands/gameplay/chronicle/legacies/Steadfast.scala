@@ -3,7 +3,7 @@ package distantlands.gameplay.chronicle.legacies
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
 import distantlands.model.{Cost, LegacyId, PowerId, PowerWindow,
-  RuleSourceRef, Suit}
+  Suit}
 
 object SteadfastCard extends Legacy(LegacyId("L03"), "Steadfast",
     LegacyGoal.MostSites, Suit.Discord):
@@ -21,5 +21,4 @@ object SteadfastCard extends Legacy(LegacyId("L03"), "Steadfast",
   * window. */
 case object Steadfast extends ContributingPower:
   val id: PowerId = SteadfastCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

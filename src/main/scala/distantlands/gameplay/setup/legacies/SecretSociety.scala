@@ -30,7 +30,6 @@ object SecretSocietyCard extends Legacy(LegacyId("L28"), "Secret Society",
   * took a Vision as a facedown adviser with Secret Society". */
 case object SecretSociety extends ContributingPower:
   val id: PowerId = SecretSocietyCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.SetupWorldDeck -> Vector(Transform((_, ops) => ops :+ step)))
 

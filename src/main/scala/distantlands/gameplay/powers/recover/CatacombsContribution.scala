@@ -34,7 +34,6 @@ case object CatacombsContribution extends ContributingPower:
   val emptyRelicDeck: String = "The relic deck is empty"
 
   val cardId: DenizenId = CatacombsCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(CatacombsCard.power)
   override def selectionCard: Option[CardId] = Some(cardId)

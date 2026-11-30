@@ -1,7 +1,7 @@
 package distantlands.gameplay.powerresolver
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.model.{Answered, CampaignPlanOffer, CardId, CoreOperation, Decide, DecisionOptionRef, EdificeId, EdificeSide, NoteKey, OathViolation, OfferedPlan, OfferedReroll, OfferedResolution, Operation, OperationRestriction, OptionReason, PlayerId, PowerId, LogNote, PowerResolution, PowerSourceRef, PowerWindow, ProcedureRef, ReadyGame, RerollOffer, ResolutionOffer, RuleSourceRef}
+import distantlands.model.{Answered, CampaignPlanOffer, CardId, CoreOperation, Decide, DecisionOptionRef, EdificeId, EdificeSide, NoteKey, OathViolation, OfferedPlan, OfferedReroll, OfferedResolution, Operation, OperationRestriction, OptionReason, PlayerId, PowerId, LogNote, PowerResolution, PowerSourceRef, PowerWindow, ProcedureRef, ReadyGame, RerollOffer, ResolutionOffer}
 
 /** Everything a contribution may read at the node it hooks. Carries no
   * mutable state: `catalog` is the card catalog the walk runs, for a power
@@ -18,7 +18,6 @@ final case class PowerCtx(
       * on a `Decide` reads from `operation`.
       */
     actor: PlayerId,
-    source: RuleSourceRef,
     window: PowerWindow,
     nodePath: Vector[String],
     /** Exact windowed operation a contribution is being collected for. */
@@ -213,7 +212,6 @@ trait ResolutionHost extends Operation:
   */
 trait ContributingPower extends NotingPower:
   def id: PowerId
-  def source: RuleSourceRef
   def priority: Int = 0
   /** The windows this power hooks and what it contributes at each. It must
     * be pure and give the same result on every call for a given instance:
@@ -277,10 +275,11 @@ trait ContributingPower extends NotingPower:
 object ContributingPower:
 
   /** The single deterministic ordering used everywhere contributions are
-    * chained (spec decision 10c).
-    */
-  def sortKey(power: ContributingPower): (Int, String, String) =
-    (power.priority, power.source.stableKey, power.id.value)
+    * chained (spec decision 10c): priority, then power id. The id breaks
+    * ties, and its prefix puts banner powers before card powers and site
+    * powers after them (`banner.` < `denizen.` .. `rule.` < `site.`). */
+  def sortKey(power: ContributingPower): (Int, String) =
+    (power.priority, power.id.value)
 
 /** A selected modifier that discards its own card before its action ends,
   * so the active-modifier rule must not hold that card in play. A rare

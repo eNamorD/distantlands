@@ -27,7 +27,6 @@ object WealthyCard extends Legacy(LegacyId("L31"), "Wealthy",
   * favor from the shared bank with Wealthy". */
 case object Wealthy extends ContributingPower:
   val id: PowerId = WealthyCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.SetupPawnPlaced -> Vector(OfferResolution(ctx =>
       SetupPawnPlacement.latest(ctx.answered).map(_._1)

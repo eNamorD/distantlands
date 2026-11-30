@@ -26,7 +26,6 @@ sealed abstract class ForgeRule extends ContributingPower:
   def edifice: EdificeId
   protected def side: EdificeSide
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private def at(ctx: PowerCtx): Option[(PlayerId, SiteId)] =
     for

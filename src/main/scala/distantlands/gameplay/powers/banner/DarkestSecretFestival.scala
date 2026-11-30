@@ -41,7 +41,6 @@ import distantlands.model._
 case object DarkestSecretFestival extends ContributingPower
     with PowerUseRestriction:
   val id: PowerId = PowerId("banner.darkest-secret.festival")
-  def source: RuleSourceRef = RuleSourceRef.Banner(Banner.DarkestSecret.key)
 
   private val notes = NoteSet(id)
   /** "Held the festival at {Deep Woods}". */

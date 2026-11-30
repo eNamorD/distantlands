@@ -28,7 +28,6 @@ object RivalCard extends Legacy(LegacyId("L17"), "Rival",
   * protected 2 denizens with Rival" (R12). */
 case object Rival extends ContributingPower:
   val id: PowerId = RivalCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   def decisionId(player: PlayerId): String =

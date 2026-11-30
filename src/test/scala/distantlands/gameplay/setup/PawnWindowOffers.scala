@@ -17,7 +17,7 @@ object PawnWindowOffers:
       : Option[ResolutionOffer] =
     val placed = Vector(Answered(SetupProcedure.pawnDecisionId(placer),
       ChooseOneAnswer(DecisionOptionRef.Site(site)), placer))
-    val ctx = PowerCtx(catalog, ready, placer, power.source,
+    val ctx = PowerCtx(catalog, ready, placer,
       PowerWindow.SetupPawnPlaced, Vector.empty,
       OrderedWindow(placer, Vector.empty), answered = placed)
     power.contributions(PowerWindow.SetupPawnPlaced)

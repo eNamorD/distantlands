@@ -33,7 +33,6 @@ case object BeastTamer extends ContributingPower:
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   val cardId: DenizenId = BeastTamerCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private val barring: OptionRestriction = OptionRestriction(
     (ctx, ref) => Option.when(bars(ctx, ref))(

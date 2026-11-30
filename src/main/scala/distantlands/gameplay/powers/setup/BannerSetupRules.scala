@@ -56,7 +56,6 @@ object TomeGuardiansCard extends Edifice(EdificeId("E18"), Suit.Order):
 abstract class RuinedSetupSteps extends ContributingPower:
   def edifice: EdificeId
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private def at(ctx: PowerCtx): Option[SiteId] =
     ctx.state.game.current.edificeSite(edifice, EdificeSide.Ruined)

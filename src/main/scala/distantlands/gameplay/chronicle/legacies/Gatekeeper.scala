@@ -31,7 +31,6 @@ object GatekeeperCard extends Legacy(LegacyId("L32"), "Gatekeeper",
   * "p2 took Seer from p3 with Gatekeeper" (R4). */
 case object Gatekeeper extends ContributingPower:
   val id: PowerId = GatekeeperCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleBeforeResolveLegacies -> Vector(Transform(
       (ctx, ops) => ops :+ step(ctx.catalog))))

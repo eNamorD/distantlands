@@ -36,7 +36,6 @@ object OathsOfLoyaltyCard extends Legacy(LegacyId("L25"), "Oaths of Loyalty",
   * of Loyalty", "p2 buried Fae Merchant with Oaths of Loyalty". */
 case object OathsOfLoyalty extends ContributingPower:
   val id: PowerId = OathsOfLoyaltyCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   /** The most faceup advisers the holder keeps (ruling 15). */

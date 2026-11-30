@@ -65,7 +65,7 @@ class ThreateningRoarSuite extends munit.FunSuite:
 
   test("its effect is an automatic use of the card's player"):
     val played = CardPlayedFaceup(ThreateningRoarCard.id, p1,
-      RuleSourceRef.GameRule(ThreateningRoar.id.value))
+      RuleSourceRef.Adviser(p1, ThreateningRoarCard.id))
     assertEquals(AppendedAutomaticUses.at(ThreateningRoar,
       PowerWindow.ActionCardPlayedFaceup, played), Vector(
       AppendedAutomaticUses.Named(p1, ThreateningRoar.id,

@@ -39,7 +39,6 @@ case object VowOfBeastkin extends ContributingPower:
   val gained: NoteKey = notes.borrow(ExtraWarbands.gained)
 
   val cardId: DenizenId = VowOfBeastkinCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.MusterSourceSelection -> Vector(OptionRestriction(refused)),

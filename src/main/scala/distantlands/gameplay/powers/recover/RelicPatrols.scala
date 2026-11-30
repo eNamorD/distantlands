@@ -53,7 +53,6 @@ sealed abstract class PatrolRule extends ContributingPower:
   /** The menu's reason while the ruler may be asked. */
   def askedConsent: NoteKey
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   /** The card the consent prompt and the log name. */
   final def card: PowerSourceRef = PowerSourceRef.Card(edifice)
 

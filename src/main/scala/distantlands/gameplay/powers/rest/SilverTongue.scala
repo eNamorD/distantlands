@@ -33,7 +33,6 @@ case object SilverTongue extends PhasePower with ContributingPower:
   private val limit = HolderAdviserLimit(cardId, HolderLimit)
 
   def timing: PowerTiming = PowerTiming.Rest
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   private val notes = NoteSet(id)
   notes.include(NoteSupport.notes)
   override def noteKeys: Vector[NoteKey] = notes.declared

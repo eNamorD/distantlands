@@ -293,7 +293,6 @@ class ChronicleSunSuite extends munit.FunSuite:
     // go to p2.
     final case class NamesP2() extends ContributingPower:
       val id: PowerId = PowerId("test.chronicle.names-p2")
-      val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       val contributions: Map[PowerWindow, Vector[Contribution]] = Map(
         PowerWindow.ChronicleRevealRelics -> Vector(Transform((_, ops) =>
           ops :+ BuildOps((_, _) => Right(Vector(

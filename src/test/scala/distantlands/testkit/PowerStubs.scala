@@ -11,15 +11,13 @@ object PowerStubs:
     * else, for the cases that need one power speaking at two windows. */
   final case class ContributingStub(id: PowerId,
       contributions: Map[PowerWindow, Vector[Contribution]])
-      extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
+      extends ContributingPower
 
   /** Stub of ContributingPower: player-selected, applicable at exactly the
     * window `at` and nowhere else, so which window a call site consulted is
     * observable from whether the power is offered. */
   final case class WindowScopedStub(id: PowerId, at: PowerWindow)
       extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def resolution: PowerResolution = PowerResolution.PlayerSelected
     override def applicable(ctx: PowerCtx): Boolean = ctx.window == at
@@ -32,7 +30,6 @@ object PowerStubs:
       fn: (PowerCtx, Vector[Operation]) => Vector[Operation],
       override val resolution: PowerResolution = PowerResolution.Automatic)
       extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(hook -> Vector(Transform(fn)))
 
@@ -42,7 +39,6 @@ object PowerStubs:
   final case class RestrictionStub(id: PowerId, hook: PowerWindow,
       fn: (PowerCtx, Operation) => Option[OathViolation])
       extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(hook -> Vector(Restriction(fn)))
 
@@ -50,7 +46,6 @@ object PowerStubs:
     * restriction. */
   final case class OperationRestrictionStub(id: PowerId,
       restriction: OperationRestriction) extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def operationRestrictions(catalog: ExecutableCatalog)
       : Vector[OperationRestriction] =
@@ -75,7 +70,6 @@ object PowerStubs:
   final case class OptionHidingStub(id: PowerId, hook: PowerWindow,
       forbidden: Set[DecisionOptionRef], says: Boolean = true)
       extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(hook -> Vector(OptionRestriction(
         (_, ref) => Option.when(forbidden(ref))(hiddenByTest),
@@ -85,7 +79,6 @@ object PowerStubs:
     * and says so. */
   final case class ActionForbiddingStub(id: PowerId, hook: PowerWindow)
       extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(hook -> Vector(Restriction((_, _) => Some(hiddenByTest),
         (_, _) => Some(LogNote(Some(hideSource), "forbade", Vector.empty)))))

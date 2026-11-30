@@ -34,7 +34,6 @@ object TheNeedleCard extends Legacy(LegacyId("L05"), "The Needle",
   */
 case object TheNeedle extends ExecutedTrigger:
   val id: PowerId = TheNeedleCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   def decisionId(banner: Banner): String = s"power.the-needle.${banner.key}"

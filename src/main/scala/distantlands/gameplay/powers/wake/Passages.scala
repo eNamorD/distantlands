@@ -95,7 +95,6 @@ case object HiddenPassages extends PassagesPower with ContributingPower
   val decisionId: String = "power.hidden-passages.site"
   protected val heading: String =
     "Hidden Passages: place your pawn at which site?"
-  val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   val card: PowerSourceRef = PowerSourceRef.Card(edifice)
   private val notes = NoteSet(id)
   val placed: NoteKey = PawnMoves.placedKey(notes, NoteKey.Used)

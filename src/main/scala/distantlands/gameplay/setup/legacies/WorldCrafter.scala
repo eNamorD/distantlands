@@ -28,7 +28,6 @@ object WorldCrafterCard extends Legacy(LegacyId("L13"), "World Crafter",
   * Forgotten Sites with World Crafter". */
 case object WorldCrafter extends ContributingPower:
   val id: PowerId = WorldCrafterCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   /** The question for slot `slot`, counted from 1 in Hinterward order. */

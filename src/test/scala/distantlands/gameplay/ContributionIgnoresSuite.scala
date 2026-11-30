@@ -19,7 +19,6 @@ class ContributionIgnoresSuite extends munit.FunSuite:
       ignoring: (PowerCtx, ContributingPower) => Boolean = (_, _) => false)
       : ContributingPower = new ContributingPower:
     def id: PowerId = PowerId(name)
-    def source: RuleSourceRef = RuleSourceRef.GameRule(name)
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(window -> Vector(Transform((_, ops) => ops)))
     override def ignores(ctx: PowerCtx, candidate: ContributingPower): Boolean =
@@ -27,7 +26,7 @@ class ContributionIgnoresSuite extends munit.FunSuite:
 
   private def ctxAt(operation: Operation)(candidate: ContributingPower)
       : PowerCtx = PowerCtx(catalog, Table.start.ready, actor,
-    candidate.source, window, Vector.empty, operation)
+    window, Vector.empty, operation)
 
   private def survivors(powers: Vector[ContributingPower], operation: Operation)
       : Vector[PowerId] = ContributionCollector.gather(window,
@@ -42,7 +41,6 @@ class ContributionIgnoresSuite extends munit.FunSuite:
     // the context-free shouldIgnore.
     val quiet = new ContributingPower:
       def id: PowerId = PowerId("test.quiet")
-      def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       def contributions: Map[PowerWindow, Vector[Contribution]] =
         Map(window -> Vector.empty)
       override def shouldIgnore(candidate: ContributingPower): Boolean =

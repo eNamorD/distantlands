@@ -27,7 +27,6 @@ object PopulistCard extends Legacy(LegacyId("L16"), "Populist",
   * favor", or with no remainder the same without its last words (R15). */
 case object Populist extends ContributingPower:
   val id: PowerId = PopulistCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.SetupBanks -> Vector(Transform((_, ops) => ops :+ step)))
 

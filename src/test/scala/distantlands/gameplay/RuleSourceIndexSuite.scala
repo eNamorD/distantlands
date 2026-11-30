@@ -39,7 +39,7 @@ class RuleSourceIndexSuite extends munit.FunSuite:
     assertEquals(facts.collect { case IndexedRuleSource(
       adviser: RuleSourceRef.Adviser, _, _, _) => adviser }.size, 1)
     assertEquals(facts, RuleSourceIndex.enumerate(catalog, ready))
-    assertEquals(facts.map(_.source.stableKey).distinct.size, facts.size)
+    assertEquals(facts.map(_.source).distinct.size, facts.size)
 
   test("site relics retain site identity, orientation, and declared handlers"):
     val ready = board
@@ -50,8 +50,6 @@ class RuleSourceIndexSuite extends munit.FunSuite:
       "Sticky Fire's source")
     val printedRelic = present(catalog.relics.find(_.id.value == relic.value),
       "Sticky Fire in the catalog")
-    assertEquals(indexed.source.stableKey,
-      s"site-relic:${siteId.value}:${relic.value}")
     assertEquals(indexed.powerIds, printedRelic.powers.map(power => power.id))
     // The board lays Sticky Fire facedown.
     assertEquals(indexed.face, RuleSourceFace.FaceDown)
@@ -63,8 +61,8 @@ class RuleSourceIndexSuite extends munit.FunSuite:
       .darkestSecret(Some(p2), 2, face = DarkestSecretFace.Festival).ready
     val banners = RuleSourceIndex.enumerate(catalog, changed).filter(
       _.source.isInstanceOf[RuleSourceRef.Banner])
-    assertEquals(banners.map(_.source.stableKey),
-      Vector("banner:peoples-favor", "banner:darkest-secret"))
+    assertEquals(banners.map(_.source), Vector(
+      RuleSourceRef.Banner("peoples-favor"), RuleSourceRef.Banner("darkest-secret")))
     assertEquals(banners.map(_.face),
       Vector(RuleSourceFace.GrandCouncil, RuleSourceFace.Festival))
     assertEquals(banners.map(_.state), Vector(
@@ -84,8 +82,8 @@ class RuleSourceIndexSuite extends munit.FunSuite:
         FoundationState(FoundationFace.Altered, Set(arbiter, ironHand)))))
     val foundations = RuleSourceIndex.enumerate(catalog, altered).filter(
       _.source.isInstanceOf[RuleSourceRef.Foundation])
-    assertEquals(foundations.map(_.source.stableKey),
-      FoundationNumber.all.map(number => s"foundation:${number.value}"))
+    assertEquals(foundations.map(_.source),
+      FoundationNumber.all.map(RuleSourceRef.Foundation(_)))
     assertEquals(foundations.map(_.face), Vector(
       RuleSourceFace.Normal, RuleSourceFace.Normal, RuleSourceFace.Altered,
       RuleSourceFace.Normal, RuleSourceFace.Normal, RuleSourceFace.Normal))
@@ -114,7 +112,5 @@ class RuleSourceIndexSuite extends munit.FunSuite:
         lineageId, lineage.copy(legacies = Vector(legacy)))))
     val indexed = present(RuleSourceIndex.enumerate(catalog, changed).find(
       _.source == RuleSourceRef.Legacy(lineageId, legacy.id)), "the legacy")
-    assertEquals(indexed.source.stableKey,
-      s"legacy:${lineageId.value}:${legacy.id.value}")
     assertEquals(indexed.powerIds, legacyDefinition.powers.map(_.id))
     assertEquals(indexed.face, RuleSourceFace.Inactive)

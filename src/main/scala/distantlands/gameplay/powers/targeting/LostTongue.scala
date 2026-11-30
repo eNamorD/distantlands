@@ -50,7 +50,6 @@ case object LostTongue extends ContributingPower:
     NotePart.Text("'s banners and relics cannot be targeted.")))
 
   val cardId: DenizenId = LostTongueCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(LostTongueCard.power)
 

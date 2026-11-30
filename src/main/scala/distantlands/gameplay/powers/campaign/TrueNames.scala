@@ -37,7 +37,6 @@ case object TrueNames extends ContributingPower:
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   val cardId: DenizenId = TrueNamesCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private val naming: OptionRestriction = OptionRestriction(
     (ctx, ref) => matched(ctx, ref).map(_ =>

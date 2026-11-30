@@ -3,7 +3,7 @@ package distantlands.gameplay
 import distantlands.gameplay.powerresolver._
 import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.model.PowerId
-import distantlands.model.{PowerWindow, RuleSourceRef, Sequence}
+import distantlands.model.{PowerWindow, Sequence}
 import distantlands.testkit.Table
 
 /** Task 2: the gather protocol as a pure collector, with hand-built fixture
@@ -18,7 +18,6 @@ class ContributionCollectorSuite extends munit.FunSuite:
       catalog = catalog,
       state = ready,
       actor = ready.game.current.turn.activePlayer,
-      source = power.source,
       window = window,
       nodePath = Vector("root"),
       operation = Sequence(Vector.empty, Some(window))
@@ -30,7 +29,6 @@ class ContributionCollectorSuite extends munit.FunSuite:
     */
   private def fixturePower(
       idValue: String,
-      sourceKey: String,
       windows: Set[PowerWindow],
       contribs: Vector[Contribution],
       priorityValue: Int = 0,
@@ -38,7 +36,6 @@ class ContributionCollectorSuite extends munit.FunSuite:
   ): ContributingPower =
     new ContributingPower:
       def id: PowerId = PowerId(idValue)
-      def source: RuleSourceRef = RuleSourceRef.GameRule(sourceKey)
       override def priority: Int = priorityValue
       def contributions: Map[PowerWindow, Vector[Contribution]] =
         windows.map(_ -> contribs).toMap
@@ -49,7 +46,7 @@ class ContributionCollectorSuite extends munit.FunSuite:
 
   test("a power that does not declare the window is not gathered"):
     val declaresElsewhere = fixturePower(
-      "power.elsewhere", "a", Set(otherWindow),
+      "power.elsewhere", Set(otherWindow),
       Vector(Transform((_, ops) => ops)))
 
     val gathered = ContributionCollector.gather(
@@ -60,7 +57,7 @@ class ContributionCollectorSuite extends munit.FunSuite:
 
   test("a power whose applicable returns false is not gathered"):
     val inapplicable = fixturePower(
-      "power.inapplicable", "a", Set(window),
+      "power.inapplicable", Set(window),
       Vector(Transform((_, ops) => ops)),
       applicableFlag = false)
 
@@ -70,30 +67,33 @@ class ContributionCollectorSuite extends munit.FunSuite:
     assertEquals(gathered.order, Vector.empty[PowerId])
     assertEquals(gathered.transforms, Vector.empty)
 
-  test("two powers with interleaved sort keys produce transforms in sortKey order"):
-    val transformBravoA = Transform((_, ops) => ops)
-    val transformAlphaZ = Transform((_, ops) => ops)
-    // "power.a" carries the larger stableKey ("bravo"); "power.z" carries
-    // the smaller one ("alpha"). A naive id-only sort would put power.a
-    // first; the spec's (priority, stableKey, id) key must put power.z
-    // first instead.
-    val bravoA = fixturePower("power.a", "bravo", Set(window), Vector(transformBravoA))
-    val alphaZ = fixturePower("power.z", "alpha", Set(window), Vector(transformAlphaZ))
+  test("transforms run by priority, then by power id"):
+    val lowZ = Transform((_, ops) => ops)
+    val lowM = Transform((_, ops) => ops)
+    val highA = Transform((_, ops) => ops)
+    // "power.a" has the smallest id but the larger priority, so it runs
+    // last; the two priority-0 powers run in id order.
+    val a = fixturePower("power.a", Set(window), Vector(highA),
+      priorityValue = 1)
+    val z = fixturePower("power.z", Set(window), Vector(lowZ))
+    val m = fixturePower("power.m", Set(window), Vector(lowM))
 
     val gathered = ContributionCollector.gather(
-      window, PowerWindowIndex.of(Vector(bravoA, alphaZ)), ctxFor(_, window))
+      window, PowerWindowIndex.of(Vector(a, z, m)), ctxFor(_, window))
 
-    assertEquals(gathered.order, Vector(PowerId("power.z"), PowerId("power.a")))
+    assertEquals(gathered.order,
+      Vector(PowerId("power.m"), PowerId("power.z"), PowerId("power.a")))
     assertEquals(gathered.transforms, Vector(
-      PowerId("power.z") -> transformAlphaZ,
-      PowerId("power.a") -> transformBravoA
+      PowerId("power.m") -> lowM,
+      PowerId("power.z") -> lowZ,
+      PowerId("power.a") -> highA
     ))
 
   test("a power declaring both a Transform and a Restriction lands one in each output, id once"):
     val transform = Transform((_, ops) => ops)
     val restriction = Restriction((_, _) => None)
     val power = fixturePower(
-      "power.both", "src", Set(window), Vector(transform, restriction))
+      "power.both", Set(window), Vector(transform, restriction))
 
     val gathered = ContributionCollector.gather(
       window, PowerWindowIndex.of(Vector(power)), ctxFor(_, window))
@@ -105,12 +105,12 @@ class ContributionCollectorSuite extends munit.FunSuite:
   test("a Late transform folds after a Normal one of higher priority, and " +
       "priority orders within a phase"):
     val powers = Vector(
-      fixturePower("power.late-high", "a", Set(window),
+      fixturePower("power.late-high", Set(window),
         Vector(Transform((_, ops) => ops, FoldPhase.Late)),
         priorityValue = 5),
-      fixturePower("power.late-low", "b", Set(window),
+      fixturePower("power.late-low", Set(window),
         Vector(Transform((_, ops) => ops, FoldPhase.Late))),
-      fixturePower("power.normal-high", "c", Set(window),
+      fixturePower("power.normal-high", Set(window),
         Vector(Transform((_, ops) => ops)), priorityValue = 9))
 
     val gathered = ContributionCollector.gather(
@@ -124,7 +124,7 @@ class ContributionCollectorSuite extends munit.FunSuite:
   test("a refused power keeps only its offers and rerolls"):
     val offer = Offer(_ => None)
     val reroll = OfferReroll(_ => None)
-    val refusedPower = fixturePower("power.refused", "a", Set(window),
+    val refusedPower = fixturePower("power.refused", Set(window),
       Vector(Transform((_, ops) => ops), offer, reroll))
     val gathered = ContributionCollector.gather(window,
       PowerWindowIndex.of(Vector(refusedPower)), ctxFor(_, window),
@@ -135,7 +135,7 @@ class ContributionCollectorSuite extends munit.FunSuite:
     assertEquals(gathered.order, Vector(refusedPower.id))
 
   test("a refused power with nothing to offer is not gathered"):
-    val refusedPower = fixturePower("power.refused", "a", Set(window),
+    val refusedPower = fixturePower("power.refused", Set(window),
       Vector(Transform((_, ops) => ops)))
     val gathered = ContributionCollector.gather(window,
       PowerWindowIndex.of(Vector(refusedPower)), ctxFor(_, window),

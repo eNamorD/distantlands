@@ -13,5 +13,4 @@ import distantlands.model._
   */
 case object Marriage extends ContributingPower:
   val id: PowerId = MarriageCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

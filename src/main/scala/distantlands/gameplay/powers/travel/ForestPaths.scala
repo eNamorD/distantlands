@@ -23,8 +23,8 @@ object ForestPathsCard extends Denizen(DenizenId("43"), "Forest Paths", Suit.Bea
   * beast card does it remove the Supply payment and ignore the site powers.
   *
   * Ignoring a power is a named ignore, decided per Travel (`ignores` reads the
-  * route from the context): while the destination qualifies, every power whose
-  * source is a site is dropped from the fold. So is a `LiveTerrain` (Grand
+  * route from the context): while the destination qualifies, every site terrain
+  * power (`SiteTerrainPower`) is dropped from the fold. So is a `LiveTerrain` (Grand
   * Canal, Lost Lagoon), which gives a site its terrain from an edifice. The
   * terrain adds and the Narrow Pass restriction both hook a Travel window,
   * so Forest Paths hooks both
@@ -67,6 +67,5 @@ case object ForestPaths extends SelectedModifier:
   override def ignores(ctx: PowerCtx, other: ContributingPower): Boolean =
     beastAtDestination(ctx) && (other match
       case _: LiveTerrain => true
-      case _ => other.source match
-        case _: RuleSourceRef.Site => true
-        case _ => false)
+      case _: SiteTerrainPower => true
+      case _ => false)

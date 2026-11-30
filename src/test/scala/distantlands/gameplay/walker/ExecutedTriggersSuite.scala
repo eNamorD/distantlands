@@ -21,7 +21,6 @@ class ExecutedTriggersSuite extends munit.FunSuite:
     * fixture's continue-or-stop question, then spends a Supply. */
   private object AsksAfterThePawnMoves extends ExecutedTrigger:
     val id: PowerId = PowerId("test.asks-after-the-pawn-moves")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     def onExecuted(batch: ExecutedBatch): Option[Operation] =
       Option.when(movesThePawn(batch.executed))(Sequence(decide,
@@ -37,7 +36,6 @@ class ExecutedTriggersSuite extends munit.FunSuite:
     * a move to S3, so it does not start itself again. */
   private object MovesThePawnBackFromS3 extends ExecutedTrigger:
     val id: PowerId = PowerId("test.moves-the-pawn-back-from-s3")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     def onExecuted(batch: ExecutedBatch): Option[Operation] =
       Option.when(batch.executed.contains(movePawnToS3))(
@@ -48,7 +46,6 @@ class ExecutedTriggersSuite extends munit.FunSuite:
     * it answers a follow-up's batches, where that move happens. */
   private class AsksAfterTheReturn(nests: Boolean) extends ExecutedTrigger:
     val id: PowerId = PowerId(s"test.asks-after-the-return.$nests")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def answersFollowUps: Boolean = nests
     def onExecuted(batch: ExecutedBatch): Option[Operation] =
@@ -60,7 +57,6 @@ class ExecutedTriggersSuite extends munit.FunSuite:
     * follow-ups would nest without end. */
   private object MovesThePawnForever extends ExecutedTrigger:
     val id: PowerId = PowerId("test.moves-the-pawn-forever")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def answersFollowUps: Boolean = true
     def onExecuted(batch: ExecutedBatch): Option[Operation] =
