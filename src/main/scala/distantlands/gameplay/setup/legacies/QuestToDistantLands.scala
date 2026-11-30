@@ -3,7 +3,7 @@ package distantlands.gameplay.setup.legacies
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object QuestToDistantLandsCard extends Legacy(LegacyId("L30"), "Quest to Distant Lands",
@@ -40,6 +40,26 @@ case object QuestToDistantLands extends ContributingPower:
   def giveDecisionId(player: PlayerId): String =
     s"${swapDecisionId(player)}.give"
 
+  /** A Dispossessed denizen to take, or `None` to decline. */
+  private def taking(player: PlayerId) = AskOne[Option[DenizenId]](
+    swapDecisionId(player), {
+      case Some(card) => DecisionOption.Denizen(DecisionOptionRef.Denizen(card))
+      case None => DecisionOption.Button(decline, "Decline")
+    })
+
+  /** A card to give: a facedown adviser by slot, or a hand card. */
+  private enum Giving:
+    case Adviser(slot: Int)
+    case Hand(card: DenizenId)
+
+  private def giving(player: PlayerId) = AskOne[Giving](giveDecisionId(player),
+    {
+      case Giving.Adviser(slot) => DecisionOption.AdviserSlot(
+        DecisionOptionRef.AdviserSlot(player, slot))
+      case Giving.Hand(card) =>
+        DecisionOption.Denizen(DecisionOptionRef.Denizen(card))
+    })
+
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.Setup)
   private val notes = NoteSet(noteId)
   val placedNoPawn: NoteKey = notes.key("quest-placed-no-pawn", Vector(
@@ -69,18 +89,17 @@ case object QuestToDistantLands extends ContributingPower:
         state.game.current.pawnSite(player).nonEmpty || cards.isEmpty ||
         giveOptions(state, player).isEmpty then
       Vector.empty
-    else cards.map(card => Peek(player, card, Location.Dispossessed)) ++
-      Vector(
-        Decide(swapDecisionId(player), player, DecisionQuery.ChooseOne(
-          DecisionOption.Button(decline, "Decline") +: cards.map(card =>
-            DecisionOption.Denizen(DecisionOptionRef.Denizen(card))),
-          heading = Some("Quest to Distant Lands: you may swap a card with " +
-            "the Dispossessed"),
-          confirmVerb = Some("Take"))),
-        Branch((live, pending) =>
-          PowerAnswers.one(pending, swapDecisionId(player)).toVector.collect {
-            case DecisionOptionRef.Denizen(taken) => taken
-          }.flatMap(taken => give(live, player, taken)))))
+    else
+      val choices = None +: cards.map(Some(_))
+      cards.map(card => Peek(player, card, Location.Dispossessed)) ++
+        Vector(
+          taking(player).ask(player, choices)(DecisionQuery.ChooseOne(_,
+            heading = Some("Quest to Distant Lands: you may swap a card " +
+              "with the Dispossessed"),
+            confirmVerb = Some("Take"))),
+          Branch((live, pending) =>
+            taking(player).chosen(pending.answered, choices).flatten.toVector
+              .flatMap(taken => give(live, player, taken)))))
 
   /** The card to give: a facedown adviser that is no Vision, by slot, or,
     * with none, a card of the hand drawn in Foundation IV (R31). */
@@ -89,33 +108,32 @@ case object QuestToDistantLands extends ContributingPower:
     val options = giveOptions(ready, player)
     if options.isEmpty then Vector.empty
     else Vector(
-      Decide(giveDecisionId(player), player, DecisionQuery.ChooseOne(options,
+      giving(player).ask(player, options)(DecisionQuery.ChooseOne(_,
         heading = Some("Quest to Distant Lands: choose the card to give"),
         confirmVerb = Some("Give"))),
       BuildOps((live, pending) => traded(live, player, taken,
-        PowerAnswers.one(pending, giveDecisionId(player))), required = true),
+        giving(player).chosen(pending.answered, options)), required = true),
       Note(noteId, _ => Some(swapped.sourceless(NoteArg.Player(player),
         NoteArg.Card(QuestToDistantLandsCard.id)))))
 
   /** The cards `player` may give, by slot for a facedown adviser that is
     * no Vision, or, with none, from the hand drawn in Foundation IV. */
   private def giveOptions(ready: ReadyGame, player: PlayerId)
-      : Vector[DecisionOption] =
+      : Vector[Giving] =
     val advisers = ready.game.current.player(player).toVector
       .flatMap(_.advisers).zipWithIndex.collect {
         case (_: DenizenState, slot) => slot }
     val hand = ready.game.current.temporaryHands.getOrElse(player, Vector.empty)
       .collect { case id: DenizenId => id }
-    if advisers.nonEmpty then advisers.map(slot =>
-      DecisionOption.AdviserSlot(DecisionOptionRef.AdviserSlot(player, slot)))
-    else hand.map(id => DecisionOption.Denizen(DecisionOptionRef.Denizen(id)))
+    if advisers.nonEmpty then advisers.map(Giving.Adviser(_))
+    else hand.map(Giving.Hand(_))
 
   /** The two cards trade places: a facedown adviser's replacement joins
     * the advisers facedown, a hand card's the hand, and the given card goes
     * to the Dispossessed. A swap is no gain, so Oaths of Loyalty buries
     * nothing here. */
   private def traded(ready: ReadyGame, player: PlayerId, taken: DenizenId,
-      giving: Option[DecisionOptionRef])
+      gift: Option[Giving])
       : Either[OathViolation, Vector[CoreOperation]] =
     def swap(card: CardId, from: Location, orientation: Option[Orientation]) =
       Vector[CoreOperation](
@@ -123,14 +141,14 @@ case object QuestToDistantLands extends ContributingPower:
           PositionedLocation(Location.Dispossessed)),
         Move(Piece.Card(taken), PositionedLocation(Location.Dispossessed),
           PositionedLocation(from), resultingOrientation = orientation))
-    giving match
-      case Some(DecisionOptionRef.AdviserSlot(_, slot)) =>
+    gift match
+      case Some(Giving.Adviser(slot)) =>
         ready.game.current.player(player).flatMap(_.advisers.lift(slot))
           .map(adviser => swap(adviser.id, Location.PlayArea(player),
             Some(Orientation.FaceDown)))
           .toRight(OathViolation.InvalidEventOrder(
             s"no adviser in slot $slot to give"))
-      case Some(DecisionOptionRef.Denizen(card)) =>
+      case Some(Giving.Hand(card)) =>
         Right(swap(card, Location.Hand(player), None))
-      case _ => Left(OathViolation.InvalidEventOrder(
+      case None => Left(OathViolation.InvalidEventOrder(
         s"no card to give is recorded for ${giveDecisionId(player)}"))

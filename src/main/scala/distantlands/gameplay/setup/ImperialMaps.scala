@@ -2,9 +2,9 @@ package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.actions.ProcedureNotes
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.setup.legacies.{SetupLegacyRules, WorldCrafter}
 import distantlands.model._
-import distantlands.model.DecisionAnswer.ChooseOneAnswer
 
 /** Foundation I on its normal face, Imperial Maps, as a step of Setup's
   * walk (Foundations design, slice 4; setup card `OATH-SETUP04a-NF`): "The
@@ -82,12 +82,24 @@ object ImperialMaps:
       ready.game.campaign.foundations.get(FoundationNumber.I)
         .forall(_.face == FoundationFace.Normal)
 
+  /** A choice of the Atlas end to fill from, under `id`, each end's option
+    * worded by `label`. An answer names the option's ref, which the label
+    * never changes, so a reader may word the ends by `endLabel`. */
+  private[setup] def endChoice(id: String, label: AtlasEnd => String)
+      : AskOne[AtlasEnd] = AskOne(id, end =>
+    DecisionOption.Button(AtlasPlacement.endOption(end), label(end)))
+
+  /** The end `id`'s answer chose, or Recent when the Atlas held one site
+    * and nothing was asked. */
+  private[setup] def endChosen(id: String, answered: Vector[Answered])
+      : AtlasEnd =
+    endChoice(id, AtlasPlacement.endLabel).chosen(answered, AtlasEnd.all)
+      .getOrElse(AtlasEnd.Recent)
+
   /** The end the Chancellor chose, or Recent when the Atlas held one site
     * and nothing was asked. */
   def chosenEnd(answered: Vector[Answered]): AtlasEnd =
-    answered.collectFirst {
-      case Answered(`decisionId`, ChooseOneAnswer(ref), _) => ref
-    }.flatMap(AtlasPlacement.endOf).getOrElse(AtlasEnd.Recent)
+    endChosen(decisionId, answered)
 
   /** The step for `chancellor`. Recent or Forgotten is asked while the
     * Chronicle's Atlas holds two sites or more past Rival's; either answer
@@ -103,10 +115,9 @@ object ImperialMaps:
   private def chancellorFill(catalog: ExecutableCatalog, ready: ReadyGame,
       chancellor: PlayerId): Operation =
     val question = Option.when(atlasAtStart(ready) >= 2)(
-      Decide(decisionId, chancellor, DecisionQuery.ChooseOne(
-        AtlasEnd.all.map(end => DecisionOption.Button(
-          AtlasPlacement.endOption(end), optionLabel(catalog, ready, end))),
-        heading = Some(heading))))
+      endChoice(decisionId, optionLabel(catalog, ready, _))
+        .ask(chancellor, AtlasEnd.all)(DecisionQuery.ChooseOne(_,
+          heading = Some(heading))))
     val filledNote = Note(ProcedureNotes.id(TriggeredProcedureRef.Setup),
       states => Some(filledFrom(chosenEnd(states.answered))
         .sourceless(NoteArg.Player(chancellor))))

@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
 
@@ -30,6 +29,9 @@ object RuthlessCard extends Legacy(LegacyId("L29"), "Ruthless",
   */
 case object Ruthless extends PaidAction(RuthlessCard.power):
   val decisionId: String = "power.ruthless.denizen"
+  /** The card at the holder's site to bury, with its site. */
+  private val burial = AskOne[(SiteId, SiteDenizenState)](decisionId,
+    (_, card) => option(card))
   private val notes = NoteSet(id)
   /** "{p1} buried {card} with {Ruthless}". */
   val buried: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -54,17 +56,15 @@ case object Ruthless extends PaidAction(RuthlessCard.power):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Branch((live, _) => Vector(Decide(decisionId, player,
-      DecisionQuery.ChooseOne(targets(live, player).map((_, card) =>
-        option(card)), heading = Some("Ruthless: bury which card at your " +
-          "site?"))))),
-    BuildOps((live, pending) => bury(catalog, live, player, pending),
-      required = true),
-    Note(id, line(_, player), covers = true))))
-
-  private def refOf(card: SiteDenizenState): DecisionOptionRef = card match
-    case held: DenizenState => DecisionOptionRef.Denizen(held.id)
-    case held: EdificeState => DecisionOptionRef.Edifice(held.id)
+    // The burial and its line read the cards the question offered.
+    Branch((live, _) =>
+      val offered = targets(live, player)
+      Vector(
+        burial.ask(player, offered)(DecisionQuery.ChooseOne(_,
+          heading = Some("Ruthless: bury which card at your site?"))),
+        BuildOps((_, pending) => bury(catalog, player, offered, pending),
+          required = true),
+        Note(id, line(_, player, offered), covers = true))))))
 
   private def option(card: SiteDenizenState): DecisionOption = card match
     case held: DenizenState =>
@@ -72,15 +72,11 @@ case object Ruthless extends PaidAction(RuthlessCard.power):
     case held: EdificeState =>
       DecisionOption.Edifice(DecisionOptionRef.Edifice(held.id))
 
-  private def bury(catalog: ExecutableCatalog, ready: ReadyGame,
-      player: PlayerId, pending: PendingTree)
+  private def bury(catalog: ExecutableCatalog, player: PlayerId,
+      offered: Vector[(SiteId, SiteDenizenState)], pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
     for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
-      found <- targets(ready, player).find((_, card) => refOf(card) == ref)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a card at the holder's site"))
+      found <- burial.required(pending.answered, offered)
       (site, card) = found
       (buryable, tokens) = card match
         case held: DenizenState => (BuryableCard.Denizen(held.id), held.tokens)
@@ -92,7 +88,8 @@ case object Ruthless extends PaidAction(RuthlessCard.power):
     yield Bury.standard(buryable, PositionedLocation(Location.Site(site)),
       suit, tokens.favor, tokens.secrets, player)
 
-  private def line(states: NoteStates, player: PlayerId): Option[LogNote] =
-    NoteSupport.answer(states, decisionId).flatMap(DecisionOptionRef.cardOf)
-      .map(card => buried.sourceless(NoteArg.Player(player),
-        NoteArg.Card(card), NoteArg.Card(RuthlessCard.id)))
+  private def line(states: NoteStates, player: PlayerId,
+      offered: Vector[(SiteId, SiteDenizenState)]): Option[LogNote] =
+    burial.chosen(states.answered, offered).map((_, card) =>
+      buried.sourceless(NoteArg.Player(player), NoteArg.Card(card.id),
+        NoteArg.Card(RuthlessCard.id)))

@@ -4,7 +4,7 @@ import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   OfferResolution}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.setup.SetupPawnPlacement
 import distantlands.model._
 
@@ -47,6 +47,16 @@ case object TheStandardBearer extends ContributingPower:
     s"setup.legacy.the-standard-bearer.${player.value}"
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
+  /** A banner to take, or `None` to decline. */
+  private def taking(holder: PlayerId) = AskOne[Option[Banner]](
+    decisionId(holder), {
+      case Some(banner) =>
+        DecisionOption.Banner(DecisionOptionRef.Banner(banner))
+      case None => DecisionOption.Button(decline, "Decline")
+    })
+  private val banners: Vector[Banner] =
+    Vector(Banner.PeoplesFavor, Banner.DarkestSecret)
+
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.Setup)
   private val notes = NoteSet(noteId)
   val took: NoteKey = notes.key("standard-bearer-took", Vector(
@@ -66,10 +76,10 @@ case object TheStandardBearer extends ContributingPower:
   private def offered(state: ReadyGame, pending: PendingTree,
       holder: PlayerId): Vector[Banner] =
     val bank = inBank(state)
-    val chosen = PowerAnswers.one(pending, decisionId(holder)).collect {
-      case DecisionOptionRef.Banner(banner) => banner }
-    Vector(Banner.PeoplesFavor, Banner.DarkestSecret)
-      .filter(banner => bank.contains(banner) || chosen.contains(banner))
+    // Every banner and Decline: a superset of what was offered.
+    val chosen = taking(holder).chosen(pending.answered,
+      None +: banners.map(Some(_))).flatten
+    banners.filter(banner => bank.contains(banner) || chosen.contains(banner))
 
   private def resource(banner: Banner): Piece = banner match
     case Banner.PeoplesFavor => Piece.Favor(2)
@@ -82,24 +92,24 @@ case object TheStandardBearer extends ContributingPower:
       Vector.empty
     else offered(state, pending, holder) match
       case Vector() => Vector.empty
-      case banners => Vector(
-        Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(
-          DecisionOption.Button(decline, "Decline") +: banners.map(banner =>
-            DecisionOption.Banner(DecisionOptionRef.Banner(banner))),
-          heading = Some(
-            "The Standard Bearer: you may take a banner from the shared bank"),
-          confirmVerb = Some("Take"))),
-        Branch((_, pending) =>
-          PowerAnswers.one(pending, decisionId(holder)).toVector.collect {
-            case DecisionOptionRef.Banner(banner) => banner
-          }.flatMap(banner => Vector(
-            BuildOps((_, _) => Right(Vector(
-              Move(Piece.Banner(banner),
-                PositionedLocation(Location.SharedBank),
-                PositionedLocation(Location.PlayArea(holder))),
-              Move(resource(banner), PositionedLocation(Location.SharedBank),
-                PositionedLocation(Location.OnBanner(banner))))),
-              required = true),
-            Note(noteId, _ => Some(took.sourceless(NoteArg.Player(holder),
-              NoteArg.Banner(banner),
-              NoteArg.Card(TheStandardBearerCard.id)))))))))
+      case offers =>
+        val choices = None +: offers.map(Some(_))
+        Vector(
+          taking(holder).ask(holder, choices)(DecisionQuery.ChooseOne(_,
+            heading = Some("The Standard Bearer: you may take a banner " +
+              "from the shared bank"),
+            confirmVerb = Some("Take"))),
+          Branch((_, pending) =>
+            taking(holder).chosen(pending.answered, choices).flatten.toVector
+              .flatMap(banner => Vector(
+                BuildOps((_, _) => Right(Vector(
+                  Move(Piece.Banner(banner),
+                    PositionedLocation(Location.SharedBank),
+                    PositionedLocation(Location.PlayArea(holder))),
+                  Move(resource(banner),
+                    PositionedLocation(Location.SharedBank),
+                    PositionedLocation(Location.OnBanner(banner))))),
+                  required = true),
+                Note(noteId, _ => Some(took.sourceless(
+                  NoteArg.Player(holder), NoteArg.Banner(banner),
+                  NoteArg.Card(TheStandardBearerCard.id)))))))))

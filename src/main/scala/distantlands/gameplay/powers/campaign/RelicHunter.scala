@@ -5,7 +5,7 @@ import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.actions.cardplay.CardSlots
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.{AskMany, PowerAnswers}
 import distantlands.model._
 
 object RelicHunterCard extends Denizen(DenizenId("126"), "Relic Hunter", Suit.Order):
@@ -52,6 +52,10 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
   /** Which taken relics go to the bottom of the relic deck. */
   val bottomDecisionId: String =
     CampaignProcedure.decisionPrefix + "relic-hunter.bottom"
+  /** The targeted relics, by site and slot, to put on the bottom. */
+  private val bottoming = AskMany[(SiteId, Int)](bottomDecisionId,
+    (site, index) => DecisionOption.SiteRelicSlot(
+      DecisionOptionRef.SiteRelicSlot(site, index)))
   val heading: String = "Relic Hunter: target which facedown relics, for " +
     "a defense die each?"
   val bottomHeading: String = "Relic Hunter: put which taken relics on the " +
@@ -137,18 +141,17 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
     Take(Piece.Card(found.relic), actor, Location.Site(found.site),
       Location.PlayArea(actor))
 
-  /** The targeted slots, from the plan's answer. */
-  private def targetedSlots(pending: PendingTree)
-      : Vector[DecisionOptionRef.SiteRelicSlot] =
+  /** The targeted slots, by site and slot, from the plan's answer. */
+  private def targetedSlots(pending: PendingTree): Vector[(SiteId, Int)] =
     PowerAnswers.many(pending, decisionId).toVector.flatten.collect {
-      case slot: DecisionOptionRef.SiteRelicSlot => slot }
+      case DecisionOptionRef.SiteRelicSlot(site, index) => (site, index) }
 
   /** The targeted relics as they lie, before any is taken. */
   private def targetedRelics(ready: ReadyGame, pending: PendingTree)
       : Vector[SiteRelic] =
     val slots = targetedSlots(pending).toSet
     relicsAt(ready, ready.game.current.map.inPlay)
-      .filter(found => slots(found.ref))
+      .filter(found => slots((found.site, found.index)))
 
   /** After a Conquest victory, in the placement window: the peeks, the
     * bottom question, the takes and their lines. Each slot selects the same
@@ -163,9 +166,8 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
             Location.Site(found.site))))),
         Branch((_, pending) => targetedSlots(pending) match
           case Vector() => Vector.empty
-          case slots => Vector(Decide(bottomDecisionId, use.actor,
-            DecisionQuery.ChooseMany(0, slots.size,
-              slots.map(DecisionOption.SiteRelicSlot(_)),
+          case slots => Vector(bottoming.ask(use.actor, slots)(
+            DecisionQuery.ChooseMany(0, slots.size, _,
               heading = Some(bottomHeading))))),
         BuildOps((ready, pending) => Right(takes(ready, use.actor, pending))),
         Note(id, tookNote(use.actor), covers = true),
@@ -175,12 +177,12 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
     * on the bottom of the relic deck. */
   private def takes(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Vector[CoreOperation] =
-    val bottom = PowerAnswers.many(pending, bottomDecisionId).toVector
-      .flatten.toSet
+    val bottom = bottoming.chosen(pending.answered, targetedSlots(pending))
+      .getOrElse(Vector.empty).toSet
     targetedRelics(ready, pending).flatMap(found =>
       Vector[CoreOperation](take(actor, found)) ++
-        Option.when(bottom(found.ref))(Move(Piece.Card(found.relic),
-          PositionedLocation(Location.PlayArea(actor)),
+        Option.when(bottom((found.site, found.index)))(Move(
+          Piece.Card(found.relic), PositionedLocation(Location.PlayArea(actor)),
           PositionedLocation(Location.Deck(CardDeck.Relic),
             StackPosition.Bottom), by = Some(actor))))
 
