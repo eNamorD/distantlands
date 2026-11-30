@@ -2,8 +2,8 @@ package distantlands.gameplay.oathkeeper
 
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.actions.ProcedureNotes
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
-import distantlands.model.DecisionAnswer.ChooseOneAnswer
 
 /** Declared tree for every Oathkeeper title change (triggered, started by the
   * action boundary).
@@ -24,6 +24,9 @@ import distantlands.model.DecisionAnswer.ChooseOneAnswer
   */
 object OathkeeperProcedure:
   val recipientDecisionId: String = "oathkeeper.recipient"
+  /** The leader who takes the title. */
+  private val recipient = AskOne[PlayerId](recipientDecisionId, player =>
+    DecisionOption.Player(DecisionOptionRef.Player(player)))
 
   private val notes =
     NoteSet(ProcedureNotes.id(TriggeredProcedureRef.Oathkeeper))
@@ -49,19 +52,14 @@ object OathkeeperProcedure:
             passedNote)),
           Some(PowerWindow.OathkeeperTitleChange)))
       case OathkeeperOutcome.Choose(holder, candidates) => Right(Sequence(Vector(
-        Decide(
-          decisionId = recipientDecisionId,
-          owner = holder,
-          query = DecisionQuery.ChooseOne(candidates.map(candidate =>
-            DecisionOption.Player(DecisionOptionRef.Player(candidate))),
-            heading = Some("Choose the Oathkeeper"))),
-        BuildOps((_, pending) => pending.answered.lastOption match {
-          case Some(Answered(`recipientDecisionId`,
-              ChooseOneAnswer(DecisionOptionRef.Player(chosen)), _)) =>
-            Right(Vector[CoreOperation](SetOathkeeper(Some(chosen))))
-          case _ => Left(OathViolation.InvalidEventOrder(
-            "no Oathkeeper recipient answer is recorded"))
-        }),
+        recipient.ask(holder, candidates)(DecisionQuery.ChooseOne(_,
+          heading = Some("Choose the Oathkeeper"))),
+        // Nothing is asked between the question and this read, so the
+        // latest recipient answer is the last answer.
+        BuildOps((_, pending) => recipient.latest(pending.answered, candidates)
+          .map(chosen => Vector[CoreOperation](SetOathkeeper(Some(chosen))))
+          .toRight(OathViolation.InvalidEventOrder(
+            "no Oathkeeper recipient answer is recorded"))),
         Note(ProcedureNotes.id(TriggeredProcedureRef.Oathkeeper),
           passedNote)), Some(PowerWindow.OathkeeperTitleChange)))
   yield tree

@@ -5,6 +5,7 @@ import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.phases.wake.TakeWealthProcedure
 import distantlands.gameplay.powerresolver.{PhasePowers, QueuedStarts}
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.walker.{ProcedureStart, QueuedStart,
   WalkerPowers}
 import distantlands.model._
@@ -41,6 +42,8 @@ import distantlands.model._
   */
 object PhaseMenu:
   val decisionId: String = "phase.menu"
+  /** The option the actor picks, as the entry it queues. */
+  private val pick = AskOne[Offered](decisionId, _.option)
 
   /** One phase's menu: the procedure that asks it, the procedure that ends
     * the phase, which is always its last option, and its words. */
@@ -238,18 +241,12 @@ object PhaseMenu:
     yield
       val listed = offers(menu, catalog, ready, actor, phasePowers, powers)
       Sequence(Vector(
-        Decide(decisionId, actor, DecisionQuery.ChooseOne(
-          listed.map(_.option), heading = Some(menu.heading)),
-          presentation = DecisionPresentation.Panel),
-        Branch((_, pending) => listed.find(offered =>
-          picked(pending, offered.option.ref)).map(offered =>
-          QueueProcedure(offered.entry): Operation).toVector)))
-
-  private def picked(pending: PendingTree, ref: DecisionOptionRef): Boolean =
-    pending.answered.exists:
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(answer), _) =>
-        answer == ref
-      case _ => false
+        pick.ask(actor, listed)(DecisionQuery.ChooseOne(_,
+          heading = Some(menu.heading)))
+          .copy(presentation = DecisionPresentation.Panel),
+        Branch((_, pending) => pick.chosen(pending.answered, listed)
+          .map(offered => QueueProcedure(offered.entry): Operation)
+          .toVector)))
 
   /** The plain reason of a waivable refusal no ask is left for, such as
     * the festival's ban on placing on a Trade's source card once its holder
