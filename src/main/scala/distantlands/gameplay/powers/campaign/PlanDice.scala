@@ -10,6 +10,13 @@ private[campaign] object PlanDice:
     case CampaignPlanSide.Attacker => CampaignPlanEffect.AddAttackDice(dice)
     case CampaignPlanSide.Defender => CampaignPlanEffect.RemoveAttackDice(dice)
 
+  /** A plan that adds or removes `dice` attack dice by its side, labelled
+    * as `label` says. */
+  def offer(source: CampaignPlanSource, card: String, side: CampaignPlanSide,
+      dice: Int, costs: Vector[CampaignPlanCost]): CampaignPlanOffer =
+    CampaignPlanOffer(source, label(card, side, dice), costs,
+      Vector(effect(side, dice)))
+
   /** The offer's label, "Longbows: add 1 attack die". */
   def label(card: String, side: CampaignPlanSide, dice: Int): String =
     val noun = if dice == 1 then "attack die" else "attack dice"

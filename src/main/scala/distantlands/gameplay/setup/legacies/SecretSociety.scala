@@ -1,7 +1,6 @@
 package distantlands.gameplay.setup.legacies
 
-import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
-  PrintedPower}
+import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes, VisionRules}
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
@@ -69,11 +68,11 @@ case object SecretSociety extends ContributingPower:
     * steps came between the take and here. `id` names the question, and
     * `procedure` the note id its line is written under: Setup's, or the
     * first Wake's for a player who placed no pawn. */
-  def excessStep(catalog: ExecutableCatalog, player: PlayerId, id: String,
+  def excessStep(player: PlayerId, id: String,
       procedure: TriggeredProcedureRef): Operation =
     Branch((state, _) =>
       val excess = AdviserLimit.towardLimit(state, player) -
-        AdviserLimit.of(catalog, state, player)
+        AdviserLimit.of(state, player)
       // A player with no pawn discards at their first Wake (ruling 18).
       if !SetupLegacyRules.secretSociety(state).contains(player) ||
           excess <= 0 || state.game.current.pawnSite(player).isEmpty then

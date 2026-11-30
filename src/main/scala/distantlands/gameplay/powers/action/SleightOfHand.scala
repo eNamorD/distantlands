@@ -60,9 +60,8 @@ case object SleightOfHand extends PaidAction(SleightOfHandCard.power):
     player.board.faceUpSecrets + player.board.faceDownSecrets
 
   private def targets(ready: ReadyGame, actor: PlayerId): Vector[PlayerState] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site =>
-      ready.game.current.players.filter(p => p.player != actor &&
-        p.pawnSite.contains(site) && secretsOf(p) >= MinimumSecrets))
+    PawnMoves.othersAtSite(ready, actor)
+      .filter(secretsOf(_) >= MinimumSecrets)
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     val found = targets(ready, actor)

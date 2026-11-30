@@ -52,6 +52,5 @@ case object GreatCrusade extends DenizenPlan(GreatCrusadeCard,
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
     context.denizen(cardId).map { source =>
       val dice = GreatCrusade.nomads(context, cardId)
-      CampaignPlanOffer(source, PlanDice.label("Great Crusade", context.side,
-        dice), Vector.empty, Vector(PlanDice.effect(context.side, dice)))
+      PlanDice.offer(source, "Great Crusade", context.side, dice, Vector.empty)
     }

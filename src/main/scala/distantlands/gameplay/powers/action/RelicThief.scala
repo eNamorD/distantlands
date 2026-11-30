@@ -70,13 +70,12 @@ case object RelicThief extends PaidAction(RelicThiefCard.power):
     * Tongue leaves takeable, in seat then relic order. */
   private def targets(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Target] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site => for
-      other <- ready.game.current.players
-      if other.player != actor && other.pawnSite.contains(site) &&
-        !lostTongue.protects(catalog, ready, actor, other.player)
+    for
+      other <- PawnMoves.othersAtSite(ready, actor)
+      if !lostTongue.protects(catalog, ready, actor, other.player)
       relic <- other.relics.collect {
         case RelicState(id, Orientation.FaceUp, _) => id }
-    yield Target(other.player, relic))
+    yield Target(other.player, relic)
 
   private def ask(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =

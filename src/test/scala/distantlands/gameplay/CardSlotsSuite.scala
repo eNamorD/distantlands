@@ -156,7 +156,7 @@ class CardSlotsSuite extends munit.FunSuite:
     assertEquals(atSite(slotsOf(beast)), Vector(siteSlot(2, woods),
       replacing(siteSlot(0, woods), rainBoots),
       replacing(siteSlot(1, woods), wolves)))
-    assertEquals(CardSlots.permissions(catalog, beast, p1, card, woods,
+    assertEquals(CardSlots.permissions(catalog, beast, card, woods,
       CardPlayRules.default).map(_.source), Vector(RuleNotes.homelandDiscard))
 
   test("playing a card of another suit at a Homeland may replace nothing"):
@@ -586,7 +586,7 @@ class CardSlotsSuite extends munit.FunSuite:
       case Play(`card`, _, Location.Site(`giant`), _, _) => true
       case _ => false
     }, operations.toString)
-    assertEquals(CardPlay.playedSource(ready, p1, card,
+    assertEquals(CardPlay.playedSource(p1, card,
       SearchPlacement.Site(giant, None)),
       Some(RuleSourceRef.SiteCard(giant, card)))
 

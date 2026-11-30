@@ -75,7 +75,7 @@ object QuestFirstWakeProcedure:
         Note(noteId, states => states.now.game.current.pawnSite(actor).map(at =>
           placedPawn.sourceless(NoteArg.Player(actor), NoteArg.Site(at)))),
         adviserSteps.chooseAdviser(actor, adviserDecisionId(actor), hand),
-        SecretSociety.excessStep(catalog, actor, discardDecisionId(actor),
+        SecretSociety.excessStep(actor, discardDecisionId(actor),
           procedure),
         adviserSteps.reveal(catalog, actor, revealDecisionId(actor))))
 

@@ -41,10 +41,7 @@ case object TrackerAction extends PaidAction(TrackerCard.action):
   /** The enemies of `player` whose pawns stand at `player`'s site. Every
     * other player is an enemy, Imperial or not (rules glossary, "Enemy"). */
   def targets(ready: ReadyGame, player: PlayerId): Vector[PlayerId] =
-    ready.game.current.pawnSite(player).toVector.flatMap(site =>
-      ready.game.current.players.collect {
-        case other if other.pawnSite.contains(site) &&
-            other.player != player => other.player })
+    PawnMoves.othersAtSite(ready, player).map(_.player)
 
   override def refusal(catalog: ExecutableCatalog, ready: ReadyGame,
       player: PlayerId, source: DecisionOptionRef, starts: QueuedStarts)

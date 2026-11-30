@@ -59,7 +59,7 @@ case object HornedMask extends PhasePower:
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
     Branch((live, _) => askDenizen(live, player)),
-    Branch((live, pending) => askDiscard(catalog, live, player, pending)),
+    Branch((live, pending) => askDiscard(live, player, pending)),
     BuildOps((live, pending) => take(catalog, live, player, pending),
       required = true),
     Note(this.id, takeNote(_, player, source)))))
@@ -86,10 +86,9 @@ case object HornedMask extends PhasePower:
   private def advisers(ready: ReadyGame, actor: PlayerId): Vector[AdviserState] =
     PlayerFacts.player(ready, actor).map(_.advisers).getOrElse(Vector.empty)
 
-  private def full(catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId): Boolean =
+  private def full(ready: ReadyGame, actor: PlayerId): Boolean =
     AdviserLimit.towardLimit(ready, actor) >=
-      AdviserLimit.of(catalog, ready, actor)
+      AdviserLimit.of(ready, actor)
 
   private def takeable(ready: ReadyGame, actor: PlayerId): Vector[DenizenState] =
     site(ready, actor).toVector.flatMap(_._2.denizens.collect {
@@ -106,10 +105,9 @@ case object HornedMask extends PhasePower:
       found.map(d => DecisionOption.Denizen(DecisionOptionRef.Denizen(d.id))),
       heading = Some("Horned Mask: take a denizen as a facedown adviser"))))
 
-  private def askDiscard(catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId,
+  private def askDiscard(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
-    if !full(catalog, ready, actor) ||
+    if !full(ready, actor) ||
         PowerAnswers.one(pending, denizenDecisionId).isEmpty then Vector.empty
     else Vector(Decide(discardDecisionId, actor, DecisionQuery.ChooseOne(
       discardable(ready, actor),
@@ -141,7 +139,7 @@ case object HornedMask extends PhasePower:
       siteId <- site(ready, actor).map(_._1)
         .toRight(OathViolation.PawnSiteMissing(actor))
       discards <-
-        if full(catalog, ready, actor) then
+        if full(ready, actor) then
           discard(catalog, ready, actor, pending)
         else Right(Vector.empty[CoreOperation])
       returns <- returnsOf(catalog, card, siteId, actor)

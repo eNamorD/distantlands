@@ -20,6 +20,12 @@ object ChronicleTasks:
   def lineageOf(ready: ReadyGame, player: PlayerId): Option[LineageId] =
     ready.game.current.player(player).map(_.lineage)
 
+  /** The legacies `player`'s lineage holds, in lineage order; none when the
+    * player or their lineage is unknown. */
+  def legaciesOf(ready: ReadyGame, player: PlayerId): Vector[LegacyState] =
+    lineageOf(ready, player).flatMap(ready.game.campaign.lineages.get)
+      .toVector.flatMap(_.legacies)
+
   def playerOptions(players: Vector[PlayerId]): Vector[DecisionOption] =
     players.map(player => DecisionOption.Player(DecisionOptionRef.Player(player)))
 

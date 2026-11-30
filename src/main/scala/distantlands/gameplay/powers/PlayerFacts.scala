@@ -16,6 +16,12 @@ object PlayerFacts:
       .toRight(OathViolation.UnsupportedEconomyState(
         s"no warband kind for lineage ${state.lineage.value}")))
 
+  /** The first seated player whose warbands are of `kind`: an Exile kind's
+    * one owner, and none for bandits. */
+  def ownerOf(ready: ReadyGame, kind: ForceKind): Option[PlayerId] =
+    ready.game.current.players.find(state =>
+      PlayerForceKind.of(ready, state).contains(kind)).map(_.player)
+
   /** The warbands of `kind` on player boards. */
   def onBoards(ready: ReadyGame, kind: ForceKind): Int =
     ready.game.current.players

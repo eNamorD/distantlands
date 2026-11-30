@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.dice
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.CardRule
+import distantlands.gameplay.{CardRule, PowerAccess}
 import distantlands.gameplay.actions.campaign.CampaignIds
 import distantlands.gameplay.actions.dice.{DiceThrow, RerollChoice}
 import distantlands.gameplay.operations.Costs
@@ -61,11 +61,8 @@ case object Jinx extends ContributingPower:
   /** Whether `player` rules Jinx: a faceup adviser of theirs, or faceup at a
     * site they rule. */
   def rules(ready: ReadyGame, player: PlayerId): Boolean =
-    ready.game.current.player(player).exists(_.advisers
-      .exists {
-        case DenizenState(`card`, Orientation.FaceUp, _) => true
-        case _ => false
-      }) || CardRule.rulerOf(ready, card)
+    PowerAccess.faceupAdviserHolder(ready, card).contains(player) ||
+      CardRule.rulerOf(ready, card)
       .contains(SiteRuler.Player(player))
 
 

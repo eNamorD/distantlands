@@ -2,9 +2,10 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.TurnOrder
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
-  LegacyGoals, LineageScoring, RuinedTempleWin}
+  LineageScoring, RuinedTempleWin}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
 import distantlands.gameplay.powers.PowerAnswers
@@ -79,7 +80,7 @@ case object Chronicler extends ContributingPower:
     * declaration. */
   private def scoring(catalog: ExecutableCatalog): Operation =
     Branch((state, _) =>
-      val players = LegacyGoals.turnOrder(state)
+      val players = TurnOrder.order(state)
       val legacies = players.flatMap(LineageScoring.unscored(state, _))
       val shares = players.map(player =>
         player -> LineageScoring.scoredBonus(state, catalog, player))

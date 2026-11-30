@@ -76,7 +76,7 @@ object CardPlay:
       origin, plan.copy(fromSite = removed))
   yield operations
 
-  def playedSource(ready: ReadyGame, playerId: PlayerId, card: WorldCardId,
+  def playedSource(playerId: PlayerId, card: WorldCardId,
       placement: SearchPlacement): Option[RuleSourceRef] = placement match
     case SearchPlacement.Adviser(Orientation.FaceUp, _) =>
       Some(RuleSourceRef.Adviser(playerId, card))

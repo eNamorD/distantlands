@@ -2,6 +2,7 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.TurnOrder
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LegacyGoals}
@@ -66,11 +67,9 @@ case object Gatekeeper extends ContributingPower:
     * enemy, Imperial or not (rules glossary, "Enemy"). */
   private def takeable(catalog: ExecutableCatalog, state: ReadyGame,
       holder: PlayerId): Vector[(PlayerId, LegacyId)] = for
-    enemy <- LegacyGoals.turnOrder(state)
+    enemy <- TurnOrder.order(state)
       if enemy != holder
-    lineage <- ChronicleTasks.lineageOf(state, enemy).toVector
-    legacy <- state.game.campaign.lineages.get(lineage).toVector
-      .flatMap(_.legacies) if legacy.active
+    legacy <- ChronicleTasks.legaciesOf(state, enemy) if legacy.active
       if catalog.legacy(legacy.id).exists(card =>
         LegacyGoals.meeting(state, catalog, card)(holder))
   yield enemy -> legacy.id

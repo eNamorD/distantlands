@@ -34,8 +34,8 @@ private[walker] object AutomaticUses:
   private val Body = "1"
   private val unasked: Operation = Sequence(Vector.empty)
 
-  def children(use: AutomaticUse, state: ReadyGame, pending: PendingTree,
-      powers: WalkerPowers, cursor: Option[Vector[String]])
+  def children(use: AutomaticUse, state: ReadyGame, powers: WalkerPowers,
+      cursor: Option[Vector[String]])
       : Vector[Operation] =
     val judged = PowerUse.automatic(use.user, use.power, use.card)
     cursor.flatMap(_.headOption) match

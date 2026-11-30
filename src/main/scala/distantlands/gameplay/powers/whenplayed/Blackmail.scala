@@ -4,6 +4,7 @@ import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.action.PawnMoves
 import distantlands.gameplay.powers.targeting.LostTongue
 import distantlands.model._
 
@@ -85,12 +86,11 @@ case object Blackmail extends WhenPlayedPower:
     * leaves takeable, in seat then relic order. */
   private def targets(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Target] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site => for
-      other <- ready.game.current.players
-      if other.player != actor && other.pawnSite.contains(site) &&
-        !lostTongue.protects(catalog, ready, actor, other.player)
+    for
+      other <- PawnMoves.othersAtSite(ready, actor)
+      if !lostTongue.protects(catalog, ready, actor, other.player)
       (relic, slot) <- other.relics.zipWithIndex
-    yield Target(other.player, slot, relic))
+    yield Target(other.player, slot, relic)
 
   private def askRelic(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =

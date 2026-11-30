@@ -23,6 +23,5 @@ case object Longbows extends DenizenPlan(LongbowsCard, LongbowsCard.power):
     Set(CampaignPlanSide.Attacker, CampaignPlanSide.Defender)
 
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
-    context.denizen(cardId).map(source => CampaignPlanOffer(source,
-      PlanDice.label("Longbows", context.side, Longbows.Dice), Vector.empty,
-      Vector(PlanDice.effect(context.side, Longbows.Dice))))
+    context.denizen(cardId).map(source => PlanDice.offer(source, "Longbows",
+      context.side, Longbows.Dice, Vector.empty))

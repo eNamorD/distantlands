@@ -233,9 +233,7 @@ object ProcedureWalker extends DecideNarrowing:
       case node: Simultaneous =>
         walkSimultaneous(node, ctx, path, cursor, resume, hooks)
       case use: AutomaticUse => walkFolded(None, use, AutomaticUses.children(
-        use, ctx.state, PendingTree(at = path, answered = ctx.answered),
-        ctx.powers, cursor), ctx, path, cursor, resume,
-        hooks)
+        use, ctx.state, ctx.powers, cursor), ctx, path, cursor, resume, hooks)
       case leaf: LeafOperation =>
         walkLeaf(leaf, ctx, path, cursor, resume, hooks)
       case EndWalk => Right(Ended(ctx))

@@ -37,10 +37,8 @@ case object Encirclement extends DenizenPlan(EncirclementCard,
 
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
     context.denizen(cardId).map { source =>
-      val offer = CampaignPlanOffer(source,
-        PlanDice.label("Encirclement", context.side, Encirclement.Dice),
-        Vector(CampaignPlanCost.Favor(1)),
-        Vector(PlanDice.effect(context.side, Encirclement.Dice)))
+      val offer = PlanDice.offer(source, "Encirclement", context.side,
+        Encirclement.Dice, Vector(CampaignPlanCost.Favor(1)))
       if larger(context) then offer
       else offer.copy(withheld =
         Some(OptionReason.Written(Encirclement.SmallerForce)))

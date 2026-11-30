@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.cardplay
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.{EffectiveSuit, PledgeToDiscordCard}
+import distantlands.gameplay.{EffectiveSuit, PledgeToDiscordCard, PowerAccess}
 import distantlands.gameplay.actions.{AdviserFace, AdviserPlayNote,
   CardPlayRules}
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
@@ -137,7 +137,8 @@ trait SuitOnlyAdvisers extends ExecutedTrigger, FollowsArrivals:
     * suit, in held order: Pledge makes them Discord until it goes. */
   private def ordered(catalog: ExecutableCatalog, ready: ReadyGame,
       holder: PlayerId): Vector[DenizenState] =
-    if !SuitOnlyAdvisers.hasFaceUp(ready, holder, PledgeToDiscordCard.id)
+    if !PowerAccess.faceupAdviserHolder(ready, PledgeToDiscordCard.id)
+        .contains(holder)
     then Vector.empty
     else SuitOnlyAdvisers.advisers(ready, holder).collect {
       case adviser: DenizenState
@@ -214,8 +215,7 @@ trait SuitOnlyAdvisers extends ExecutedTrigger, FollowsArrivals:
 
   /** The player who has the card faceup, if any. */
   private def holderOf(ready: ReadyGame): Option[PlayerId] =
-    ready.game.current.players.map(_.player)
-      .find(SuitOnlyAdvisers.hasFaceUp(ready, _, cardId))
+    PowerAccess.faceupAdviserHolder(ready, cardId)
 
 object SuitOnlyAdvisers:
   /** The keys this object owns, which no one power owns. A power that
@@ -243,13 +243,6 @@ object SuitOnlyAdvisers:
     else s"$ruleName: Depending on when Pledge to Discord is buried, its " +
       s"holder keeps all or none of their $suit advisers. Choose which " +
       "they keep."
-
-  /** Whether `player` has `card` faceup among their advisers. */
-  def hasFaceUp(ready: ReadyGame, player: PlayerId, card: DenizenId)
-      : Boolean = advisers(ready, player).exists {
-    case DenizenState(held, Orientation.FaceUp, _) => held == card
-    case _ => false
-  }
 
   private[cardplay] def advisers(ready: ReadyGame, player: PlayerId)
       : Vector[AdviserState] =

@@ -59,7 +59,7 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
   override def refusal(catalog: ExecutableCatalog, ready: ReadyGame,
       player: PlayerId, source: DecisionOptionRef, starts: QueuedStarts)
       : Option[String] =
-    Option.unless(targets(ready, player).exists(faceUp(_) > 0))(
+    Option.unless(PawnMoves.othersAtSite(ready, player).exists(faceUp(_) > 0))(
       PawnMoves.noValidEnemyPawn)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
@@ -72,16 +72,10 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
 
   private def faceUp(player: PlayerState): Int = player.board.faceUpSecrets
 
-  /** The other players whose pawns are at `actor`'s site. */
-  private def targets(ready: ReadyGame, actor: PlayerId)
-      : Vector[PlayerState] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site =>
-      ready.game.current.players.filter(p => p.player != actor &&
-        p.pawnSite.contains(site)))
 
   private def askTarget(ready: ReadyGame, actor: PlayerId)
       : Vector[Operation] =
-    val found = targets(ready, actor)
+    val found = PawnMoves.othersAtSite(ready, actor)
     if !found.exists(faceUp(_) > 0) then Vector.empty
     else Vector(Decide(targetDecisionId, actor, DecisionQuery.ChooseOne(
       found.map(option), heading = Some(
@@ -97,7 +91,7 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
   private def chosen(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Option[PlayerState] =
     PowerAnswers.one(pending, targetDecisionId).flatMap(ref =>
-      targets(ready, actor).find(p =>
+      PawnMoves.othersAtSite(ready, actor).find(p =>
         DecisionOptionRef.Player(p.player) == ref && faceUp(p) > 0))
 
   /** The most X can be: the smaller of the two faceup counts. */

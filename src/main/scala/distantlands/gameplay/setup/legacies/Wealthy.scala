@@ -1,6 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
+import distantlands.gameplay.TurnOrder
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   OfferResolution}
@@ -58,9 +59,7 @@ case object Wealthy extends ContributingPower:
   /** The other seated players holding favor, in seat order from the first
     * player, as Setup's turns run. */
   private def givers(state: ReadyGame, holder: PlayerId): Vector[PlayerId] =
-    val seats = state.game.current.players.map(_.player)
-    val start = seats.indexOf(state.setup.firstPlayer).max(0)
-    (seats.drop(start) ++ seats.take(start)).filter(player =>
+    TurnOrder.from(state, state.setup.firstPlayer).filter(player =>
       player != holder &&
         state.game.current.player(player).exists(_.board.favor > 0))
 

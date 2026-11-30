@@ -1,6 +1,5 @@
 package distantlands.gameplay.actions
 
-import distantlands.catalog.ExecutableCatalog
 import distantlands.model._
 
 /** A player's adviser limit, read from state, for a rule outside card play
@@ -12,10 +11,9 @@ import distantlands.model._
   */
 trait AdviserLimits:
   /** How many advisers `player` may hold. */
-  def of(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId): Int
+  def of(ready: ReadyGame, player: PlayerId): Int
   /** How many of `player`'s advisers count toward the limit. */
   def towardLimit(ready: ReadyGame, player: PlayerId): Int
   /** Whether `player` holds more counted advisers than their limit. */
-  final def exceeded(catalog: ExecutableCatalog, ready: ReadyGame,
-      player: PlayerId): Boolean =
-    towardLimit(ready, player) > of(catalog, ready, player)
+  final def exceeded(ready: ReadyGame, player: PlayerId): Boolean =
+    towardLimit(ready, player) > of(ready, player)

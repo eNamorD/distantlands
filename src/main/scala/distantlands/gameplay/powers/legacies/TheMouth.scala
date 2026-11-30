@@ -91,10 +91,8 @@ case object TheMouth extends PaidAction(TheMouthCard.power):
     def meets(legacy: LegacyId): Boolean = catalog.legacy(legacy).exists(
       card => LegacyGoals.meeting(ready, catalog, card, faceupOnly = true)(
         player))
-    val own = ChronicleTasks.lineageOf(ready, player).toVector.flatMap(
-      lineage => ready.game.campaign.lineages.get(lineage).toVector
-        .flatMap(_.legacies).collect {
-          case LegacyState(legacy, false) => legacy })
+    val own = ChronicleTasks.legaciesOf(ready, player).collect {
+      case LegacyState(legacy, false) => legacy }
     (own ++ ready.game.current.commonCards.publicLegacies).filter(meets)
 
   override def refusal(catalog: ExecutableCatalog, ready: ReadyGame,

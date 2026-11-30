@@ -1,6 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.{ExecutableCatalog, FoundationCards}
+import distantlands.gameplay.TurnOrder
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.SteadfastCard
 import distantlands.gameplay.powers.PowerAnswers
@@ -9,7 +10,7 @@ import distantlands.model._
 /** Resolve Legacies, the Sun's steps 2-4 (CR "Task 1: The Sun"; Legacies
   * design, slice 3). Each part is a `Branch` read when it is reached, so a
   * power hooked at the window before sees the state it changes. Players
-  * are taken in the game's turn order (`LegacyGoals.turnOrder`, R21).
+  * are taken in the game's turn order (`TurnOrder.order`, R21).
   *
   * Step 2, Flip Legacies (R25): every seated lineage's dormant legacies,
   * activated when their player meets the goal and returned to the deck
@@ -85,11 +86,11 @@ object ResolveLegacies:
     Branch((state, _) =>
       val bathed = BathsRules.exempt(state, EdificeSide.Ruined)
       val lapsed = for
-        player <- LegacyGoals.turnOrder(state)
+        player <- TurnOrder.order(state)
           if Imperials.role(state, player).contains(Role.Exile) &&
             !bathed(player)
         steadfast = ChronicleLegacyRules.keepsOthersActive(state, player)
-        legacy <- legaciesOf(state, player)
+        legacy <- ChronicleTasks.legaciesOf(state, player)
           if legacy.active && !meets(catalog, state, legacy.id, player) &&
             !(steadfast && legacy.id != SteadfastCard.id)
       yield player -> legacy.id
@@ -107,7 +108,7 @@ object ResolveLegacies:
 
   /** Sun step 4's children: `cap` for each seated player, in turn order. */
   def capAll: Vector[Operation] = Vector(Branch((state, _) =>
-    LegacyGoals.turnOrder(state).map(player =>
+    TurnOrder.order(state).map(player =>
       cap(player, capDecisionId(player), noteId, capped))))
 
   /** `player`'s newly dormant legacies turned active, each with a
@@ -121,7 +122,8 @@ object ResolveLegacies:
   def reactivation(player: PlayerId, notesOf: PowerId,
       reactivatedKey: NoteKey): Operation =
     Branch((state, _) =>
-      val dormant = legaciesOf(state, player).filterNot(_.active).map(_.id)
+      val dormant = ChronicleTasks.legaciesOf(state, player)
+        .filterNot(_.active).map(_.id)
         .filterNot(state.game.current.keptDormant)
       if dormant.isEmpty then Vector.empty
       else BuildOps((live, _) => Right(dormant.map(id => Flip(id,
@@ -137,7 +139,8 @@ object ResolveLegacies:
   def cap(player: PlayerId, decisionId: String, notesOf: PowerId,
       cappedKey: NoteKey): Operation =
     Branch((state, _) =>
-      val active = legaciesOf(state, player).filter(_.active).map(_.id)
+      val active = ChronicleTasks.legaciesOf(state, player)
+        .filter(_.active).map(_.id)
       val excess = active.size - MaxActive
       if excess <= 0 then Vector.empty
       else Vector(
@@ -167,11 +170,6 @@ object ResolveLegacies:
   private def lineageOf(ready: ReadyGame, player: PlayerId): LineageId =
     ready.game.current.player(player).get.lineage
 
-  private def legaciesOf(ready: ReadyGame, player: PlayerId)
-      : Vector[LegacyState] =
-    ready.game.campaign.lineages.get(lineageOf(ready, player)).toVector
-      .flatMap(_.legacies)
-
   private def line(key: NoteKey, args: NoteArg*): Operation =
     Note(noteId, _ => Some(key.sourceless(args*)))
 
@@ -183,8 +181,8 @@ object ResolveLegacies:
     Branch((state, _) =>
       val bathed = BathsRules.exempt(state, EdificeSide.Intact)
       val resolved = for
-        player <- LegacyGoals.turnOrder(state)
-        legacy <- legaciesOf(state, player) if !legacy.active
+        player <- TurnOrder.order(state)
+        legacy <- ChronicleTasks.legaciesOf(state, player) if !legacy.active
       yield (player, legacy.id, meets(catalog, state, legacy.id, player))
       val (kept, settled) = resolved.partition((player, _, met) =>
         !met && bathed(player))
@@ -214,7 +212,7 @@ object ResolveLegacies:
   private def publicLegacy(catalog: ExecutableCatalog, state: ReadyGame,
       legacy: LegacyId): Vector[Operation] =
     val decisionId = publicDecisionId(legacy)
-    LegacyGoals.turnOrder(state).filter(meets(catalog, state, legacy, _))
+    TurnOrder.order(state).filter(meets(catalog, state, legacy, _))
       match
         case Vector() => Vector(BuildOps((_, _) => Right(Vector(Move(
             Piece.Card(legacy), PositionedLocation(Location.PublicLegacies),

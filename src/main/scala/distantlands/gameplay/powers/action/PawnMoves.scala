@@ -25,6 +25,12 @@ object PawnMoves:
   def sitesOtherThan(ready: ReadyGame, site: SiteId): Vector[SiteId] =
     ready.game.current.map.inPlay.filter(_ != site)
 
+  /** Other players whose pawn is at `player`'s site, in seat order. */
+  def othersAtSite(ready: ReadyGame, player: PlayerId): Vector[PlayerState] =
+    ready.game.current.pawnSite(player).toVector.flatMap(here =>
+      ready.game.current.players.filter(other =>
+        other.player != player && other.pawnSite.contains(here)))
+
   /** Other players whose pawn is at a site other than `player`'s. */
   def atOtherSites(ready: ReadyGame, player: PlayerId): Vector[PlayerId] =
     ready.game.current.pawnSite(player).toVector.flatMap(here =>

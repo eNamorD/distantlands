@@ -13,7 +13,7 @@ import distantlands.gameplay.operations.TheGrandScepterCard
 import distantlands.gameplay.powers.economy.{CupOfPlentyCard, OldSongsCard,
   RowdyPubCard, VillageIdiotCard}
 import distantlands.gameplay.powers.setup.GreatMarketCard
-import distantlands.gameplay.GrandMaskCard
+import distantlands.gameplay.{GrandMaskCard, TurnOrder}
 import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.model._
 import distantlands.testkit.Table
@@ -95,5 +95,5 @@ class LegacyGoalsSuite extends munit.FunSuite:
       KeeperOfOrderCard), Set.empty)
 
   test("the turn order runs from the last round's starter (R21)"):
-    assertEquals(LegacyGoals.turnOrder(won.roundStarter(p2).ready),
+    assertEquals(TurnOrder.order(won.roundStarter(p2).ready),
       Vector(p2, p3, p1))

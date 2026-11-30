@@ -78,8 +78,7 @@ private[campaign] object SparedForce:
         case CampaignKind.Raid => board(use.ready, user) / 2
     val line = Note(power, _ => Option.when(cancelled > 0)(
       SparedForce.spared(PowerSourceRef.Card(card), NoteArg.Player(user))))
-    LossRewrite(ctx, losses)(kept(use.side, user, kind, result,
-      atTargets)) :+ line
+    LossRewrite(ctx, losses)(kept(use.side, user, kind, atTargets)) :+ line
   ).getOrElse(losses)
 
   /** The plan's user, when they are a player and were defeated. */
@@ -90,7 +89,7 @@ private[campaign] object SparedForce:
     * leaves it. The kill-all powers are ignored, so no other kill or return
     * of the user's warbands is in the losses. */
   private def kept(side: CampaignPlanSide, user: PlayerId, kind: ForceKind,
-      result: CampaignResult, atTargets: Int)(operation: CoreOperation)
+      atTargets: Int)(operation: CoreOperation)
       : Vector[CoreOperation] = operation match
     // The losses already left out the attacker's spared half.
     case kill @ Kill(Piece.Warbands(`kind`, _),
