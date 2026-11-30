@@ -2,7 +2,7 @@ package distantlands.gameplay.chronicle
 
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.economy.HallowedSpringCard
 import distantlands.model._
 
@@ -32,20 +32,27 @@ case object HidingPlace extends ContributingPower:
   def decisionId(player: PlayerId): String =
     s"chronicle.throne.hiding-place.${player.value}"
 
+  /** A relic to keep, or `None` to decline. */
+  private def keeping(ruler: PlayerId) = AskOne[Option[RelicId]](
+    decisionId(ruler), {
+      case Some(relic) => DecisionOption.Relic(DecisionOptionRef.Relic(relic))
+      case None => DecisionOption.Button(decline, "Decline")
+    })
+
   val step: Operation = Branch((state, _) =>
     ruler(state).toVector.flatMap(ruler =>
       RelicKeep.keepable(state, ruler) match
         case Vector() => Vector.empty
-        case relics => Vector(
-          Decide(decisionId(ruler), ruler, DecisionQuery.ChooseOne(
-            DecisionOption.Button(decline, "Decline") +: relics.map(relic =>
-              DecisionOption.Relic(DecisionOptionRef.Relic(relic.id))),
-            heading = Some("Hiding Place: you may keep a relic for the " +
-              "next game"))),
-          Branch((_, pending) => PowerAnswers.one(pending, decisionId(ruler))
-            .collect { case DecisionOptionRef.Relic(relic) => relic }
-            .toVector.flatMap(RelicKeep.keep(ruler, _,
-              HallowedSpringCard.id))))))
+        case relics =>
+          val choices = None +: relics.map(relic => Some(relic.id))
+          Vector(
+            keeping(ruler).ask(ruler, choices)(DecisionQuery.ChooseOne(_,
+              heading = Some("Hiding Place: you may keep a relic for the " +
+                "next game"))),
+            Branch((_, pending) => keeping(ruler)
+              .chosen(pending.answered, choices).flatten
+              .toVector.flatMap(RelicKeep.keep(ruler, _,
+                HallowedSpringCard.id))))))
 
   /** The player who rules Hiding Place's site, while it is on the map. */
   private def ruler(state: ReadyGame): Option[PlayerId] =

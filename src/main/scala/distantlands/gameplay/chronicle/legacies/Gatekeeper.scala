@@ -8,7 +8,7 @@ import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LegacyGoals}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object GatekeeperCard extends Legacy(LegacyId("L32"), "Gatekeeper",
@@ -40,6 +40,14 @@ case object Gatekeeper extends ContributingPower:
     s"chronicle.sun.legacy.gatekeeper.${player.value}"
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
+  /** An enemy's legacy to take, with its owner, or `None` to decline. */
+  private def taking(holder: PlayerId) = AskOne[Option[(PlayerId, LegacyId)]](
+    decisionId(holder), {
+      case Some((_, legacy)) =>
+        DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy))
+      case None => DecisionOption.Button(decline, "Decline")
+    })
+
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleSun)
   private val notes = NoteSet(noteId)
   val took: NoteKey = notes.key("gatekeeper-took", Vector(NotePart.Arg(0),
@@ -52,15 +60,16 @@ case object Gatekeeper extends ContributingPower:
     ChronicleLegacyRules.holder(state, GatekeeperCard.id).toVector.flatMap(
       holder => takeable(catalog, state, holder) match
         case Vector() => Vector.empty
-        case options => Vector(
-          Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(
-            DecisionOption.Button(decline, "Decline") +:
-              options.map((_, legacy) =>
-                DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy))),
-            heading = Some("Gatekeeper: you may take an active legacy " +
-              "from an enemy whose goal you meet"),
-            confirmVerb = Some("Take"))),
-          Branch((_, pending) => taken(holder, options, pending)))))
+        case options =>
+          val choices = None +: options.map(Some(_))
+          Vector(
+            taking(holder).ask(holder, choices)(DecisionQuery.ChooseOne(_,
+              heading = Some("Gatekeeper: you may take an active legacy " +
+                "from an enemy whose goal you meet"),
+              confirmVerb = Some("Take"))),
+            Branch((_, pending) => taking(holder)
+              .chosen(pending.answered, choices).flatten.toVector
+              .flatMap(taken(holder, _, _))))))
 
   /** Each seated enemy's active legacies whose goal `holder` meets, with
     * their owner, in turn order (Legacies R21). Every other player is an
@@ -74,19 +83,15 @@ case object Gatekeeper extends ContributingPower:
         LegacyGoals.meeting(state, catalog, card)(holder))
   yield enemy -> legacy.id
 
-  private def taken(holder: PlayerId, options: Vector[(PlayerId, LegacyId)],
-      pending: PendingTree): Vector[Operation] =
-    val chosen = PowerAnswers.one(pending, decisionId(holder)).toVector
-      .collect { case DecisionOptionRef.Legacy(id) => id }
-    options.filter((_, legacy) => chosen.contains(legacy)).flatMap(
-      (enemy, legacy) => Vector(
-        BuildOps((live, _) => Right(Vector(Move(Piece.Card(legacy),
-          PositionedLocation(Location.Legacies(lineage(live, enemy))),
-          PositionedLocation(Location.Legacies(lineage(live, holder))),
-          resultingOrientation = Some(Orientation.FaceUp)))), required = true),
-        Note(noteId, _ => Some(took.sourceless(NoteArg.Player(holder),
-          NoteArg.Card(legacy), NoteArg.Player(enemy),
-          NoteArg.Card(GatekeeperCard.id))))))
+  private def taken(holder: PlayerId, enemy: PlayerId, legacy: LegacyId)
+      : Vector[Operation] = Vector(
+    BuildOps((live, _) => Right(Vector(Move(Piece.Card(legacy),
+      PositionedLocation(Location.Legacies(lineage(live, enemy))),
+      PositionedLocation(Location.Legacies(lineage(live, holder))),
+      resultingOrientation = Some(Orientation.FaceUp)))), required = true),
+    Note(noteId, _ => Some(took.sourceless(NoteArg.Player(holder),
+      NoteArg.Card(legacy), NoteArg.Player(enemy),
+      NoteArg.Card(GatekeeperCard.id)))))
 
   private def lineage(ready: ReadyGame, player: PlayerId): LineageId =
     ready.game.current.player(player).get.lineage

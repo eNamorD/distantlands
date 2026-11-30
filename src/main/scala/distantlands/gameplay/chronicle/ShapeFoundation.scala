@@ -2,6 +2,7 @@ package distantlands.gameplay.chronicle
 
 import distantlands.catalog.{ExecutableCatalog, FoundationCards}
 import distantlands.gameplay.actions.ProcedureNotes
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Shape Foundation, the Beacon's third step (CR p. 39): "You may flip one
@@ -54,15 +55,19 @@ object ShapeFoundation:
       ChronicleTasks.forHolder(state, ChronicleTask.Beacon)(holder =>
         altered(state) match
           case Vector() => Vector.empty
-          case faces => Vector(
-            Decide(decisionId, holder, DecisionQuery.ChooseOne(
-              DecisionOption.Button(keep, keepLabel) +:
-                faces.map(option(catalog, state, _)),
-              heading = Some(heading))),
-            BuildOps((live, pending) =>
-              restoring(live, chosen(pending.answered)), required = true),
-            Note(noteId, states => Some(chosen(states.answered)
-              .fold(keptAll)(restored).sourceless(NoteArg.Player(holder))))))))
+          case faces =>
+            val restoration = choice(catalog, state)
+            val choices = None +: faces.map(Some(_))
+            def chosen(answered: Vector[Answered]): Option[FoundationNumber] =
+              restoration.chosen(answered, choices).flatten
+            Vector(
+              restoration.ask(holder, choices)(DecisionQuery.ChooseOne(_,
+                heading = Some(heading))),
+              BuildOps((live, pending) =>
+                restoring(live, chosen(pending.answered)), required = true),
+              Note(noteId, states => Some(chosen(states.answered)
+                .fold(keptAll)(restored)
+                .sourceless(NoteArg.Player(holder))))))))
 
   /** The altered foundations, I to VI. */
   private def altered(state: ReadyGame): Vector[FoundationNumber] =
@@ -79,6 +84,14 @@ object ShapeFoundation:
       .flatMap(_.alterationSources.toVector.sortBy(_.value))
       .filter(active)
 
+  /** The foundation to restore, or `None` to keep every face, each face
+    * shown as `state` holds it. */
+  private def choice(catalog: ExecutableCatalog, state: ReadyGame)
+      : AskOne[Option[FoundationNumber]] = AskOne(decisionId, {
+    case Some(number) => option(catalog, state, number)
+    case None => DecisionOption.Button(keep, keepLabel)
+  })
+
   private def option(catalog: ExecutableCatalog, state: ReadyGame,
       number: FoundationNumber): DecisionOption =
     val shown = DecisionOption.Button(restore(number),
@@ -88,13 +101,6 @@ object ShapeFoundation:
       case legacies => DecisionOption.Unavailable(shown, OptionReason.Written(
         "An active legacy alters it: " + legacies.map(legacy =>
           catalog.legacy(legacy).fold(legacy.value)(_.name)).mkString(", ")))
-
-  /** The foundation the answer restores; none for Keep. */
-  private def chosen(answered: Vector[Answered]): Option[FoundationNumber] =
-    answered.collectFirst {
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(ref), _) =>
-        ref
-    }.flatMap(ref => FoundationNumber.all.find(restore(_) == ref))
 
   /** The restore, while the face is still altered and no active legacy
     * holds it. */

@@ -4,7 +4,7 @@ import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.{AskMany, AskOne}
 import distantlands.model._
 
 object TheBrightBeaconCard extends Legacy(LegacyId("L24"), "The Bright Beacon",
@@ -41,6 +41,18 @@ case object TheBrightBeacon extends ContributingPower:
   val dispossessed: DecisionOptionRef.Button =
     DecisionOptionRef.Button("dispossessed")
 
+  /** The source: `true` for the Dispossessed. The box is offered first. */
+  private def source(holder: PlayerId) = AskOne[Boolean](sourceId(holder),
+    fromDispossessed =>
+      if fromDispossessed then
+        DecisionOption.Button(dispossessed, "The Dispossessed")
+      else DecisionOption.Button(box, "Suited box"))
+  private val sources: Vector[Boolean] = Vector(false, true)
+  /** The six newcomers, each with the pile it lies in. */
+  private def newcomers(holder: PlayerId) =
+    AskMany[(DenizenId, Location)](cardsId(holder), (card, _) =>
+      DecisionOption.Denizen(DecisionOptionRef.Denizen(card)))
+
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleBeacon)
   private val notes = NoteSet(noteId)
   val took: NoteKey = notes.key("bright-beacon-took", Vector(
@@ -52,16 +64,14 @@ case object TheBrightBeacon extends ContributingPower:
   /** The source question, before the Dispossessed are seen. */
   def askSource(state: ReadyGame): Vector[Operation] =
     ChronicleLegacyRules.beaconFromDispossessed(state).toVector.map(holder =>
-      Decide(sourceId(holder), holder, DecisionQuery.ChooseOne(Vector(
-        DecisionOption.Button(box, "Suited box"),
-        DecisionOption.Button(dispossessed, "The Dispossessed")),
+      source(holder).ask(holder, sources)(DecisionQuery.ChooseOne(_,
         heading = Some("The Bright Beacon: take newcomers from the suited " +
           "box or from the Dispossessed"))))
 
   /** Whether the holder chose the Dispossessed. */
   def fromDispossessed(state: ReadyGame, pending: PendingTree): Boolean =
     ChronicleLegacyRules.beaconFromDispossessed(state).exists(holder =>
-      PowerAnswers.one(pending, sourceId(holder)).contains(dispossessed))
+      source(holder).chosen(pending.answered, sources).contains(true))
 
   /** The peeks, the choice of six or the six taken, and the line. The
     * options are what this step read, so a walk resumed at the choice finds
@@ -74,18 +84,16 @@ case object TheBrightBeacon extends ContributingPower:
             (card, at) => Peek(holder, card, at))), required = true)).toVector ++
           (if cards.size <= Taken then taken(holder, cards)
           else Vector(
-            Decide(cardsId(holder), holder, DecisionQuery.ChooseMany(Taken,
-              Taken, cards.map((card, _) =>
-                DecisionOption.Denizen(DecisionOptionRef.Denizen(card))),
+            newcomers(holder).ask(holder, cards)(DecisionQuery.ChooseMany(
+              Taken, Taken, _,
               heading = Some("The Bright Beacon: take six newcomers from " +
                 "the Dispossessed"),
               confirm = Some(CountedConfirm("Take", "newcomer",
                 "newcomers")))),
             Branch((_, pending) =>
-              val chosen = PowerAnswers.many(pending, cardsId(holder))
-                .getOrElse(Vector.empty).toSet
-              taken(holder, cards.filter((card, _) =>
-                chosen(DecisionOptionRef.Denizen(card))))))))
+              val chosen = newcomers(holder).chosen(pending.answered, cards)
+                .getOrElse(Vector.empty)
+              taken(holder, cards.filter(chosen.contains))))))
 
   /** The Dispossessed denizens with their pile: the older, then the newly
     * Dispossessed. */

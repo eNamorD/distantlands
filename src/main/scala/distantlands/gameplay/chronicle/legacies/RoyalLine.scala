@@ -6,6 +6,7 @@ import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object RoyalLineCard extends Legacy(LegacyId("L10"), "Royal Line",
@@ -40,6 +41,13 @@ case object RoyalLine extends ContributingPower:
     s"chronicle.final-winner.royal-line.${player.value}"
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
+  /** The Imperial to name the winner, or `None` to decline. */
+  private def naming(holder: PlayerId) = AskOne[Option[PlayerId]](
+    decisionId(holder), {
+      case Some(player) => ChronicleTasks.playerOption(player)
+      case None => DecisionOption.Button(decline, "Decline")
+    })
+
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleWinner)
   private val notes = NoteSet(noteId)
   val named: NoteKey = notes.key("royal-line-named", Vector(NotePart.Arg(0),
@@ -57,16 +65,15 @@ case object RoyalLine extends ContributingPower:
       holder <- ChronicleLegacyRules.holder(state, RoyalLineCard.id,
         Set(Role.Citizen))
       chancellor <- Imperials.chancellor(state)
+      choices = None +: (chancellor +:
+        Imperials.players(state).filterNot(_ == chancellor)).map(Some(_))
     yield Vector(
-      Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(
-        DecisionOption.Button(decline, "Decline") +:
-          ChronicleTasks.playerOptions(chancellor +:
-            Imperials.players(state).filterNot(_ == chancellor)),
+      naming(holder).ask(holder, choices)(DecisionQuery.ChooseOne(_,
         heading = Some("Royal Line: you may choose the winner"),
         confirmVerb = Some("Name"))),
-      Branch((live, pending) => ChronicleTasks.chosenPlayer(pending,
-          decisionId(holder)).toOption.toVector.flatMap(chosen =>
-        named(live, holder, chancellor, result, chosen))))
+      Branch((live, pending) => naming(holder)
+        .chosen(pending.answered, choices).flatten.toVector.flatMap(chosen =>
+          named(live, holder, chancellor, result, chosen))))
     ).getOrElse(Vector.empty))
 
   /** The nodes for `chosen`: none when they already win. */

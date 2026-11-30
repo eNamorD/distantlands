@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Who acts in the Chronicle, and the questions its steps share. */
@@ -26,14 +26,12 @@ object ChronicleTasks:
     lineageOf(ready, player).flatMap(ready.game.campaign.lineages.get)
       .toVector.flatMap(_.legacies)
 
-  def playerOptions(players: Vector[PlayerId]): Vector[DecisionOption] =
-    players.map(player => DecisionOption.Player(DecisionOptionRef.Player(player)))
+  def playerOption(player: PlayerId): DecisionOption =
+    DecisionOption.Player(DecisionOptionRef.Player(player))
 
-  def chosenPlayer(pending: PendingTree, decisionId: String)
-      : Either[OathViolation, PlayerId] =
-    PowerAnswers.one(pending, decisionId).collect {
-      case DecisionOptionRef.Player(player) => player
-    }.toRight(PowerAnswers.missing(decisionId))
+  /** A choice of one player, under `decisionId`. */
+  def playerChoice(decisionId: String): AskOne[PlayerId] =
+    AskOne(decisionId, playerOption)
 
   /** A node that refuses the walk, for a `Branch` that finds the state it
     * needs missing. */

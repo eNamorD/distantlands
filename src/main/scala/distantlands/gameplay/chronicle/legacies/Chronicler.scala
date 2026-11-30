@@ -8,7 +8,7 @@ import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LineageScoring, RuinedTempleWin}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object ChroniclerCard extends Legacy(LegacyId("L02"), "Chronicler",
@@ -45,6 +45,13 @@ case object Chronicler extends ContributingPower:
   val declare: DecisionOptionRef.Button = DecisionOptionRef.Button("declare")
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
+  /** The holder's answer: `true` to declare. Decline is offered first. */
+  private def declaring(holder: PlayerId) = AskOne[Boolean](decisionId(holder),
+    declares =>
+      if declares then DecisionOption.Button(declare, "Declare")
+      else DecisionOption.Button(decline, "Decline"))
+  private val answers: Vector[Boolean] = Vector(false, true)
+
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleSun)
   private val notes = NoteSet(noteId)
   val declared: NoteKey = notes.key("chronicler-declared", Vector(
@@ -64,13 +71,11 @@ case object Chronicler extends ContributingPower:
   def step(catalog: ExecutableCatalog): Operation = Branch((state, _) =>
     ChronicleLegacyRules.holder(state, ChroniclerCard.id).toVector.flatMap(
       holder => Vector(
-        Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(Vector(
-          DecisionOption.Button(decline, "Decline"),
-          DecisionOption.Button(declare, "Declare")),
+        declaring(holder).ask(holder, answers)(DecisionQuery.ChooseOne(_,
           heading = Some("Chronicler: you may declare that all players " +
             "score their legacies now"))),
         Branch((_, pending) =>
-          if PowerAnswers.one(pending, decisionId(holder)).contains(declare)
+          if declaring(holder).chosen(pending.answered, answers).contains(true)
           then Vector(Note(noteId, _ => Some(declared.sourceless(
               NoteArg.Player(holder), NoteArg.Card(ChroniclerCard.id)))),
             scoring(catalog))

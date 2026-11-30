@@ -4,7 +4,7 @@ import distantlands.catalog.{ExecutableCatalog, FoundationCards}
 import distantlands.gameplay.TurnOrder
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.SteadfastCard
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 /** Resolve Legacies, the Sun's steps 2-4 (CR "Task 1: The Sun"; Legacies
@@ -142,18 +142,18 @@ object ResolveLegacies:
       val active = ChronicleTasks.legaciesOf(state, player)
         .filter(_.active).map(_.id)
       val excess = active.size - MaxActive
+      val discard = AskMany[LegacyId](decisionId, id =>
+        DecisionOption.Legacy(DecisionOptionRef.Legacy(id)))
       if excess <= 0 then Vector.empty
       else Vector(
-        Decide(decisionId, player, DecisionQuery.ChooseMany(excess, excess,
-          active.map(id => DecisionOption.Legacy(DecisionOptionRef.Legacy(id))),
+        discard.ask(player, active)(DecisionQuery.ChooseMany(excess, excess, _,
           heading = Some(s"Discard $excess active " +
             (if excess == 1 then "legacy" else "legacies") +
             ": you may keep three"),
           confirm = Some(CountedConfirm("Discard", "legacy", "legacies")))),
         Branch((_, pending) =>
-          val chosen = PowerAnswers.many(pending, decisionId)
-            .getOrElse(Vector.empty).collect {
-              case DecisionOptionRef.Legacy(id) => id }
+          val chosen = discard.chosen(pending.answered, active)
+            .getOrElse(Vector.empty)
           Vector(BuildOps((now, _) => Right(chosen.map(id => Move(
               Piece.Card(id),
               PositionedLocation(Location.Legacies(lineageOf(now, player))),
@@ -211,7 +211,7 @@ object ResolveLegacies:
 
   private def publicLegacy(catalog: ExecutableCatalog, state: ReadyGame,
       legacy: LegacyId): Vector[Operation] =
-    val decisionId = publicDecisionId(legacy)
+    val taker = ChronicleTasks.playerChoice(publicDecisionId(legacy))
     TurnOrder.order(state).filter(meets(catalog, state, legacy, _))
       match
         case Vector() => Vector(BuildOps((_, _) => Right(Vector(Move(
@@ -224,12 +224,11 @@ object ResolveLegacies:
           ChronicleTasks.failing(OathViolation.InvalidEventOrder(
             s"no Chancellor breaks the tie for ${legacy.value}"))))(
           chancellor => Vector(
-            Decide(decisionId, chancellor, DecisionQuery.ChooseOne(
-              ChronicleTasks.playerOptions(tied),
+            taker.ask(chancellor, tied)(DecisionQuery.ChooseOne(_,
               heading = Some("Choose who takes the public legacy"),
               confirmVerb = Some("Give"))),
             Branch((_, pending) =>
-              ChronicleTasks.chosenPlayer(pending, decisionId).fold(
+              taker.required(pending.answered, tied).fold(
                 violation => Vector(ChronicleTasks.failing(violation)),
                 taken(legacy, _)))))
 

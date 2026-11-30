@@ -3,6 +3,7 @@ package distantlands.gameplay.chronicle
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.TheBrightBeacon
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Introduce Newcomers, the Beacon's first step (CR p. 39). The Beacon task
@@ -15,6 +16,9 @@ import distantlands.model._
 object IntroduceNewcomers:
   val draws: Vector[Int] = Vector(3, 2, 1)
   def suitDecisionId(count: Int): String = s"chronicle.beacon.suit.$count"
+  /** The suit to draw `count` from. */
+  private def suit(count: Int) = AskOne[Suit](suitDecisionId(count), suit =>
+    DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleBeacon)
   private val notes = NoteSet(noteId)
@@ -40,13 +44,12 @@ object IntroduceNewcomers:
   private def ordinary(catalog: ExecutableCatalog): Vector[Operation] =
     draws.indices.toVector.map(at => Branch((state, pending) =>
       ChronicleTasks.forHolder(state, ChronicleTask.Beacon)(holder => Vector(
-        Decide(suitDecisionId(draws(at)), holder, DecisionQuery.ChooseOne(
-          // Only the suits chosen before this one are gone: on a resume
-          // every answer is already recorded, this one's included.
-          Suit.all.filterNot(chosen(pending.answered).take(at).contains)
-            .map(suit =>
-              DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))),
-          heading = Some(s"Choose the suit to draw ${draws(at)} from"))))))) ++
+        // Only the suits chosen before this one are gone: on a resume every
+        // answer is already recorded, this one's included.
+        suit(draws(at)).ask(holder,
+          Suit.all.filterNot(chosen(pending.answered).take(at).contains))(
+          DecisionQuery.ChooseOne(_, heading =
+            Some(s"Choose the suit to draw ${draws(at)} from"))))))) ++
     Vector(
       Branch((state, pending) =>
         ChronicleTasks.forHolder(state, ChronicleTask.Beacon)(holder =>
@@ -72,11 +75,7 @@ object IntroduceNewcomers:
 
   /** The suits answered so far, in draw order. */
   private def chosen(answered: Vector[Answered]): Vector[Suit] =
-    draws.flatMap(count => answered.collectFirst {
-      case Answered(id, DecisionAnswer.ChooseOneAnswer(
-          DecisionOptionRef.FavorBank(suit)), _)
-          if id == suitDecisionId(count) => suit
-    })
+    draws.flatMap(suit(_).chosen(answered, Suit.all))
 
   /** A broken card index refuses the walk rather than reading as an empty
     * table, which would box every card again. */

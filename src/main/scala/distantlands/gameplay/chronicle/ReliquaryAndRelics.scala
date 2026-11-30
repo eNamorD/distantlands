@@ -3,7 +3,7 @@ package distantlands.gameplay.chronicle
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.chronicle.legacies.TheEar
 import distantlands.gameplay.operations.TheGrandScepterCard
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 /** The Throne's hidden relics, Stock Reliquary and Scatter Relics (CR
@@ -12,6 +12,8 @@ import distantlands.model._
 object ReliquaryAndRelics:
   val discardDecisionId: String = "chronicle.stock-reliquary.discard"
   val reliquaryLimit: Int = 5
+  private val discard = AskMany[RelicId](discardDecisionId, id =>
+    DecisionOption.Relic(DecisionOptionRef.Relic(id)))
 
   private val scepter = TheGrandScepterCard.id
 
@@ -68,17 +70,13 @@ object ReliquaryAndRelics:
     val excess = reliquary.size - reliquaryLimit
     if excess <= 0 then Vector.empty
     else Vector(
-      Decide(discardDecisionId, holder, DecisionQuery.ChooseMany(excess,
-        excess, reliquary.map(id =>
-          DecisionOption.Relic(DecisionOptionRef.Relic(id))),
-        heading = Some("Discard relics from the Reliquary"),
+      discard.ask(holder, reliquary)(DecisionQuery.ChooseMany(excess, excess,
+        _, heading = Some("Discard relics from the Reliquary"),
         confirm = Some(CountedConfirm("Discard", "relic", "relics")))),
-      BuildOps((_, pending) => PowerAnswers.many(pending, discardDecisionId)
-        .toRight(PowerAnswers.missing(discardDecisionId)).map(_.collect {
-          case DecisionOptionRef.Relic(id) => Move(Piece.Card(id),
-            PositionedLocation(Location.Reliquary),
-            PositionedLocation(Location.SetAsideRelics))
-        }), required = true))
+      BuildOps((_, pending) => discard.required(pending.answered, reliquary)
+        .map(_.map(id => Move(Piece.Card(id),
+          PositionedLocation(Location.Reliquary),
+          PositionedLocation(Location.SetAsideRelics)))), required = true))
 
   /** Set aside the Grand Scepter and the Reliquary: neither is touched, the
     * Scepter staying with its holder. Every relic players hold joins the
