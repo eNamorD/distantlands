@@ -2,10 +2,9 @@ package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.phases.rest.RestEntry
 import distantlands.gameplay.powerresolver.{PhasePower, QueuedStarts}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.action.{PaidAction, PawnMoves}
 import distantlands.model._
 
@@ -37,6 +36,13 @@ case object TrackerAction extends PaidAction(TrackerCard.action):
     NotePart.Text("Tracked "), NotePart.Arg(0), NotePart.Text(".")))
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
+  /** The enemy whose pawn is tracked. */
+  private val target = AskOne[PlayerId](decisionId, player =>
+    DecisionOption.Player(DecisionOptionRef.Player(player)))
+
+  /** Every seated player: the targets offered, and more. */
+  private def seated(ready: ReadyGame): Vector[PlayerId] =
+    ready.game.current.players.map(_.player)
 
   /** The enemies of `player` whose pawns stand at `player`'s site. Every
     * other player is an enemy, Imperial or not (rules glossary, "Enemy"). */
@@ -51,19 +57,16 @@ case object TrackerAction extends PaidAction(TrackerCard.action):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef): Either[OathViolation, Operation] =
     Right(Sequence(Vector[Operation](
-      Branch((live, _) => Vector(Decide(decisionId, player,
-        DecisionQuery.ChooseOne(targets(live, player).map(target =>
-          DecisionOption.Player(DecisionOptionRef.Player(target))),
+      Branch((live, _) => Vector(target.ask(player, targets(live, player))(
+        DecisionQuery.ChooseOne(_,
           heading = Some("Tracker: choose an enemy pawn at your site"))))),
-      BuildOps((_, pending) => PowerAnswers.one(pending, decisionId).collect {
-        case DecisionOptionRef.Player(target) =>
-          Vector[CoreOperation](TrackPawn(player, target))
-      }.toRight(PowerAnswers.missing(decisionId))),
+      BuildOps((live, pending) => target.required(pending.answered,
+        seated(live)).map(chosen =>
+          Vector[CoreOperation](TrackPawn(player, chosen)))),
       Note(id, states => for
         card <- PowerSourceRef.of(source)
-        case DecisionOptionRef.Player(target) <-
-          NoteSupport.answer(states, decisionId)
-      yield tracked(card, NoteArg.Player(target)))) ++
+        chosen <- target.chosen(states.answered, seated(states.now))
+      yield tracked(card, NoteArg.Player(chosen)))) ++
       RestEntry.steps()))
 
 /** Tracker (card 221), WAKE: "If you chose a pawn last turn, you may place

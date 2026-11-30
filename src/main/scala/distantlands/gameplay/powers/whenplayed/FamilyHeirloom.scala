@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.PlayerFacts
+import distantlands.gameplay.powers.{AskOne, PlayerFacts}
 import distantlands.model._
 
 object FamilyHeirloomCard extends Denizen(DenizenId("133"), "Family Heirloom", Suit.Hearth) with Locked with AdviserOnly:
@@ -40,6 +40,14 @@ case object FamilyHeirloom extends WhenPlayedPower:
     NotePart.Text(" drew "), NotePart.Arg(1),
     NotePart.Text(" and put it on the bottom of the relic deck.")))
 
+  /** Whether the drawn relic is kept: `true` takes it. Take is offered
+    * first. */
+  private val keeping = AskOne[Boolean](decisionId, keeps =>
+    if keeps then DecisionOption.Button(keep, "Take the relic")
+    else
+      DecisionOption.Button(bottom, "Put it on the bottom of the relic deck"))
+  private val answers: Vector[Boolean] = Vector(true, false)
+
   private def asked(pending: PendingTree): Boolean =
     pending.answered.exists(_.decisionId == decisionId)
 
@@ -52,18 +60,16 @@ case object FamilyHeirloom extends WhenPlayedPower:
 
   private def settle(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    pending.answered.collectFirst:
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(ref), _) => ref
-    match
-      case Some(`bottom`) =>
+    keeping.chosen(pending.answered, answers) match
+      case Some(false) =>
         for
           held <- PlayerFacts.player(ready, actor)
           drawn <- held.relics.lastOption.toRight(OathViolation.InvalidEventOrder(
             "no drawn relic to put back"))
         yield Vector(Bury(BuryableCard.Relic(drawn.id),
           PositionedLocation(Location.PlayArea(actor))))
-      case Some(`keep`) => Right(Vector.empty)
-      case _ => Left(OathViolation.InvalidEventOrder(
+      case Some(true) => Right(Vector.empty)
+      case None => Left(OathViolation.InvalidEventOrder(
         "no Family Heirloom choice is recorded"))
 
   override def noteKeys: Vector[NoteKey] = notes.declared
@@ -76,10 +82,7 @@ case object FamilyHeirloom extends WhenPlayedPower:
         ready.game.current.commonCards.relicDeck.nonEmpty,
       Sequence(Vector[Operation](
         BuildOps((ready, _) => draw(ready, actor)),
-        Decide(decisionId, actor, DecisionQuery.ChooseOne(Vector(
-          DecisionOption.Button(keep, "Take the relic"),
-          DecisionOption.Button(bottom,
-            "Put it on the bottom of the relic deck")),
+        keeping.ask(actor, answers)(DecisionQuery.ChooseOne(_,
           heading = Some("Family Heirloom: take the relic you drew, or put it " +
             "on the bottom of the relic deck"))),
         BuildOps((ready, pending) => settle(ready, actor, pending)),
@@ -92,10 +95,7 @@ case object FamilyHeirloom extends WhenPlayedPower:
       (before, _) <- states.previous
       held <- PlayerFacts.player(before, actor).toOption
       relic <- held.relics.lastOption
-      choice <- states.answered.collectFirst {
-        case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(
-            DecisionOptionRef.Button(button)), _) => button
-      }
-      key <- Vector(kept, returned).find(_.name == choice)
+      keeps <- keeping.chosen(states.answered, answers)
+      key = if keeps then kept else returned
     yield key(PowerSourceRef.Card(cardId), NoteArg.Player(actor),
       NoteArg.Card(relic.id))

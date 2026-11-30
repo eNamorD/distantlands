@@ -6,7 +6,7 @@ import distantlands.gameplay.actions.{CardPlay, SearchRules}
 import distantlands.gameplay.actions.search.SearchProcedure
 import distantlands.gameplay.powerresolver.{Contribution, ModifierPicks,
   OfferReason, OperationRewrite, OptionRestriction, PowerCtx, Transform}
-import distantlands.gameplay.powers.SelectedModifier
+import distantlands.gameplay.powers.{AskOne, SelectedModifier}
 import distantlands.model._
 
 object SpinningBeeCard extends Denizen(DenizenId("232"), "Spinning Bee", Suit.Hearth):
@@ -67,19 +67,18 @@ case object SpinningBee extends SelectedModifier:
     NotePart.Text("Drew "), NotePart.Arg(0),
     NotePart.Text(", and discarded them all")))
 
+  /** The declared suit. */
+  private val declaring = AskOne[Suit](suitDecisionId, suit =>
+    DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+
   /** "Declare a suit", asked of `actor`: the six favor banks, in suit
     * order. */
-  def declaration(actor: PlayerId): Decide = Decide(suitDecisionId, actor,
-    DecisionQuery.ChooseOne(Suit.all.map(suit =>
-      DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))),
-      heading = Some(heading)))
+  def declaration(actor: PlayerId): Decide = declaring.ask(actor, Suit.all)(
+    DecisionQuery.ChooseOne(_, heading = Some(heading)))
 
   /** The suit declared in `answered`. */
   def declared(answered: Vector[Answered]): Option[Suit] =
-    answered.collectFirst {
-      case Answered(`suitDecisionId`, DecisionAnswer.ChooseOneAnswer(
-          DecisionOptionRef.FavorBank(suit)), _) => suit
-    }
+    declaring.chosen(answered, Suit.all)
 
   val card: Denizen = SpinningBeeCard
   def actions: Set[MajorActionType] = Set(MajorActionType.Search)

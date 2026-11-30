@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskMany
 import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 
@@ -38,18 +38,18 @@ case object SaladDays extends WhenPlayedPower:
   private def gains(actor: PlayerId, suits: Vector[Suit])
       : Vector[CoreOperation] = suits.map(Gain.Favor(actor, _, Each))
 
-  /** The three different stocked banks answered. */
+  /** The banks to gain from. */
+  private val banking = AskMany[Suit](decisionId, suit =>
+    DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+
+  /** The three different stocked banks answered. The banks are as the
+    * question found them: nothing has changed since. */
   private def chosen(ready: ReadyGame, pending: PendingTree)
       : Either[OathViolation, Vector[Suit]] =
-    val banks = FavorBankChoice.stocked(ready)
-    PowerAnswers.many(pending, decisionId)
-      .toRight(PowerAnswers.missing(decisionId)).flatMap { refs =>
-        val suits = refs.collect { case DecisionOptionRef.FavorBank(suit) =>
-          suit }
-        Either.cond(suits.size == refs.size && suits.distinct.size == Banks &&
-          suits.forall(banks.contains), suits, OathViolation.InvalidEventOrder(
-            "Salad Days takes from three different banks that hold favor"))
-      }
+    banking.required(pending.answered, FavorBankChoice.stocked(ready))
+      .flatMap(suits => Either.cond(suits.distinct.size == Banks, suits,
+        OathViolation.InvalidEventOrder(
+          "Salad Days takes from three different banks that hold favor")))
 
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
@@ -62,9 +62,8 @@ case object SaladDays extends WhenPlayedPower:
       else if banks.size <= Banks then Vector(BuildOps((ready, _) =>
         Right(gains(ctx.actor, FavorBankChoice.stocked(ready)))))
       else Vector(
-        Decide(decisionId, ctx.actor, DecisionQuery.ChooseMany(Banks, Banks,
-          banks.map(suit => DecisionOption.FavorBank(
-            DecisionOptionRef.FavorBank(suit))),
+        banking.ask(ctx.actor, banks)(DecisionQuery.ChooseMany(Banks, Banks,
+          _,
           heading = Some("Salad Days: choose three banks to gain 1 favor " +
             "from each"),
           confirm = Some(CountedConfirm("Gain favor from", "bank",

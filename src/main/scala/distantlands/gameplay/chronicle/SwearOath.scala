@@ -27,12 +27,14 @@ object SwearOath:
       case Some(GameResult(winner, VictoryKind.Visionary, visions)) =>
         visionGoal(state, winner, visions)
       case _ => ChronicleTasks.forHolder(state, ChronicleTask.Throne)(holder =>
+        val goal = OathkeeperGoalChoice.choice(goalDecisionId, state,
+          Map.empty)
         Vector(
-          Decide(goalDecisionId, holder, DecisionQuery.ChooseOne(
-            OathkeeperGoalChoice.options(state, Map.empty),
+          goal.ask(holder, OathkeeperGoal.all)(DecisionQuery.ChooseOne(_,
             heading = Some("Swear an Oath"))),
-          BuildOps((live, pending) => OathkeeperGoalChoice.set(live, pending,
-            goalDecisionId, Set.empty), required = true)))),
+          BuildOps((live, pending) => goal.required(pending.answered,
+            OathkeeperGoal.all).flatMap(OathkeeperGoalChoice.setTo(live, _,
+              Set.empty)), required = true)))),
     Note(noteId, states => for
       (before, after) <- states.previous
       if before.game.campaign.oathkeeperGoal !=

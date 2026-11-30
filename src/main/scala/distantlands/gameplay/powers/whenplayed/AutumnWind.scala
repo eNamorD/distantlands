@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 object AutumnWindCard extends Denizen(DenizenId("213"), "Autumn Wind", Suit.Beast):
@@ -54,6 +54,9 @@ case object AutumnWind extends WhenPlayedPower:
     else s"Autumn Wind: choose the $extra piles that take the extra cards"
 
   private val gathering = PositionedLocation(Location.CardGathering)
+  /** The piles that take an extra card. */
+  private val extras = AskMany[Region](decisionId, region =>
+    DecisionOption.DiscardPile(DecisionOptionRef.DiscardPile(region)))
 
   def effect(ctx: PowerCtx): Vector[Operation] = Vector(Branch((live, _) =>
     val total = Region.all.map(region =>
@@ -74,9 +77,7 @@ case object AutumnWind extends WhenPlayedPower:
             states.now.game.current.commonCards.discard(region).size))*))))))
 
   private def question(actor: PlayerId, extra: Int): Decide =
-    Decide(decisionId, actor, DecisionQuery.ChooseMany(extra, extra,
-      Region.all.map(region =>
-        DecisionOption.DiscardPile(DecisionOptionRef.DiscardPile(region))),
+    extras.ask(actor, Region.all)(DecisionQuery.ChooseMany(extra, extra, _,
       heading = Some(heading(extra)),
       confirm = Some(CountedConfirm("Deal an extra card to", "pile",
         "piles"))))
@@ -96,14 +97,10 @@ case object AutumnWind extends WhenPlayedPower:
   private def takers(pending: PendingTree, extra: Int)
       : Either[OathViolation, Set[Region]] =
     if extra == 0 then Right(Set.empty)
-    else PowerAnswers.many(pending, decisionId)
-      .toRight(PowerAnswers.missing(decisionId)).flatMap { refs =>
-        val regions = refs.collect {
-          case DecisionOptionRef.DiscardPile(region) => region }
-        Either.cond(refs.size == extra && regions.distinct.size == extra,
-          regions.toSet, OathViolation.InvalidEventOrder(
-            s"Autumn Wind deals its extra cards to $extra different piles"))
-      }
+    else extras.required(pending.answered, Region.all).flatMap(regions =>
+      Either.cond(regions.size == extra && regions.distinct.size == extra,
+        regions.toSet, OathViolation.InvalidEventOrder(
+          s"Autumn Wind deals its extra cards to $extra different piles")))
 
   /** The gathering pile dealt from its head. Each round gives one card to
     * every pile still short of its share, in region order, so `takers`

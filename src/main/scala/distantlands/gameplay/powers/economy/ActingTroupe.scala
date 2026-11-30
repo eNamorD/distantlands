@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog}
-import distantlands.gameplay.{ActingTroupeCard, NoteSupport, PowerAccess}
+import distantlands.gameplay.{ActingTroupeCard, PowerAccess}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution}
-import distantlands.gameplay.powers.SelectedModifier
+import distantlands.gameplay.powers.{AskOne, SelectedModifier}
 import distantlands.model._
 
 /** Acting Troupe (card 36, adviser-only), a free selected Trade modifier:
@@ -36,6 +36,9 @@ case object ActingTroupe extends SelectedModifier, AsksOnSelection:
   def effects: Map[PowerWindow, Vector[Contribution]] = Map.empty
   override def narratedDecisions: Set[String] =
     Set(ActingTroupeCard.suitDecision)
+  /** The suit the Troupe acts as. */
+  private val acting = AskOne[Suit](ActingTroupeCard.suitDecision, suit =>
+    DecisionOption.Button(ActingTroupeCard.button(suit), suit.toString))
 
   /** Only as its user's faceup adviser, never from a site. */
   override def selectable(ready: ReadyGame, actor: PlayerId): Boolean =
@@ -44,18 +47,13 @@ case object ActingTroupe extends SelectedModifier, AsksOnSelection:
   /** The suit question, then the line. */
   def selectionQuestions(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Operation] = Vector(
-    Decide(ActingTroupeCard.suitDecision, actor, DecisionQuery.ChooseOne(
-      ActingTroupeCard.suits.map(suit =>
-        DecisionOption.Button(ActingTroupeCard.button(suit), suit.toString)),
+    acting.ask(actor, ActingTroupeCard.suits)(DecisionQuery.ChooseOne(_,
       heading = Some("Acting Troupe: act as which suit?"))),
     Note(id, actedNote))
 
   private def actedNote(states: NoteStates): Option[LogNote] =
     val troupe = NoteArg.Card(cardId)
-    NoteSupport.answer(states, ActingTroupeCard.suitDecision).flatMap {
-      case ref if ref == ActingTroupeCard.button(Suit.Beast) =>
-        Some(actedBeast(PowerSourceRef.Card(cardId), troupe))
-      case ref if ref == ActingTroupeCard.button(Suit.Order) =>
-        Some(actedOrder(PowerSourceRef.Card(cardId), troupe))
-      case _ => None
+    acting.chosen(states.answered, ActingTroupeCard.suits).collect {
+      case Suit.Beast => actedBeast(PowerSourceRef.Card(cardId), troupe)
+      case Suit.Order => actedOrder(PowerSourceRef.Card(cardId), troupe)
     }

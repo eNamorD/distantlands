@@ -5,7 +5,7 @@ import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
   ExecutedTrigger}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object TheNeedleCard extends Legacy(LegacyId("L05"), "The Needle",
@@ -39,6 +39,12 @@ case object TheNeedle extends ExecutedTrigger:
   def decisionId(banner: Banner): String = s"power.the-needle.${banner.key}"
   val keep: DecisionOptionRef.Button = DecisionOptionRef.Button("keep")
   val flip: DecisionOptionRef.Button = DecisionOptionRef.Button("flip")
+  /** Whether to flip `banner`: `true` flips it. Keep is offered first. */
+  private def flipping(banner: Banner) = AskOne[Boolean](decisionId(banner),
+    flips =>
+      if flips then DecisionOption.Button(flip, "Flip it")
+      else DecisionOption.Button(keep, "Keep this side"))
+  private val answers: Vector[Boolean] = Vector(false, true)
 
   private val notes = NoteSet(id)
   /** "{p2} flipped the {People's Favor} with {The Needle}". */
@@ -65,7 +71,7 @@ case object TheNeedle extends ExecutedTrigger:
     Banner.all.filter(moved)
 
   private def flipped(answered: Vector[Answered], banner: Banner): Boolean =
-    PowerAnswers.last(answered, decisionId(banner)).contains(flip)
+    flipping(banner).latest(answered, answers).contains(true)
 
   def onExecuted(batch: ExecutedBatch): Option[Operation] =
     for
@@ -73,9 +79,7 @@ case object TheNeedle extends ExecutedTrigger:
       banners = taken(batch, holder)
       if banners.nonEmpty
     yield Sequence(banners.flatMap(banner => Vector[Operation](
-      Decide(decisionId(banner), holder, DecisionQuery.ChooseOne(Vector(
-        DecisionOption.Button(keep, "Keep this side"),
-        DecisionOption.Button(flip, "Flip it")),
+      flipping(banner).ask(holder, answers)(DecisionQuery.ChooseOne(_,
         heading = Some(s"The Needle: flip the " +
           s"${BannerRules.displayName(banner)}?"))),
       BuildOps((_, pending) => Right(Option.when(
