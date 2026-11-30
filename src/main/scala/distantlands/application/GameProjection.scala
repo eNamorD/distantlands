@@ -14,11 +14,11 @@ import distantlands.protocol.projection._
 
 /** Assembles a player-scoped projection from authoritative state. */
 final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
-    entries: ChronicleEntries = ChronicleEntries(),
     walkerPowerCatalog: Option[WalkerPowers] = None):
   def this(catalog: ExecutableCatalog) =
     this(catalog, PhasePowerCatalog.default)
 
+  private val entries = ChronicleEntries()
   private val walkerCatalog: WalkerPowers =
     walkerPowerCatalog.getOrElse(WalkerPowerCatalog.default(catalog))
   private val presentation =
@@ -38,15 +38,17 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
     walkerPowerCatalog = walkerCatalog,
     phasePowerCatalog = phasePowers), rows)
 
-  private val logs = new gamelog.GameLogProjector(catalog, presentation)
+  private val logs = new gamelog.GameLogFormatter(catalog, presentation)
 
-  /** The log page after `after` for `viewer`; `None` when `after` is past
-    * the journal's end. */
-  /** The log from `after` as `viewer` reads it; no viewer reads the public
-    * lines alone. */
+  /** The log page `viewer` reads after `after`: the whole prefix formatted
+    * for that seat, then every entry at or after `after` (game log design,
+    * "Routes" and "Cost"); `None` when `after` is past the journal's end.
+    * No viewer reads the public lines alone. */
   def logPage(gameId: String, history: GameHistory, after: Long,
       viewer: Option[PlayerId]): Option[LogPage] =
-    logs.page(gameId, history, after, viewer)
+    Option.when(after >= 0 && after <= history.nextSequence)(LogPage(
+      gameId, after, history.nextSequence,
+      logs.format(history.steps, viewer).filter(_.sequence >= after)))
 
   def project(gameId: String, loaded: LoadedGame,
       requestingPlayer: PlayerId): GameProjection =
@@ -75,8 +77,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
         context).copy(
         undo = if withdraws then
             Some(StepOfferProjection(ConsentProjector.withdrawNote))
-          else if walked then offer(loaded.undo, requestingPlayer, "Undo")
-          else if waiting.nonEmpty then None
+          else if waiting.nonEmpty && !walked then None
           else offer(loaded.undo, requestingPlayer, "Undo"),
         redo = if waiting.nonEmpty then None
           else offer(loaded.redo, requestingPlayer, "Redo"),

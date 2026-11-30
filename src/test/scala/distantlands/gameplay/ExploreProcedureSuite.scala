@@ -3,6 +3,7 @@ package distantlands.gameplay
 import distantlands.gameplay.WalkerDiceFixture.scripted
 import distantlands.gameplay.actions.dice.RerollChoice
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.cards.{BuriedGiantSite, DeepWoodsSite,
   DesolateShoreSite, DunesSite, FairIsleSite, GoldenValleySite}
 import distantlands.gameplay.phases.ActOffers
@@ -158,7 +159,7 @@ class ExploreProcedureSuite extends munit.FunSuite:
           "Forgotten Sites")),
         heading = Some("Explore: place a site from")): DecisionQuery)
     val placed = resolved(rules, rolled, ExploreProcedure.endDecisionId,
-      ExploreProcedure.endOption(AtlasEnd.Forgotten))
+      AtlasPlacement.endOption(AtlasEnd.Forgotten))
     assert(completed(placed), placed.events)
     val after = Outcomes.ready(placed.state)
     val look = Look(after)
@@ -180,7 +181,7 @@ class ExploreProcedureSuite extends munit.FunSuite:
     val placed = resolved(rules,
       started(rules, p1AtHintermostOfThree.ready),
       ExploreProcedure.endDecisionId,
-      ExploreProcedure.endOption(AtlasEnd.Recent))
+      AtlasPlacement.endOption(AtlasEnd.Recent))
     val batches = placed.events.collect {
       case WalkerStepRecorded(_, DeltaPayload(ops), _) => ops }
     assertEquals(batches.last, Vector[CoreOperation](
@@ -319,7 +320,7 @@ class ExploreProcedureSuite extends munit.FunSuite:
     val rolled = started(rules, armed)
     assertEquals(parkedDecisionId(rolled), ExploreProcedure.endDecisionId)
     val asked = resolved(rules, rolled, ExploreProcedure.endDecisionId,
-      ExploreProcedure.endOption(AtlasEnd.Recent))
+      AtlasPlacement.endOption(AtlasEnd.Recent))
     assertEquals(parkedDecisionId(asked), BrassArmyMoves.decisionId)
     val placed = resolved(rules, asked, BrassArmyMoves.decisionId,
       BrassArmyMoves.flip)
@@ -343,7 +344,7 @@ class ExploreProcedureSuite extends munit.FunSuite:
     val placed = resolved(rules, resolved(rules, short,
       ExploreProcedure.choiceDecisionId, ExploreProcedure.continueOption),
       ExploreProcedure.endDecisionId,
-      ExploreProcedure.endOption(AtlasEnd.Forgotten))
+      AtlasPlacement.endOption(AtlasEnd.Forgotten))
     // These rules have no dice source, so a replay that rolled would fail.
     val silent = new OathRules(catalog,
       walkerPowerCatalog = WalkerPowerCatalog.default(catalog))
@@ -357,7 +358,7 @@ class ExploreProcedureSuite extends munit.FunSuite:
     val rules = rulesRolling(scripted(fourShields, oneShield, fourShields))
     val first = resolved(rules, started(rules, p1AtHintermostOfThree.ready),
       ExploreProcedure.endDecisionId,
-      ExploreProcedure.endOption(AtlasEnd.Recent))
+      AtlasPlacement.endOption(AtlasEnd.Recent))
     assert(completed(first), first.events)
     val between = MenuPlay.withoutMenu(Outcomes.ready(first.state))
     assertEquals(Look(between).pawn(p1), DeepWoodsSite.id)
@@ -372,7 +373,7 @@ class ExploreProcedureSuite extends munit.FunSuite:
       ExploreProcedure.continueOption)
     assertEquals(Look(reached.state).supply(p1), 4)
     val second = resolved(rules, reached, ExploreProcedure.endDecisionId,
-      ExploreProcedure.endOption(AtlasEnd.Recent))
+      AtlasPlacement.endOption(AtlasEnd.Recent))
     assert(completed(second), second.events)
     val after = Outcomes.ready(second.state)
     assertEquals(after.game.current.map.provinces, Vector(BuriedGiantSite.id,
@@ -391,7 +392,7 @@ class ExploreProcedureSuite extends munit.FunSuite:
     val rules = rulesRolling(scripted(fourShields))
     val placed = resolved(rules, started(rules, full),
       ExploreProcedure.endDecisionId,
-      ExploreProcedure.endOption(AtlasEnd.Recent))
+      AtlasPlacement.endOption(AtlasEnd.Recent))
     assert(completed(placed), placed.events)
     val after = Outcomes.ready(placed.state)
     assertEquals(after.game.current.map.provinces,
@@ -433,7 +434,7 @@ class ExploreProcedureSuite extends munit.FunSuite:
     val rules = rulesRolling(scripted(fourShields))
     val placed = resolved(rules, started(rules, ready),
       ExploreProcedure.endDecisionId,
-      ExploreProcedure.endOption(AtlasEnd.Forgotten))
+      AtlasPlacement.endOption(AtlasEnd.Forgotten))
     assert(completed(placed), placed.events)
     assertEquals(Look(placed.state).pawn(p1), GoldenValleySite.id)
     assertEquals(exploreLines(placed.events), Vector("explored-forgotten"))

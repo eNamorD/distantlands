@@ -15,7 +15,7 @@ import distantlands.gameplay.setup.FirstGameSetupFixture._
 import distantlands.gameplay.walker.{ProcedureWalker, WalkerOutcome,
   WalkerPowers}
 import distantlands.model._
-import distantlands.testkit.{Look, Outcomes, PhasePowerHarness, PlacementPicks,
+import distantlands.testkit.{Look, Outcomes, RecordedOps, PlacementPicks,
   Table}
 import distantlands.testkit.Table.{p1, p2}
 import distantlands.testkit.Unwrap.{accepted, as, present, rejected}
@@ -147,7 +147,7 @@ class ConspiracyWhenPlayedSuite extends munit.FunSuite:
     // The six banks, and the banner's 2 favor returned.
     assertEquals(after.banks.favor.values.sum, 0 + 2 + 3 + 4 + 5 + 6 + 2)
     // The favor returns as the banner Take's children.
-    val returned = PhasePowerHarness.ops(done.events)
+    val returned = RecordedOps.all(done.events)
       .flatMap(Operation.flatten).collect:
         case Move(Piece.Favor(1), _,
             PositionedLocation(Location.FavorBank(suit), _, _), _, _) => suit
@@ -173,7 +173,7 @@ class ConspiracyWhenPlayedSuite extends munit.FunSuite:
     // The burn returns the secrets to the untracked shared bank; none lands on
     // a site.
     assertEquals(siteSecrets(after), siteSecrets(f.ready))
-    val ops = PhasePowerHarness.ops(done.events)
+    val ops = RecordedOps.all(done.events)
     assert(ops.contains(Take(Piece.Banner(Banner.DarkestSecret),
       p1, Location.PlayArea(p2), Location.PlayArea(p1),
       leaving = Vector(Burn.secrets(3,
@@ -189,7 +189,7 @@ class ConspiracyWhenPlayedSuite extends munit.FunSuite:
     val after = done.treeless
     assertEquals(after.game.current.temporaryHands(p1), Vector.empty)
     assert(!accepted(CardIndex.from(after.game)).ids.contains(conspiracy))
-    assertEquals(PhasePowerHarness.ops(done.events), Vector[CoreOperation](Move(
+    assertEquals(RecordedOps.all(done.events), Vector[CoreOperation](Move(
       Piece.Card(conspiracy), PositionedLocation(Location.Hand(p1)),
       PositionedLocation(Location.SharedBank))))
 

@@ -10,6 +10,7 @@ import distantlands.model.OathState.Ready
 import distantlands.testkit.{Look, MenuPlay, PhasePowerHarness, Table}
 import distantlands.testkit.Outcomes.{assertWireRoundTrips, ready}
 import distantlands.testkit.Unwrap.accepted
+import distantlands.testkit.RecordedOps
 
 /** Underground Library (catalog batch 9, slice 10): peek at the region's
   * relics, then swap one with a relic you hold, facedown. */
@@ -95,7 +96,7 @@ class UndergroundLibrarySuite extends munit.FunSuite:
     assertEquals(after.game.current.map.sites(home).relics.map(_.id),
       Vector(held))
     assertEquals(Look(after).player(actor).relics.map(_.id), Vector(atHome))
-    assert(!PhasePowerHarness.ops(done.events).exists(_.isInstanceOf[Flip]))
+    assert(!RecordedOps.all(done.events).exists(_.isInstanceOf[Flip]))
 
   test("with no relic in the region, or none held, nothing is asked and " +
       "the cost stays paid"):

@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{ModifierMark, PrintedPower, Relic}
-import distantlands.gameplay.actions.economy.{MusterSource, TradeProcedure}
+import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.Contribution
 import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
@@ -29,4 +30,4 @@ case object CupOfPlenty extends SelectedModifier:
   def effects: Map[PowerWindow, Vector[Contribution]] = SuitSupplyWaiver.effects(
     PowerWindow.TradeCost, TradeProcedure.decisionId)(
     (catalog, ready, actor, answered, suit) =>
-      MusterSource.matching(catalog, ready, actor, suit, answered) == 0)
+      EffectiveSuit.count(catalog, ready, actor, suit, answered) == 0)

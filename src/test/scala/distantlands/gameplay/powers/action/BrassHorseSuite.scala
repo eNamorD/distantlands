@@ -11,11 +11,12 @@ import distantlands.testkit.{Look, PhasePowerHarness, Refusals, Table}
 import distantlands.testkit.ActPowerHarness.usableIds
 import distantlands.testkit.Outcomes.{assertWireRoundTrips, ready}
 import distantlands.testkit.Unwrap.accepted
+import distantlands.testkit.RecordedOps
 
 class BrassHorseSuite extends munit.FunSuite:
   import PowerFixture._
   import MovementFixture._
-  import PhasePowerHarness.{awaits, backToActing, ops, replayed}
+  import PhasePowerHarness.{awaits, backToActing, replayed}
 
   private val horse = BrassHorseCard.id
 
@@ -34,8 +35,8 @@ class BrassHorseSuite extends munit.FunSuite:
   private def cradleTopped(card: WorldCardId)(using munit.Location) =
     Table.from(staged).discarded(Region.Cradle, card).ready
   private def site(site: Site) = DecisionOptionRef.Site(site.id)
-  private def reveals(events: Vector[OathEvent]) = ops(events).collect {
-    case reveal: Reveal => reveal }
+  private def reveals(events: Vector[OathEvent]) =
+    RecordedOps.all(events).collect { case reveal: Reveal => reveal }
 
   test("one matching site takes the pawn there without a question"):
     val start = cradleTopped(beastTop)
@@ -80,7 +81,8 @@ class BrassHorseSuite extends munit.FunSuite:
       site(AncientCitySite)))
     assert(backToActing(done))
     assertEquals(Look(ready(done.state)).pawn(actor), AncientCitySite.id)
-    assertEquals(ops(done.events).collect { case move: Move => move },
+    assertEquals(
+      RecordedOps.all(done.events).collect { case move: Move => move },
       Vector.empty)
 
   test("with no matching site any site may be chosen, the current one " +

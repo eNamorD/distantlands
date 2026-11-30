@@ -11,11 +11,12 @@ import distantlands.testkit.{ActPowerHarness, Look, PhasePowerHarness, Refusals,
 import distantlands.testkit.Outcomes.assertWireRoundTrips
 import distantlands.testkit.Table.{p1, p3}
 import distantlands.testkit.Unwrap.accepted
+import distantlands.testkit.RecordedOps
 
 class WanderingFlameMoveSuite extends munit.FunSuite:
   import PowerFixture._
   import BannerFixture._
-  import PhasePowerHarness.{after, answer, awaits, backToActing, ops, pick,
+  import PhasePowerHarness.{after, answer, awaits, backToActing, pick,
     replayed, use}
   import ActPowerHarness.usableIds
 
@@ -41,7 +42,7 @@ class WanderingFlameMoveSuite extends munit.FunSuite:
     assert(backToActing(done))
     assertEquals(Look(after(done)).pawn(actor), brokenPeaks)
     assertEquals(Look(after(done)).siteTokens(brokenPeaks).secrets, 1)
-    assertEquals(ops(done.events), Vector[CoreOperation](
+    assertEquals(RecordedOps.all(done.events), Vector[CoreOperation](
       Move(Piece.Pawn(actor),
         PositionedLocation(Location.Site(ancientCity)),
         PositionedLocation(Location.Site(brokenPeaks)))))

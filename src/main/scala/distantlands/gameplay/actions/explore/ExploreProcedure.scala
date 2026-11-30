@@ -91,10 +91,6 @@ object ExploreProcedure:
   /** The heading of the `explore.end` decision. */
   val endHeading: String = "Explore: place a site from"
 
-  /** The two answers of the `explore.end` decision. */
-  def endOption(end: AtlasEnd): DecisionOptionRef.Button =
-    AtlasPlacement.endOption(end)
-
   private val notes = NoteSet(ProcedureNotes.id(ActionRef.Explore))
   /** "Explored Recent Site: Found Deep Woods". */
   val exploredRecent: NoteKey = notes.key("explored-recent", Vector(
@@ -207,8 +203,9 @@ object ExploreProcedure:
       else
         val chooser = SetupLegacyRules.exploreEndChooser(ready, actor)
         Vector(Decide(endDecisionId, chooser, DecisionQuery.ChooseOne(
-          AtlasEnd.all.map(end => DecisionOption.Button(endOption(end),
-            AtlasPlacement.endLabel(end))), heading = Some(endHeading)))) ++
+          AtlasEnd.all.map(end => DecisionOption.Button(
+            AtlasPlacement.endOption(end), AtlasPlacement.endLabel(end))),
+            heading = Some(endHeading)))) ++
           Option.when(chooser != actor)(Note(ProcedureNotes.id(
             ActionRef.Explore), states => Some(WorldCrafter.chose(
             chosenEnd(states.answered)).sourceless(NoteArg.Player(chooser),

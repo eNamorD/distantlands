@@ -64,7 +64,7 @@ class UndoBarrierPlaySuite extends munit.FunSuite:
     val asked = act.parkedAfter(MenuPlay.start(p1, ActionRef.Explore))
     val placed = asked.after(Commands.resolveWalker(p1, TreeDecision(
       ExploreProcedure.endDecisionId, DecisionAnswer.ChooseOneAnswer(
-        ExploreProcedure.endOption(AtlasEnd.Forgotten)))))
+        AtlasPlacement.endOption(AtlasEnd.Forgotten)))))
     assertEquals(placed.ready.game.current.map.inPlay.size, 4)
     nothingToUndo(service, "explore", placed.nextSequence, p1)
 

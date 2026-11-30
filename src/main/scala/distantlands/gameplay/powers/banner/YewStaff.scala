@@ -19,8 +19,7 @@ object YewStaffCard extends Relic(RelicId("R40"), "Yew Staff", value = 60, defen
   * (`CardPowerBanners.holdsDarkestSecret`). It applies automatically and
   * writes no line. This power hooks no window.
   */
-case object YewStaff extends ContributingPower
-    with CardPowerBanners.DarkestSecretOverride:
+case object YewStaff extends ContributingPower:
   val id: PowerId = YewStaffCard.power.id
   def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

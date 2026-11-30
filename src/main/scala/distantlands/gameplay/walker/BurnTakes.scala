@@ -42,20 +42,16 @@ private[walker] object BurnTakes:
     * (`WalkerPowers.burnTakers`). */
   def replace(ready: ReadyGame, takers: Vector[TakesBurns],
       operations: Vector[CoreOperation]): Swapped =
-    swapAll(ready, takers, operations)
+    operations.foldLeft(Swapped(Vector.empty, Vector.empty)) {
+      (done, operation) =>
+        val next = swap(ready, takers, operation)
+        Swapped(done.operations ++ next.operations, done.taken ++ next.taken)
+    }
 
   /** Whether a power claims a burn of `operation`. */
   def takes(ready: ReadyGame, takers: Vector[TakesBurns],
       operation: CoreOperation): Boolean =
     replace(ready, takers, Vector(operation)).taken.nonEmpty
-
-  private def swapAll(ready: ReadyGame, powers: Vector[TakesBurns],
-      operations: Vector[CoreOperation]): Swapped =
-    operations.foldLeft(Swapped(Vector.empty, Vector.empty)) {
-      (done, operation) =>
-        val next = swap(ready, powers, operation)
-        Swapped(done.operations ++ next.operations, done.taken ++ next.taken)
-    }
 
   private def swap(ready: ReadyGame, powers: Vector[TakesBurns],
       operation: CoreOperation): Swapped = operation match
@@ -82,7 +78,7 @@ private[walker] object BurnTakes:
         Swapped(pay.copy(cost = cost) +:
           taken.flatMap(replacement(_, required = true)), taken)
     case take: Take if take.leaving.nonEmpty =>
-      val leaving = swapAll(ready, powers, take.leaving)
+      val leaving = replace(ready, powers, take.leaving)
       Swapped(Vector(take.copy(leaving = leaving.operations)), leaving.taken)
     case other => Swapped(Vector(other), Vector.empty)
 

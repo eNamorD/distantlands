@@ -2,6 +2,7 @@ package distantlands.application.gamelog
 
 import distantlands.application._
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.cards.{BuriedGiantSite, DeepWoodsSite}
 import distantlands.gameplay.powers.setup.GreatMarketCard
 import distantlands.gameplay.setup.legacies.WorldCrafterCard
@@ -35,7 +36,7 @@ object ExploreLogScripts:
       case park if park.decisionId == ExploreProcedure.choiceDecisionId =>
         ChooseOneAnswer(ExploreProcedure.continueOption)
       case park if park.decisionId == ExploreProcedure.endDecisionId =>
-        ChooseOneAnswer(ExploreProcedure.endOption(end))
+        ChooseOneAnswer(AtlasPlacement.endOption(end))
     }.after(MenuPlay.start(p1, ActionRef.Explore)))
 
   /** p1 explores the Forgotten end and finds Golden Valley. */

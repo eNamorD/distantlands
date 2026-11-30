@@ -1,5 +1,6 @@
 package distantlands.gameplay
 
+import distantlands.gameplay.EffectiveSuit
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite}
 import distantlands.gameplay.powers.economy.HallowedSpringCard
 import distantlands.gameplay.actions.challenge.MagiciansCodeCard
@@ -167,14 +168,14 @@ class MusterProcedureSuite extends munit.FunSuite:
         "button/site is not a card a Muster or Trade can draw on")))
 
   test("matching counts the actor's faceup advisers of the source's suit"):
-    assertEquals(MusterSource.matching(catalog,
+    assertEquals(EffectiveSuit.count(catalog,
       atAlchemist.adviser(p1, magiciansCode).ready, p1, Suit.Arcane,
       Vector.empty), 1)
-    assertEquals(MusterSource.matching(catalog, atAlchemist.ready, p1,
+    assertEquals(EffectiveSuit.count(catalog, atAlchemist.ready, p1,
       Suit.Arcane, Vector.empty), 0)
 
   test("matching counts a faceup Marriage as two Hearth advisers"):
-    assertEquals(MusterSource.matching(catalog,
+    assertEquals(EffectiveSuit.count(catalog,
       atAlchemist.adviser(p1, MarriageCard).ready, p1, Suit.Hearth,
       Vector.empty), 2)
 

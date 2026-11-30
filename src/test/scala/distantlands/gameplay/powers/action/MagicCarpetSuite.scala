@@ -10,11 +10,12 @@ import distantlands.testkit.ActPowerHarness.usableIds
 import distantlands.testkit.Outcomes.ready
 import distantlands.testkit.Table.{p2, p3}
 import distantlands.testkit.Unwrap.accepted
+import distantlands.testkit.RecordedOps
 
 class MagicCarpetSuite extends munit.FunSuite:
   import PowerFixture._
   import MovementFixture._
-  import PhasePowerHarness.{awaits, backToActing, ops, replayed}
+  import PhasePowerHarness.{awaits, backToActing, replayed}
 
   private val carpet = MagicCarpetCard.id
   /** p1's Act at Ancient City holding Magic Carpet; p2 stands at Broken
@@ -75,7 +76,7 @@ class MagicCarpetSuite extends munit.FunSuite:
   test("choosing the current site skips the move"):
     val Placed(_, placed) = placedAt(staged, AncientCitySite)
     assert(awaits(placed, MagicCarpet.fateDecisionId))
-    assert(!ops(placed.events).exists {
+    assert(!RecordedOps.all(placed.events).exists {
       case Move(Piece.Pawn(_), _, _, _, _) => true
       case _ => false
     })

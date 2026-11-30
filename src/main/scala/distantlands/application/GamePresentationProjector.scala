@@ -547,42 +547,38 @@ private[application] final class GamePresentationProjector(
     case _ => "denizen"
 
   def cardDetails(id: CardId, orientation: Option[Orientation],
-      hidden: Boolean): CardDetailsProjection = id match
-    case value: DenizenId => catalog.denizen(value).fold(
-      CardDetailsProjection(value.value, "denizen", safeLabel(value.value),
-        orientation = orientation.map(orientationName), hidden = hidden)) { d =>
-      CardDetailsProjection(value.value, "denizen", d.name, Some(d.suit.key),
-        Some(restrictionName(d)), Some(d.rulesText),
-        orientation.map(orientationName), hidden = hidden,
-        powers = powerFaces(d))
-    }
-    case value: VisionId => VisionCardPresentation.byId.get(value.value).fold(
-      CardDetailsProjection(value.value, "vision", safeLabel(value.value),
-        orientation = orientation.map(orientationName), hidden = hidden)) { vision =>
-      CardDetailsProjection(value.value, "vision", vision.name,
-        rulesText = Some(vision.rulesText),
-        orientation = orientation.map(orientationName), hidden = hidden)
-    }
-    case value: RelicId => catalog.relic(value).fold(
-      CardDetailsProjection(value.value, "relic", safeLabel(value.value),
-        orientation = orientation.map(orientationName), hidden = hidden)) { r =>
-      CardDetailsProjection(value.value, "relic", r.name, rulesText = Some(r.rulesText),
-        orientation = orientation.map(orientationName), relicValue = Some(r.value),
-        defense = Some(r.defense), hidden = hidden, powers = powerFaces(r))
-    }
-    // A legacy's name, seal and text (implementation ruling R11); its goal
-    // waits for the legacy strip (Legacies design, slice 5).
-    case value: LegacyId => catalog.legacy(value).fold(
-      CardDetailsProjection(value.value, "legacy", safeLabel(value.value),
-        orientation = orientation.map(orientationName), hidden = hidden)) { l =>
-      CardDetailsProjection(value.value, "legacy", l.name, Some(l.suit.key),
-        rulesText = Some(l.rulesText),
-        orientation = orientation.map(orientationName), hidden = hidden,
-        powers = powerFaces(l),
-        legacyGoal = Some(LegacyGoalProjection(l.goal.key, l.goal.printed)))
-    }
-    case other => CardDetailsProjection(other.value, other.getClass.getSimpleName,
-      safeLabel(other.value), orientation = orientation.map(orientationName), hidden = hidden)
+      hidden: Boolean): CardDetailsProjection =
+    val shown = orientation.map(orientationName)
+    // A card the catalog does not know: its id, safely worded, as the name.
+    def unknown(kind: String) = CardDetailsProjection(id.value, kind,
+      safeLabel(id.value), orientation = shown, hidden = hidden)
+    id match
+      case value: DenizenId => catalog.denizen(value).fold(unknown("denizen")) {
+        d => CardDetailsProjection(value.value, "denizen", d.name,
+          Some(d.suit.key), Some(restrictionName(d)), Some(d.rulesText), shown,
+          hidden = hidden, powers = powerFaces(d))
+      }
+      case value: VisionId =>
+        VisionCardPresentation.byId.get(value.value).fold(unknown("vision")) {
+          vision => CardDetailsProjection(value.value, "vision", vision.name,
+            rulesText = Some(vision.rulesText), orientation = shown,
+            hidden = hidden)
+        }
+      case value: RelicId => catalog.relic(value).fold(unknown("relic")) { r =>
+        CardDetailsProjection(value.value, "relic", r.name,
+          rulesText = Some(r.rulesText), orientation = shown,
+          relicValue = Some(r.value), defense = Some(r.defense),
+          hidden = hidden, powers = powerFaces(r))
+      }
+      // A legacy's name, seal and text (implementation ruling R11); its goal
+      // waits for the legacy strip (Legacies design, slice 5).
+      case value: LegacyId => catalog.legacy(value).fold(unknown("legacy")) {
+        l => CardDetailsProjection(value.value, "legacy", l.name,
+          Some(l.suit.key), rulesText = Some(l.rulesText), orientation = shown,
+          hidden = hidden, powers = powerFaces(l),
+          legacyGoal = Some(LegacyGoalProjection(l.goal.key, l.goal.printed)))
+      }
+      case other => unknown(other.getClass.getSimpleName)
 
   /** Each printed power as its card lays it out, for the inspection
     * overlay's braids. */

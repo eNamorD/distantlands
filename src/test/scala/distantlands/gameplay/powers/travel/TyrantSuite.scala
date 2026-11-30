@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.travel
 import distantlands.gameplay.cards.{AncientCitySite, DeepWoodsSite}
 import distantlands.gameplay.powers.{NoteText, PowerFixture}
 import distantlands.model._
-import distantlands.testkit.{ActPowerHarness, Look, Outcomes, PhasePowerHarness,
+import distantlands.testkit.{ActPowerHarness, Look, Outcomes, RecordedOps,
   Table}
 import distantlands.testkit.Outcomes.assertWireRoundTrips
 import distantlands.testkit.Unwrap.accepted
@@ -58,7 +58,7 @@ class TyrantSuite extends munit.FunSuite:
       .warbandsAt(coast, rival, 2))
     Vector(emptyCoast, rivalHolds).foreach { ready =>
       val done = accepted(travel(ready, coast))
-      assert(!PhasePowerHarness.ops(done.events).exists(_.isInstanceOf[Kill]))
+      assert(!RecordedOps.all(done.events).exists(_.isInstanceOf[Kill]))
       assertEquals(said(done.events), Vector.empty)
     }
 

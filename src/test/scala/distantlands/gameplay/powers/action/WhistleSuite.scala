@@ -9,11 +9,12 @@ import distantlands.testkit.ActPowerHarness.usableIds
 import distantlands.testkit.Outcomes.ready
 import distantlands.testkit.Table.{p2, p3}
 import distantlands.testkit.Unwrap.accepted
+import distantlands.testkit.RecordedOps
 
 class WhistleSuite extends munit.FunSuite:
   import PowerFixture._
   import MovementFixture._
-  import PhasePowerHarness.{awaits, backToActing, ops, replayed}
+  import PhasePowerHarness.{awaits, backToActing, replayed}
 
   private val whistle = WhistleCard.id
   /** p1's Act at Ancient City holding Whistle with `secrets` faceup
@@ -63,7 +64,7 @@ class WhistleSuite extends munit.FunSuite:
     assertEquals(Look(after).tokensOn(whistle), Tokens(0, 1))
     assertEquals(Look(after).player(actor).board.faceUpSecrets, 1)
     assertEquals(Look(after).pawn(p3), AncientCitySite.id)
-    assert(!ops(done.events).exists {
+    assert(!RecordedOps.all(done.events).exists {
       case Move(Piece.Pawn(_), _, _, _, _) => true
       case _ => false
     })

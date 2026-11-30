@@ -23,7 +23,7 @@ object GolemLegionsCard extends Denizen(DenizenId("199"), "Golem Legions", Suit.
   * mustered on once between Rests unless Pressgangs is also selected.
   *
   * "It counts itself as a matching adviser" is a reminder. A selectable
-  * Golem Legions is a faceup Arcane adviser, which `MusterSource.matching`
+  * Golem Legions is a faceup Arcane adviser, which `EffectiveSuit.count`
   * already counts. It writes no line: the start line names it, and the
   * Muster's own line names it as the source.
   */

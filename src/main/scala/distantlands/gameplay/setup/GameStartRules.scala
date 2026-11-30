@@ -219,15 +219,12 @@ object GameStartRules:
     val lineageIds = orders.participants.map(_.lineageId)
     val colors = orders.participants.map(_.color)
     if orders.participants.isEmpty then Left(ParticipantsEmpty)
-    else if duplicate(playerIds).nonEmpty then
-      Left(DuplicatePlayer(duplicate(playerIds).get))
-    else if duplicate(lineageIds).nonEmpty then
-      Left(DuplicateLineage(duplicate(lineageIds).get))
-    else if duplicate(colors).nonEmpty then
-      Left(DuplicateColor(duplicate(colors).get))
-    else if !playerIds.contains(orders.firstPlayer) then
-      Left(UnknownFirstPlayer(orders.firstPlayer))
-    else Right(())
+    else duplicate(playerIds).map[OathViolation](DuplicatePlayer(_))
+      .orElse(duplicate(lineageIds).map(DuplicateLineage(_)))
+      .orElse(duplicate(colors).map(DuplicateColor(_)))
+      .orElse(Option.unless(playerIds.contains(orders.firstPlayer))(
+        UnknownFirstPlayer(orders.firstPlayer)))
+      .toLeft(())
 
   /** Each Homeland in play with its stored edifice. A first game's
     * Homelands each store one of their suit, or the Chronicle carries

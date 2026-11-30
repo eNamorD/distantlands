@@ -116,10 +116,12 @@ object NegotiationDeal:
     val player = state.game.current.player(author).get
     val exiles = offerable(state, author, participants)
     val ignored = Citizenship.ignored(state)
-    val adviserRecipients = rules.adviserRecipients(author, participants)
-    val siteRecipients = rules.siteRecipients(author, participants)
+    val adviserRecipients =
+      rules.recipients(TermKind.Adviser, author, participants)
+    val siteRecipients = rules.recipients(TermKind.Site, author, participants)
       .filter(NegotiationSites.mayReceive(state, author, _))
-    val secretRecipients = rules.secretRecipients(author, participants)
+    val secretRecipients =
+      rules.recipients(TermKind.Secret, author, participants)
     NegotiationBounds(participants.filter(_ != author),
       SpendableFavor.of(state, author),
       player.relics.map(_.id), disclosable(state, player),

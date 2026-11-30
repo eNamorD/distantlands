@@ -18,8 +18,6 @@ object OathViolation:
     * whose path it met (catalog batch 8, slice 10). */
   final case class WaivableOperationRejected(code: String, detail: String,
       waiver: OperationWaiver) extends OathViolation
-  final case class UnsupportedRuleCatalog(expected: String, actual: String)
-      extends OathViolation
   case object GameAlreadyExists extends OathViolation
   case object GameNotStarted extends OathViolation
   case object GameEnded extends OathViolation

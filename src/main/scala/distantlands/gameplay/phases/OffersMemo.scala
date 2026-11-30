@@ -19,9 +19,9 @@ import distantlands.model.{PlayerId, ReadyGame}
   * walk started from stays in: a phase power's sources read the walk's
   * actor, which that entry names. The number of instances that hold a memo
   * is bounded too, since `withPicks` keeps at most 64. */
-private[gameplay] final class OffersMemo(limit: Int = 64):
+private[gameplay] final class OffersMemo:
   private val entries =
-    new BoundedMemo[OffersMemo.Key, Vector[PhaseMenu.Offered]](limit)
+    new BoundedMemo[OffersMemo.Key, Vector[PhaseMenu.Offered]](64)
 
   def offers(key: OffersMemo.Key)(compute: => Vector[PhaseMenu.Offered])
       : Vector[PhaseMenu.Offered] = entries.get(key)(compute)

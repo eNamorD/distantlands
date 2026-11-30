@@ -1,7 +1,7 @@
 package distantlands.gameplay
 
 import distantlands.gameplay.actions.negotiation.{HighPriestCard,
-  NegotiationAdvisers, NegotiationStartFacts}
+  NegotiationAdvisers, NegotiationStartFacts, TermKind}
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite,
   BuriedGiantSite}
 import distantlands.gameplay.powers.legacies.LegacyActionFixture
@@ -49,8 +49,8 @@ class NegotiationStartFactsSuite extends munit.FunSuite:
       Vector.empty, Vector.empty, Vector(p3))
     assertEquals(NegotiationStartFacts.read(facts.refs), Right(facts))
     assertEquals(facts.rules(Vector(p1, p3)).siteTraders, Vector(p3))
-    assertEquals(facts.rules(Vector(p1, p3)).siteRecipients(p1,
-      Vector(p1, p3)), Vector(p3))
+    assertEquals(facts.rules(Vector(p1, p3)).recipients(TermKind.Site,
+      p1, Vector(p1, p3)), Vector(p3))
     assertEquals(facts.rules(Vector(p1, p2)).siteTraders,
       Vector.empty[PlayerId])
 

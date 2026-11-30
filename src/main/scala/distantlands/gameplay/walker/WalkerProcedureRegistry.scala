@@ -480,29 +480,26 @@ object WalkerProcedureRegistry:
     * `WalkerDecisionProjector` reads this instead of naming a procedure.
     */
   def rollFeedback(procedure: ProcedureRef, catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId, decisionId: String,
-      registrations: Map[ProcedureRef, Entry] = entries)
+      ready: ReadyGame, actor: PlayerId, decisionId: String)
       : Option[WalkerRollFeedback] =
-    registrations.get(procedure).flatMap(_.rollFeedback(catalog, ready, actor,
+    entries.get(procedure).flatMap(_.rollFeedback(catalog, ready, actor,
       decisionId)).orElse(RerollChoice.poolOf(decisionId)
         .map(WalkerRollFeedback(_)))
 
-  /** The facts `procedure` shows beside its parked `decisionId`; empty when
-    * it declares none or is not registered. */
   /** The extra lines under `option` of the parked decision `decisionId`
     * (`Entry.optionHints`). */
   def optionHints(procedure: ProcedureRef, catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, decisionId: String,
-      answered: Vector[Answered], option: DecisionOptionRef,
-      registrations: Map[ProcedureRef, Entry] = entries): Vector[String] =
-    registrations.get(procedure).fold(Vector.empty)(_.optionHints(catalog,
+      answered: Vector[Answered], option: DecisionOptionRef): Vector[String] =
+    entries.get(procedure).fold(Vector.empty)(_.optionHints(catalog,
       ready, actor, decisionId, answered, option))
 
+  /** The facts `procedure` shows beside its parked `decisionId`; empty when
+    * it declares none or is not registered. */
   def status(procedure: ProcedureRef, catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId, decisionId: String,
-      registrations: Map[ProcedureRef, Entry] = entries)
+      ready: ReadyGame, actor: PlayerId, decisionId: String)
       : Vector[WalkerStatusLine] =
-    registrations.get(procedure).fold(Vector.empty)(_.status(catalog, ready,
+    entries.get(procedure).fold(Vector.empty)(_.status(catalog, ready,
       actor, decisionId))
 
   /** `procedure`'s modifier-selection [[distantlands.model.PowerWindow]], or `None` when it
@@ -556,8 +553,7 @@ object WalkerProcedureRegistry:
   /** The start facts `procedure` derives at a fresh start, empty for one that
     * declares none. */
   def startFacts(procedure: ProcedureRef, catalog: ExecutableCatalog,
-      state: ReadyGame, actor: PlayerId,
-      walkerPowers: WalkerPowers = WalkerPowers.empty)
+      state: ReadyGame, actor: PlayerId, walkerPowers: WalkerPowers)
       : Vector[DecisionOptionRef] =
     lookup(procedure, entries, PhasePowers.empty, walkerPowers).toOption.fold(Vector.empty)(
       _.startFacts(catalog, state, actor))

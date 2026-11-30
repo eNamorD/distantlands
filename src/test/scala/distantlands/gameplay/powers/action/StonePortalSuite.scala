@@ -8,12 +8,13 @@ import distantlands.testkit.{Look, MenuPlay, PhasePowerHarness, Refusals, Table}
 import distantlands.testkit.ActPowerHarness.usableIds
 import distantlands.testkit.Outcomes.ready
 import distantlands.testkit.Unwrap.accepted
+import distantlands.testkit.RecordedOps
 
 /** Stone Portal (catalog batch 9, slice 6): from its site, place your pawn
   * elsewhere; from a site you rule, place it at the Portal. */
 class StonePortalSuite extends munit.FunSuite:
   import PowerFixture._
-  import PhasePowerHarness.{awaits, backToActing, ops, replayed, rules}
+  import PhasePowerHarness.{awaits, backToActing, replayed, rules}
 
   private val portal = StonePortalCard.id
   private val source = DecisionOptionRef.Edifice(portal)
@@ -63,7 +64,7 @@ class StonePortalSuite extends munit.FunSuite:
     val done = accepted(use(start))
     assert(backToActing(done))
     assertEquals(Look(ready(done.state)).pawn(actor), home)
-    assertEquals(ops(done.events).count {
+    assertEquals(RecordedOps.all(done.events).count {
       case Move(Piece.Pawn(_), _, _, _, _) => true
       case _ => false
     }, 1)
