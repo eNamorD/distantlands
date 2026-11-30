@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.cardplay
 
 import distantlands.catalog.{AdviserOnly, Denizen, PrintedPower}
+import distantlands.gameplay.PowerAccess
 import distantlands.gameplay.actions.CardPlayRules
 import distantlands.model._
 
@@ -33,7 +34,7 @@ case object FamilyWagon extends SuitOnlyAdvisers:
 
   /** Whether `player` has Family Wagon faceup, and so no adviser limit. */
   def lifts(ready: ReadyGame, player: PlayerId): Boolean =
-    SuitOnlyAdvisers.hasFaceUp(ready, player, cardId)
+    PowerAccess.faceupAdviserHolder(ready, cardId).contains(player)
 
   def suit: Suit = Suit.Nomad
   def ruleName: String = FamilyWagonCard.name

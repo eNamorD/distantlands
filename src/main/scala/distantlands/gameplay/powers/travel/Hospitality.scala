@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.{EffectiveSuit, PowerAccess}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform}
 import distantlands.gameplay.powers.PowerAnswers
@@ -67,12 +67,7 @@ case object Hospitality extends ContributingPower:
 
   /** Whether `player` has Hospitality faceup among their advisers. */
   private def holds(ready: ReadyGame, player: PlayerId): Boolean =
-    ready.game.current.player(player)
-      .exists(_.advisers.exists {
-        case DenizenState(card, Orientation.FaceUp, _) =>
-          card == HospitalityCard.id
-        case _ => false
-      })
+    PowerAccess.faceupAdviserHolder(ready, HospitalityCard.id).contains(player)
 
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(

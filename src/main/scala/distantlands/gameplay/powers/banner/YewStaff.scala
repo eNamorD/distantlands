@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.banner
 
 import distantlands.catalog.{PrintedPower, Relic}
+import distantlands.gameplay.PowerAccess
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution}
 import distantlands.model._
 
@@ -25,9 +26,4 @@ case object YewStaff extends ContributingPower:
 
   def actsAsDarkestSecretHolder(ready: ReadyGame, player: PlayerId)
       : Boolean =
-    ready.game.current.player(player)
-      .exists(_.relics.exists {
-        case RelicState(card, Orientation.FaceUp, _) =>
-          card == YewStaffCard.id
-        case _ => false
-      })
+    PowerAccess.faceupRelicHolder(ready, YewStaffCard.id).contains(player)
