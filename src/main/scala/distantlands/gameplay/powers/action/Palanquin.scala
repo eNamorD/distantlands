@@ -235,11 +235,7 @@ case object Palanquin extends PaidAction(PalanquinCard.power):
     case other => other.available
 
   private def targets(ready: ReadyGame, user: PlayerId): Vector[PlayerId] =
-    ready.game.current.pawnSite(user).toVector.flatMap(site =>
-      ready.game.current.players.collect {
-        case other if other.player != user &&
-            other.pawnSite.contains(site) => other.player
-      })
+    PawnMoves.othersAtSite(ready, user).map(_.player)
 
   private def destinations(ready: ReadyGame, user: PlayerId)
       : Vector[SiteId] = ready.game.current.pawnSite(user).toVector

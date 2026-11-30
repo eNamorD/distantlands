@@ -92,10 +92,7 @@ case object WitchsBargain extends PaidAction(WitchsBargainCard.power):
 
   /** The other players whose pawn is at the player's site, in seat order. */
   private def others(ready: ReadyGame, actor: PlayerId): Vector[PlayerId] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site =>
-      ready.game.current.players.collect {
-        case other if other.player != actor && other.pawnSite.contains(site) =>
-          other.player })
+    PawnMoves.othersAtSite(ready, actor).map(_.player)
 
   private def askPlayer(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     others(ready, actor) match

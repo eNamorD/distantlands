@@ -48,11 +48,7 @@ case object QuickExit extends PaidAction(QuickExitCard.power):
 
   /** The other players whose pawn stands at `actor`'s site, in seat order. */
   private def targets(ready: ReadyGame, actor: PlayerId): Vector[PlayerId] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site =>
-      ready.game.current.players.collect {
-        case other if other.player != actor && other.pawnSite.contains(site) =>
-          other.player
-      })
+    PawnMoves.othersAtSite(ready, actor).map(_.player)
 
   private def chosen(pending: PendingTree): Option[PlayerId] =
     PowerAnswers.one(pending, targetDecisionId).collect {

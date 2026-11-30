@@ -55,13 +55,9 @@ case object CharmingFriend extends PaidAction(CharmingFriendCard.power):
           else broke(card, NoteArg.Player(target))
         case _ => nobody(card))
 
-  private def targets(ready: ReadyGame, actor: PlayerId): Vector[PlayerState] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site =>
-      ready.game.current.players.filter(p => p.player != actor &&
-        p.pawnSite.contains(site)))
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
-    val found = targets(ready, actor)
+    val found = PawnMoves.othersAtSite(ready, actor)
     if found.isEmpty then Vector.empty
     else Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
       found.map(p => DecisionOption.Player(DecisionOptionRef.Player(p.player))),
@@ -70,7 +66,7 @@ case object CharmingFriend extends PaidAction(CharmingFriendCard.power):
 
   private def charm(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    val found = targets(ready, actor)
+    val found = PawnMoves.othersAtSite(ready, actor)
     if found.isEmpty then Right(Vector.empty)
     else for
       ref <- PowerAnswers.one(pending, decisionId)

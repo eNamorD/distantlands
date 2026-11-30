@@ -32,7 +32,8 @@ case object SpoiledSupplies extends PaidAction(SpoiledSuppliesCard.power):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Branch((live, _) => {
-    val hit = enemies(live, player).filter(_.board.supply.supply > 0)
+    val hit = PawnMoves.othersAtSite(live, player)
+      .filter(_.board.supply.supply > 0)
     if hit.isEmpty then
       Vector(Note(id, _ => PowerSourceRef.of(source).map(nobody(_))))
     else hit.flatMap(target => Vector[Operation](
@@ -50,7 +51,3 @@ case object SpoiledSupplies extends PaidAction(SpoiledSuppliesCard.power):
   yield lost(card, NoteArg.Player(target), NoteArg.Amount(amount,
     NoteUnit.Supply))
 
-  private def enemies(ready: ReadyGame, actor: PlayerId): Vector[PlayerState] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site =>
-      ready.game.current.players.filter(p => p.player != actor &&
-        p.pawnSite.contains(site)))
