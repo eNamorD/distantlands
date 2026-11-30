@@ -12,10 +12,6 @@ enum MajorActionType(val key: String):
   /** The action Wide Horizons, altered Foundation I, adds (Foundations
     * design, slice 3). No card prints a modifier for it. */
   case Explore extends MajorActionType("explore")
-object MajorActionType:
-  val all: Vector[MajorActionType] = Vector(
-    Search, Travel, Campaign, Muster, Trade, Forge, Recover, Challenge,
-    Explore)
 
 /** A procedure point, not a persistence or relevance category. The stable key
   * is presentation/serialization data; semantic validation uses the typed
