@@ -1,8 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object QuickExitCard extends Denizen(DenizenId("58"), "Quick Exit", Suit.Arcane):
@@ -50,17 +49,22 @@ case object QuickExit extends PaidAction(QuickExitCard.power):
   private def targets(ready: ReadyGame, actor: PlayerId): Vector[PlayerId] =
     PawnMoves.othersAtSite(ready, actor).map(_.player)
 
-  private def chosen(pending: PendingTree): Option[PlayerId] =
-    PowerAnswers.one(pending, targetDecisionId).collect {
-      case DecisionOptionRef.Player(target) => target }
+  /** The pawn to place elsewhere, by its player. */
+  private val target = AskOne[PlayerId](targetDecisionId, target =>
+    DecisionOption.Player(DecisionOptionRef.Player(target)))
+
+  /** The chosen pawn's player. Every player is a superset of the targets
+    * offered. */
+  private def chosen(answered: Vector[Answered], ready: ReadyGame)
+      : Option[PlayerId] =
+    target.chosen(answered, ready.game.current.players.map(_.player))
 
   private def askTarget(ready: ReadyGame, actor: PlayerId,
       source: DecisionOptionRef): Vector[Operation] =
     targets(ready, actor) match
       case Vector() => Vector(Note(id, _ => nobodyNote(ready, actor, source)))
-      case found => Vector(Decide(targetDecisionId, actor,
-        DecisionQuery.ChooseOne(found.map(target => DecisionOption.Player(
-          DecisionOptionRef.Player(target))),
+      case found => Vector(target.ask(actor, found)(
+        DecisionQuery.ChooseOne(_,
           heading = Some("Quick Exit: choose a pawn at your site to place " +
             "elsewhere"))))
 
@@ -73,7 +77,7 @@ case object QuickExit extends PaidAction(QuickExitCard.power):
   /** The sites in play other than the chosen pawn's, once it is chosen. */
   private def askSite(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
-    chosen(pending).toVector.flatMap(target =>
+    chosen(pending.answered, ready).toVector.flatMap(target =>
       ready.game.current.pawnSite(target).toVector.map(from =>
         PawnMoves.siteChoice(siteDecisionId, actor,
           PawnMoves.sitesOtherThan(ready, from),
@@ -81,9 +85,10 @@ case object QuickExit extends PaidAction(QuickExitCard.power):
 
   /** No answer means no other pawn stood at the site. */
   private def place(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
-      : Either[OathViolation, Vector[CoreOperation]] = chosen(pending) match
-    case None => Right(Vector.empty)
-    case Some(target) => relocation(ready, actor, pending, target)
+      : Either[OathViolation, Vector[CoreOperation]] =
+    chosen(pending.answered, ready) match
+      case None => Right(Vector.empty)
+      case Some(target) => relocation(ready, actor, pending, target)
 
   private def relocation(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree, target: PlayerId)
@@ -100,7 +105,6 @@ case object QuickExit extends PaidAction(QuickExitCard.power):
   private def placedNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    case DecisionOptionRef.Player(target) <-
-      NoteSupport.answer(states, targetDecisionId)
+    target <- chosen(states.answered, states.now)
     site <- states.now.game.current.pawnSite(target)
   yield placed(card, NoteArg.Player(target), NoteArg.Site(site))

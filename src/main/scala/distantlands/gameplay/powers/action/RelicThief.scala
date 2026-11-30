@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.dice.RollStep
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.targeting.LostTongue
 import distantlands.model._
 
@@ -63,8 +62,11 @@ case object RelicThief extends PaidAction(RelicThiefCard.power):
     BuildOps((live, pending) => Right(steal(catalog, live, player, pending))),
     Note(this.id, stolenNote(_, player, source)))))
 
-  private final case class Target(owner: PlayerId, relic: RelicId):
-    def ref: DecisionOptionRef = DecisionOptionRef.Relic(relic)
+  private final case class Target(owner: PlayerId, relic: RelicId)
+
+  /** A relic to steal, with the player holding it. */
+  private val stealing = AskOne[Target](decisionId, target =>
+    DecisionOption.Relic(DecisionOptionRef.Relic(target.relic)))
 
   /** The faceup relics of the other players at the player's site that Lost
     * Tongue leaves takeable, in seat then relic order. */
@@ -81,16 +83,14 @@ case object RelicThief extends PaidAction(RelicThiefCard.power):
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     targets(catalog, ready, actor) match
       case Vector() => Vector.empty
-      case found => Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-        found.map(target =>
-          DecisionOption.Relic(DecisionOptionRef.Relic(target.relic))),
+      case found => Vector(stealing.ask(actor, found)(DecisionQuery.ChooseOne(_,
         heading = Some("Relic Thief: choose a faceup relic held by a player " +
           "at your site"))))
 
   private def chosen(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
-      : Option[Target] = PowerAnswers.one(pending, decisionId)
-    .flatMap(ref => targets(catalog, ready, actor).find(_.ref == ref))
+      : Option[Target] =
+    stealing.chosen(pending.answered, targets(catalog, ready, actor))
 
   private def defense(catalog: ExecutableCatalog, relic: RelicId): Int =
     catalog.relic(relic).fold(0)(_.defense)
@@ -117,17 +117,23 @@ case object RelicThief extends PaidAction(RelicThiefCard.power):
   private def stolenNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).map(card =>
-      NoteSupport.answer(states, decisionId) match
-        case Some(DecisionOptionRef.Relic(relic)) =>
-          holderOf(states.now, relic) match
-            case Some(holder) if holder == actor => states.previous
-              .flatMap { case (before, _) => holderOf(before, relic) }
-              .fold(nothing(card))(owner =>
-                took(card, NoteArg.Card(relic), NoteArg.Player(owner)))
-            case Some(owner) =>
-              kept(card, NoteArg.Player(owner), NoteArg.Card(relic))
-            case None => nothing(card)
-        case _ => nothing(card))
+      // The chosen relic is held by the actor or kept by its owner, so
+      // every relic held now is a superset of those offered.
+      stealing.chosen(states.answered, held(states.now)) match
+        case Some(Target(holder, relic)) if holder == actor => states.previous
+          .flatMap { case (before, _) => holderOf(before, relic) }
+          .fold(nothing(card))(owner =>
+            took(card, NoteArg.Card(relic), NoteArg.Player(owner)))
+        case Some(Target(owner, relic)) =>
+          kept(card, NoteArg.Player(owner), NoteArg.Card(relic))
+        case None => nothing(card))
+
+  /** Every relic a player holds, with its holder. */
+  private def held(ready: ReadyGame): Vector[Target] =
+    for
+      player <- ready.game.current.players
+      relic <- player.relics
+    yield Target(player.player, relic.id)
 
   private def holderOf(ready: ReadyGame, relic: RelicId): Option[PlayerId] =
     ready.game.current.players.find(_.relics.exists(_.id == relic))

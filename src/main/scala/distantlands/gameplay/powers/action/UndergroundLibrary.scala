@@ -1,9 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.recover.UndergroundLibraryCard
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Underground Library (E13, intact), ACTION: place 1 favor on this card,
@@ -49,13 +48,19 @@ case object UndergroundLibrary
     Set(takeDecisionId, giveDecisionId)
 
   /** A relic at a site of the Library's region, by its slot there. */
-  final case class SiteRelic(site: SiteId, index: Int, relic: RelicId):
-    def ref: DecisionOptionRef = DecisionOptionRef.SiteRelicSlot(site, index)
+  final case class SiteRelic(site: SiteId, index: Int, relic: RelicId)
 
   /** A relic the user holds, by its slot. */
-  final case class HeldRelic(slot: Int, relic: RelicState):
-    def ref(owner: PlayerId): DecisionOptionRef =
-      DecisionOptionRef.RelicSlot(owner, slot)
+  final case class HeldRelic(slot: Int, relic: RelicState)
+
+  /** The relic in the region to take. */
+  private val taking = AskOne[SiteRelic](takeDecisionId, found =>
+    DecisionOption.SiteRelicSlot(
+      DecisionOptionRef.SiteRelicSlot(found.site, found.index)))
+  /** The relic `player` gives in its place. */
+  private def giving(player: PlayerId) = AskOne[HeldRelic](giveDecisionId,
+    held => DecisionOption.RelicSlot(
+      DecisionOptionRef.RelicSlot(player, held.slot)))
 
   def region(ready: ReadyGame): Option[Region] =
     ready.game.current.edificeSite(edifice, EdificeSide.Intact)
@@ -85,16 +90,13 @@ case object UndergroundLibrary
       Peek(player, found.relic, Location.Site(found.site))))),
     Note(id, peekedNote(_, player), covers = true),
     Branch((live, _) => Option.when(swappable(live, player))(
-      Decide(takeDecisionId, player, DecisionQuery.ChooseOne(
-        relicsInRegion(live).map(found => DecisionOption.SiteRelicSlot(
-          DecisionOptionRef.SiteRelicSlot(found.site, found.index))),
+      taking.ask(player, relicsInRegion(live))(DecisionQuery.ChooseOne(_,
         heading = Some("Underground Library: take which relic?")))).toVector),
     Branch((live, pending) => Option.when(swappable(live, player) &&
-        PowerAnswers.one(pending, takeDecisionId).nonEmpty)(
-      Decide(giveDecisionId, player, DecisionQuery.ChooseOne(
-        heldRelics(live, player).map(held => DecisionOption.RelicSlot(
-          DecisionOptionRef.RelicSlot(player, held.slot))),
-        heading = Some("Underground Library: give which of your relics?"))))
+        taking.chosen(pending.answered, relicsInRegion(live)).nonEmpty)(
+      giving(player).ask(player, heldRelics(live, player))(
+        DecisionQuery.ChooseOne(_, heading =
+          Some("Underground Library: give which of your relics?"))))
       .toVector),
     BuildOps((live, pending) => swap(live, player, pending),
       required = true),
@@ -104,29 +106,22 @@ case object UndergroundLibrary
     * answers: nothing could be swapped. */
   private def swap(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    (PowerAnswers.one(pending, takeDecisionId),
-        PowerAnswers.one(pending, giveDecisionId)) match
-      case (Some(takeRef), Some(giveRef)) =>
-        exchange(ready, player, takeRef, giveRef)
-      case _ => Right(Vector.empty)
+    Right(chosen(pending.answered, ready, player).toVector.flatMap(
+      (taken, offered) =>
+        val flipped = Option.when(
+          offered.relic.orientation == Orientation.FaceUp)(Flip(
+          offered.relic.id, Location.PlayArea(player), Orientation.FaceDown))
+        flipped.toVector :+ Swap(taken.relic,
+          PositionedLocation(Location.Site(taken.site)), offered.relic.id,
+          PositionedLocation(Location.PlayArea(player)), by = Some(player))))
 
-  private def exchange(ready: ReadyGame, player: PlayerId,
-      takeRef: DecisionOptionRef, giveRef: DecisionOptionRef)
-      : Either[OathViolation, Vector[CoreOperation]] =
-    for
-      taken <- relicsInRegion(ready).find(_.ref == takeRef).toRight(
-        OathViolation.InvalidEventOrder(
-          s"${takeRef.wireId} is not a relic in the Library's region"))
-      offered <- heldRelics(ready, player).find(_.ref(player) == giveRef)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${giveRef.wireId} is not a relic the user holds"))
-    yield
-      val flipped = Option.when(
-        offered.relic.orientation == Orientation.FaceUp)(Flip(
-        offered.relic.id, Location.PlayArea(player), Orientation.FaceDown))
-      flipped.toVector :+ Swap(taken.relic,
-        PositionedLocation(Location.Site(taken.site)), offered.relic.id,
-        PositionedLocation(Location.PlayArea(player)), by = Some(player))
+  /** The relic taken and the relic given, once both are answered, read
+    * from the state the questions were asked in. */
+  private def chosen(answered: Vector[Answered], ready: ReadyGame,
+      player: PlayerId): Option[(SiteRelic, HeldRelic)] = for
+    taken <- taking.chosen(answered, relicsInRegion(ready))
+    offered <- giving(player).chosen(answered, heldRelics(ready, player))
+  yield (taken, offered)
 
   private def peekedNote(states: NoteStates, player: PlayerId)
       : Option[LogNote] = for
@@ -140,14 +135,9 @@ case object UndergroundLibrary
   private def swappedNote(states: NoteStates, player: PlayerId)
       : Option[LogNote] =
     val card = PowerSourceRef.Card(edifice)
-    (NoteSupport.answer(states, takeDecisionId),
-        NoteSupport.answer(states, giveDecisionId), states.previous) match
-      case (Some(DecisionOptionRef.SiteRelicSlot(site, index)),
-          Some(DecisionOptionRef.RelicSlot(_, slot)), Some((before, _))) =>
-        for
-          taken <- relicsInRegion(before).find(found =>
-            found.site == site && found.index == index)
-          offered <- heldRelics(before, player).find(_.slot == slot)
-        yield swapped(card, NoteArg.Card(offered.relic.id),
-          NoteArg.Card(taken.relic), NoteArg.Site(site))
-      case _ => Some(nothing(card))
+    states.previous.flatMap((before, _) =>
+        chosen(states.answered, before, player)) match
+      case Some((taken, offered)) => Some(swapped(card,
+        NoteArg.Card(offered.relic.id), NoteArg.Card(taken.relic),
+        NoteArg.Site(taken.site)))
+      case None => Some(nothing(card))

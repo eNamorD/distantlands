@@ -1,8 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.{AskOne, PowerAnswers}
 import distantlands.model._
 
 object WhistleCard extends Relic(RelicId("R08"), "Whistle", value = 6, defense = 1):
@@ -33,6 +32,15 @@ case object Whistle extends PaidAction(WhistleCard.power):
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
 
+  /** The player whose pawn is pulled. */
+  private val pulling = AskOne[PlayerId](decisionId, target =>
+    DecisionOption.Player(DecisionOptionRef.Player(target)))
+
+  /** The pulled player. Every player is a superset of the players offered. */
+  private def chosen(answered: Vector[Answered], ready: ReadyGame)
+      : Option[PlayerId] =
+    pulling.chosen(answered, ready.game.current.players.map(_.player))
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = source match
@@ -45,18 +53,16 @@ case object Whistle extends PaidAction(WhistleCard.power):
 
   private def pullNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = PowerSourceRef.of(source).flatMap(card =>
-    NoteSupport.answer(states, decisionId) match
-      case Some(DecisionOptionRef.Player(target)) =>
+    chosen(states.answered, states.now) match
+      case Some(target) =>
         PawnMoves.pawnSite(states.now, target).toOption.map(site =>
           pulled(card, NoteArg.Player(target), NoteArg.Site(site)))
-      case _ => Some(nobody(card)))
+      case None => Some(nobody(card)))
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
     val targets = PawnMoves.atOtherSites(ready, player)
     if targets.isEmpty then Vector.empty
-    else Vector(Decide(decisionId, player, DecisionQuery.ChooseOne(
-      targets.map(target => DecisionOption.Player(
-        DecisionOptionRef.Player(target))),
+    else Vector(pulling.ask(player, targets)(DecisionQuery.ChooseOne(_,
       heading = Some("Whistle: choose the player whose pawn you pull to " +
         "your site"))))
 
@@ -65,9 +71,8 @@ case object Whistle extends PaidAction(WhistleCard.power):
     if PawnMoves.atOtherSites(ready, player).isEmpty then Right(Vector.empty)
     else for
       here <- PawnMoves.pawnSite(ready, player)
-      target <- PowerAnswers.one(pending, decisionId).collect {
-        case DecisionOptionRef.Player(id) => id
-      }.toRight(PowerAnswers.missing(decisionId))
+      target <- chosen(pending.answered, ready)
+        .toRight(PowerAnswers.missing(decisionId))
       from <- PawnMoves.pawnSite(ready, target)
     yield Vector[CoreOperation](
       Move(Piece.Pawn(target), PositionedLocation(Location.Site(from)),

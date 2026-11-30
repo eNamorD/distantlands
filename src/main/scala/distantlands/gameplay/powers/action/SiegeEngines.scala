@@ -1,8 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.{AskOne, PlayerFacts}
 import distantlands.model._
 
 object SiegeEnginesCard extends Denizen(DenizenId("116"), "Siege Engines", Suit.Order):
@@ -50,12 +49,14 @@ case object SiegeEngines extends PaidAction(SiegeEnginesCard.power):
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
 
+  /** The site whose warbands to kill. */
+  private val siege = AskOne[SiteId](decisionId, site =>
+    DecisionOption.Site(DecisionOptionRef.Site(site)))
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Decide(decisionId, player, DecisionQuery.ChooseOne(
-      sites(ready, player).map(site =>
-        DecisionOption.Site(DecisionOptionRef.Site(site))),
+    siege.ask(player, sites(ready, player))(DecisionQuery.ChooseOne(_,
       heading = Some("Siege Engines: kill two warbands at a site in your region"))),
     BuildOps((live, pending) => kill(live, player, pending)),
     Note(id, killNote(_, source)))))
@@ -71,11 +72,7 @@ case object SiegeEngines extends PaidAction(SiegeEnginesCard.power):
 
   private def kill(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
-    ref <- PowerAnswers.one(pending, decisionId)
-      .toRight(PowerAnswers.missing(decisionId))
-    site <- sites(ready, actor).find(DecisionOptionRef.Site(_) == ref)
-      .toRight(OathViolation.InvalidEventOrder(
-        s"${ref.wireId} is not a site in the actor's region"))
+    site <- siege.required(pending.answered, sites(ready, actor))
   yield forces(ready, site) match
     case Some(SiteForces.Occupied(kind, count)) => Vector(Kill(
       Piece.Warbands(kind, math.min(Kills, count)),
@@ -86,8 +83,8 @@ case object SiegeEngines extends PaidAction(SiegeEnginesCard.power):
   private def killNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    site <- NoteSupport.answer(states, decisionId).collect {
-      case DecisionOptionRef.Site(id) => id }
+    // Every site in play, a superset of the sites offered.
+    site <- siege.chosen(states.answered, states.now.game.current.map.inPlay)
     step <- states.previous
     note <- forces(step._1, site) match
       case Some(SiteForces.Occupied(kind, before)) =>

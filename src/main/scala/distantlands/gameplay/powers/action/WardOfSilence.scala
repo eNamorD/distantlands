@@ -4,7 +4,7 @@ import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.operations.Costs
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.{AskOne, PowerAnswers}
 import distantlands.model._
 
 object WardOfSilenceCard extends Denizen(DenizenId("202"), "Ward of Silence",
@@ -77,9 +77,12 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
       : Vector[Operation] =
     val found = PawnMoves.othersAtSite(ready, actor)
     if !found.exists(faceUp(_) > 0) then Vector.empty
-    else Vector(Decide(targetDecisionId, actor, DecisionQuery.ChooseOne(
-      found.map(option), heading = Some(
+    else Vector(warding.ask(actor, found)(DecisionQuery.ChooseOne(_,
+      heading = Some(
         "Ward of Silence: flip secrets of a player at your site"))))
+
+  /** The player whose secrets to flip, offered by their seat. */
+  private val warding = AskOne[PlayerState](targetDecisionId, option)
 
   private def option(target: PlayerState): DecisionOption =
     val shown = DecisionOption.Player(DecisionOptionRef.Player(target.player))
@@ -90,9 +93,8 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
   /** The answered target, while it has a faceup secret. */
   private def chosen(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Option[PlayerState] =
-    PowerAnswers.one(pending, targetDecisionId).flatMap(ref =>
-      PawnMoves.othersAtSite(ready, actor).find(p =>
-        DecisionOptionRef.Player(p.player) == ref && faceUp(p) > 0))
+    warding.chosen(pending.answered, PawnMoves.othersAtSite(ready, actor))
+      .filter(faceUp(_) > 0)
 
   /** The most X can be: the smaller of the two faceup counts. */
   private def most(ready: ReadyGame, actor: PlayerId, target: PlayerState)
@@ -128,8 +130,9 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
   private def flippedNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    target <- NoteSupport.answer(states, targetDecisionId).collect {
-      case DecisionOptionRef.Player(player) => player }
+    // Every player now, a superset of the players offered.
+    target <- warding.chosen(states.answered,
+      states.now.game.current.players).map(_.player)
     step <- states.previous
     count = faceDown(step._2, target) - faceDown(step._1, target)
     if count > 0
