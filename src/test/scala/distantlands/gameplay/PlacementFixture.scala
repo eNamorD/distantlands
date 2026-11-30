@@ -23,7 +23,6 @@ object PlacementFixture:
       change: CardPlayRules => CardPlayRules): ContributingPower =
     new ContributingPower:
       def id: PowerId = PowerId(name)
-      def source: RuleSourceRef = RuleSourceRef.GameRule(name)
       def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
         PowerWindow.SearchPlayAdviser -> Vector(Transform((ctx, ops) =>
           ctx.operation match {

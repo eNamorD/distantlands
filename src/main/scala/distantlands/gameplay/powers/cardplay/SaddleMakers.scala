@@ -40,7 +40,6 @@ case object SaddleMakers extends ContributingPower:
   val gained: NoteKey = NoteSupport.gainedFromKey(notes, "gained")
 
   val cardId: DenizenId = SaddleMakersCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(SaddleMakersCard.power)
 

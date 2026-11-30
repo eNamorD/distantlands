@@ -30,7 +30,6 @@ import distantlands.model._
   */
 case object VowOfKinship extends AsksBeforeBatch, FollowsArrivals:
   val id: PowerId = VowOfKinshipCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   val decisionId: String = "vow-of-kinship.source"

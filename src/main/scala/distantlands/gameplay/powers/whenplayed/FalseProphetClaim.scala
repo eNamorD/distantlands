@@ -65,7 +65,6 @@ case object FalseProphetClaim extends ExecutedTrigger:
     NotePart.Text(".")))
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   /** This power's own play goes faceup or to the discard. */
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(

@@ -26,7 +26,6 @@ object HeirloomCard extends Legacy(LegacyId("L20"), "Heirloom",
   * keeps it and writes its lines (R19, R20). */
 case object Heirloom extends ContributingPower:
   val id: PowerId = HeirloomCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleBeforeScatterRelics -> Vector(Transform(
       (_, ops) => ops :+ step)))

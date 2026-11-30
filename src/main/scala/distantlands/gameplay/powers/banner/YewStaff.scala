@@ -21,7 +21,6 @@ object YewStaffCard extends Relic(RelicId("R40"), "Yew Staff", value = 60, defen
   */
 case object YewStaff extends ContributingPower:
   val id: PowerId = YewStaffCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   def actsAsDarkestSecretHolder(ready: ReadyGame, player: PlayerId)

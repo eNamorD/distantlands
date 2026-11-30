@@ -34,12 +34,10 @@ object ShapeEmpireExemptions:
   * (`ShapeEmpireExemptions.enduring`). It hooks no window. */
 case object AncientCityEnduring extends ContributingPower:
   val id: PowerId = AncientCitySite.enduring
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
 /** Hall of Bandits (E16 ruined): Shape Empire reads it
   * (`ShapeEmpireExemptions.banditRuin`). It hooks no window. */
 case object HallOfBandits extends ContributingPower:
   val id: PowerId = HallOfMinistersCard.ruined.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

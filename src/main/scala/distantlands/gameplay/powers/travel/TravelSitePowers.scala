@@ -9,7 +9,7 @@ import distantlands.gameplay.cards.{BrokenPeaksSite, DesolateShoreSite,
 import distantlands.model.{DecisionOptionRef, Location, Move, NoteKey,
   NotePart, NoteSet, OathViolation, Operation, Piece, PlayerId,
   PositionedLocation, PowerId, LogNote, PowerSourceRef, PowerWindow,
-  ReadyGame, RuleSourceRef, SiteId, SiteRule, SiteRuler, SpendSupply}
+  ReadyGame, SiteId, SiteRule, SiteRuler, SpendSupply}
 
 private[travel] object TravelRoute:
   final case class PawnMove(player: PlayerId, source: SiteId, destination: SiteId)
@@ -65,9 +65,12 @@ private[travel] object TravelTerrain:
     case _: MountainSitePower | _: IslandSitePower | LostLagoon => true
     case _ => false
 
+/** A site's printed terrain power, which Forest Paths ignores. */
+sealed trait SiteTerrainPower extends ContributingPower:
+  def site: SiteId
+
 final case class MountainSitePower(id: PowerId, site: SiteId)
-    extends ContributingPower:
-  def source: RuleSourceRef = RuleSourceRef.Site(site)
+    extends SiteTerrainPower:
   def contributions: Map[PowerWindow, Vector[Contribution]] =
     Map.empty.updated(PowerWindow.TravelCost,
       Vector(Transform((ctx, operations) =>
@@ -76,8 +79,7 @@ final case class MountainSitePower(id: PowerId, site: SiteId)
     TravelRoute.pawnMove(ctx.operation).exists(_.destination == site)
 
 final case class IslandSitePower(id: PowerId, site: SiteId)
-    extends ContributingPower:
-  def source: RuleSourceRef = RuleSourceRef.Site(site)
+    extends SiteTerrainPower:
   def contributions: Map[PowerWindow, Vector[Contribution]] =
     Map.empty.updated(PowerWindow.TravelCost,
       Vector(Transform((ctx, operations) =>
@@ -86,8 +88,7 @@ final case class IslandSitePower(id: PowerId, site: SiteId)
     TravelRoute.pawnMove(ctx.operation).exists(_.destination == site)
 
 final case class CoastSitePower(id: PowerId, site: SiteId)
-    extends ContributingPower:
-  def source: RuleSourceRef = RuleSourceRef.Site(site)
+    extends SiteTerrainPower:
   def contributions: Map[PowerWindow, Vector[Contribution]] =
     Map.empty.updated(PowerWindow.TravelCost,
       Vector(Transform((ctx, operations) =>
@@ -99,8 +100,7 @@ final case class CoastSitePower(id: PowerId, site: SiteId)
     TravelTerrain.ignoredOnCoastRoute(other)
 
 final case class NarrowPassSitePower(id: PowerId, site: SiteId)
-    extends ContributingPower:
-  def source: RuleSourceRef = RuleSourceRef.Site(site)
+    extends SiteTerrainPower:
   private val own = NoteSet(id)
   own.include(NarrowPassSitePower.notes)
   override def noteKeys: Vector[NoteKey] = own.declared

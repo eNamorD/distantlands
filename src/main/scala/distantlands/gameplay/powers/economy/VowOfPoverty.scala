@@ -51,7 +51,6 @@ case object VowOfPoverty extends PhasePower with ContributingPower:
     s"vow-of-poverty-${ready.game.current.tracks.round}-${player.value}"
 
   def timing: PowerTiming = PowerTiming.Rest
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(

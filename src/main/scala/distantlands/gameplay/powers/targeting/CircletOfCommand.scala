@@ -40,7 +40,6 @@ case object CircletOfCommand extends ContributingPower:
     NotePart.Text("'s banners and relics cannot be targeted.")))
 
   val cardId: RelicId = CircletOfCommandCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(CircletOfCommandCard.power)
 

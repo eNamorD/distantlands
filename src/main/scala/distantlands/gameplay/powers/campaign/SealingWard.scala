@@ -39,7 +39,6 @@ case object SealingWard extends ContributingPower:
     NotePart.Plural(0, " more defense die.", " more defense dice.")))
 
   val cardId: DenizenId = SealingWardCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(SealingWardCard.power)
 

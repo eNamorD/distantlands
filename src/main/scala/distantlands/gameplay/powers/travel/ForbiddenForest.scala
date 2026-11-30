@@ -64,7 +64,6 @@ case object ForbiddenForest extends ContributingPower:
     forestSite(ready).flatMap(SiteRulers.consentGranterOf(ready, _,
       ForbiddenForestCard.id))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.TravelActionEligibility -> Vector(Restriction(

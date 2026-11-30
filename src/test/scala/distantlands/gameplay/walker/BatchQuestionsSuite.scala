@@ -21,7 +21,6 @@ class BatchQuestionsSuite extends munit.FunSuite:
   private final class AsksBeforeEachSupplySpend(watches: Boolean)
       extends AsksBeforeBatch:
     val id: PowerId = PowerId("test.asks-before-each-supply-spend")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     private val notes = NoteSet(id)
     val movedInstead: NoteKey = notes.key("moved-instead",
@@ -46,7 +45,6 @@ class BatchQuestionsSuite extends munit.FunSuite:
     * fixture's continue-or-stop question, then spends a Supply. */
   private object AsksAfterThePawnMoves extends ExecutedTrigger:
     val id: PowerId = PowerId("test.asks-after-the-pawn-moves")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     def onExecuted(batch: ExecutedBatch): Option[Operation] =
       Option.when(batch.executed.contains(movePawnToS3))(Sequence(decide,

@@ -13,7 +13,6 @@ import distantlands.model._
   */
 case object TravelingNegotiator extends ContributingPower:
   val id: PowerId = TravelingNegotiatorCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
 /** The Tribunal (E19, intact): "**WHEN NEGOTIATING:** You may negotiate
@@ -27,7 +26,6 @@ case object TravelingNegotiator extends ContributingPower:
   */
 case object TheTribunal extends ContributingPower:
   val id: PowerId = TheTribunalCard.intact.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
 /** Bandit Tribunal (E19, ruined): "**WHEN NEGOTIATING:** Players at sites
@@ -38,5 +36,4 @@ case object TheTribunal extends ContributingPower:
   */
 case object BanditTribunal extends ContributingPower:
   val id: PowerId = TheTribunalCard.ruined.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

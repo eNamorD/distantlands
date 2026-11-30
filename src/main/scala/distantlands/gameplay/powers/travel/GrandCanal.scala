@@ -32,7 +32,6 @@ object GrandCanalCard extends Edifice(EdificeId("E03"), Suit.Hearth):
 sealed trait LiveTerrain extends ContributingPower:
   /** The face this power is printed on. */
   def side: EdificeSide
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   /** The site this face stands at, if it is in play. */
   final def site(ready: ReadyGame): Option[SiteId] =

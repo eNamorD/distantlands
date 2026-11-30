@@ -55,7 +55,6 @@ trait SuitOnlyAdvisers extends ExecutedTrigger, FollowsArrivals:
 
   override def narratedDecisions: Set[String] = Set(pledgeDecisionId)
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   private val notes = NoteSet(id)
   notes.include(SuitOnlyAdvisers.notes)
   override def noteKeys: Vector[NoteKey] = notes.declared

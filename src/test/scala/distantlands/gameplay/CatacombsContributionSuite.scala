@@ -175,7 +175,6 @@ class CatacombsContributionSuite extends munit.FunSuite:
     // Stub of ContributingPower: forbids nothing.
     val stubRestriction = new ContributingPower:
       def id: PowerId = PowerId("test.restriction-only")
-      def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       def contributions: Map[PowerWindow, Vector[Contribution]] =
         Map(PowerWindow.RecoverActionEligibility -> Vector(
           Restriction((_, _) => None)))

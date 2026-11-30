@@ -62,7 +62,6 @@ case object LeagueTreatyContribution extends ContributingPower:
 
   val cardId: DenizenId = LeagueTreatyCard.id
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(LeagueTreatyCard.power)
   def contributions: Map[PowerWindow, Vector[Contribution]] =

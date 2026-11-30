@@ -1,7 +1,7 @@
 package distantlands.gameplay
 
 import distantlands.gameplay.powerresolver._
-import distantlands.model.{PowerId, PowerWindow, RuleSourceRef}
+import distantlands.model.{PowerId, PowerWindow}
 
 /** The window index `gather` reads instead of asking every power for its
   * contributions on every call (test speed design, decision 5).
@@ -15,7 +15,6 @@ class PowerWindowIndexSuite extends munit.FunSuite:
       hooks: (PowerWindow, Vector[Contribution])*): ContributingPower =
     new ContributingPower:
       def id: PowerId = PowerId(name)
-      def source: RuleSourceRef = RuleSourceRef.GameRule(name)
       def contributions: Map[PowerWindow, Vector[Contribution]] = hooks.toMap
 
   private def hookedAt(index: PowerWindowIndex, window: PowerWindow)

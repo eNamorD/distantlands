@@ -91,7 +91,7 @@ class WildCrySuite extends munit.FunSuite:
       RuleSourceRef.Adviser(actor, wildCry))
     val power = WildCry
     val ctx = PowerCtx(catalog, Table.start.denizen(wildCry, at = home).ready,
-      actor, power.source,
+      actor,
       PowerWindow.ActionCardPlayedFaceup, Vector.empty, hook)
     assert(!power.applicable(ctx))
     val beastHook = CardPlayedFaceup(beastCard, actor,

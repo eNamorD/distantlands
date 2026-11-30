@@ -42,7 +42,6 @@ case object BookBinders extends ContributingPower:
       vision.value
 
   val cardId: DenizenId = BookBindersCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(BookBindersCard.power)
 

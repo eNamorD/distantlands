@@ -14,7 +14,6 @@ object BannerTakeParkFixture:
 
   case object ParkAfterBannerTake extends ExecutedTrigger:
     val id: PowerId = PowerId("test.park-after-banner-take")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
     def onExecuted(batch: ExecutedBatch): Option[Operation] =

@@ -32,7 +32,6 @@ object RoyalLineCard extends Legacy(LegacyId("L10"), "Royal Line",
   * with Royal Line" (R41). */
 case object RoyalLine extends ContributingPower:
   val id: PowerId = RoyalLineCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleFinalWinner -> Vector(Transform(
       (_, ops) => ops :+ step)))

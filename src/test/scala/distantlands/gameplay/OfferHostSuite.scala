@@ -28,7 +28,6 @@ class OfferHostSuite extends munit.FunSuite:
   private final case class Offering(name: String,
       plan: PowerCtx => Option[CampaignPlanOffer]) extends ContributingPower:
     def id: PowerId = PowerId(s"test.$name")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(window -> Vector(Offer(plan)))
 
@@ -66,7 +65,6 @@ class OfferHostSuite extends munit.FunSuite:
       * only. */
     val elsewhere = new ContributingPower:
       def id: PowerId = PowerId("test.elsewhere")
-      def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
         PowerWindow.CampaignDefenderBattlePlans -> Vector(Offer(_ =>
           Some(offer("elsewhere")))))
@@ -80,7 +78,6 @@ class OfferHostSuite extends munit.FunSuite:
       * Offer, at the host's window. */
     val first = new ContributingPower:
       def id: PowerId = PowerId("test.first")
-      def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       def contributions: Map[PowerWindow, Vector[Contribution]] = Map(window ->
         Vector(Transform((_, children) => children :+ GainSupply(p1, 1)),
           Offer(_ => Some(offer("x")))))

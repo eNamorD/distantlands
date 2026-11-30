@@ -55,7 +55,6 @@ case object Curfew extends ContributingPower:
     PayOrAsk.free(source.wireId)
 
   val cardId: DenizenId = CurfewCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(CurfewCard.power)
 

@@ -51,7 +51,6 @@ case object PiedPiper extends PaidAction(PiedPiperCard.power)
     NotePart.Text("'s advisers. "), NotePart.Arg(1),
     NotePart.Text(" had no favor to take.")))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(this.id.value)
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
 

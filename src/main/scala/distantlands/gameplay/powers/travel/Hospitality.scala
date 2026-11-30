@@ -74,7 +74,6 @@ case object Hospitality extends ContributingPower:
         case _ => false
       })
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.TravelCost -> Vector(Transform((ctx, operations) =>

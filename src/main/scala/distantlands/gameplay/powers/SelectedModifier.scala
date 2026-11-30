@@ -60,7 +60,6 @@ trait SelectedModifier extends ContributingPower:
   /** The power as the card prints it. */
   private def printed: Option[PrintedPower] = card.powers.find(_.id == id)
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   final override lazy val resolution: PowerResolution =
     printed.fold(PowerResolution.PlayerSelected)(CatalogResolution.of)
 

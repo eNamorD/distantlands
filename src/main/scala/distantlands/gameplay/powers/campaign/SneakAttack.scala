@@ -38,7 +38,6 @@ case object SneakAttack extends ContributingPower:
   val id: PowerId = SneakAttackCard.power.id
 
   val cardId: DenizenId = SneakAttackCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(SneakAttackCard.power)
 

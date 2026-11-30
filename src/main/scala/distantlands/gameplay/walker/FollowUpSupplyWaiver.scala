@@ -3,8 +3,7 @@ package distantlands.gameplay.walker
 import distantlands.gameplay.operations.SupplyStrip
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   PowerCtx, Transform}
-import distantlands.model.{ActionRef, PowerId, PowerWindow, RuleSourceRef,
-  StartableRef}
+import distantlands.model.{ActionRef, PowerId, PowerWindow, StartableRef}
 
 /** The engine's waiver for a queued action (follow-up actions design,
   * ruling 4): at the cost window of the action `walkerEntry` names, the
@@ -19,7 +18,6 @@ import distantlands.model.{ActionRef, PowerId, PowerWindow, RuleSourceRef,
   */
 object FollowUpSupplyWaiver extends ContributingPower:
   val id: PowerId = PowerId("engine.follow-up-supply")
-  val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   /** Where each action pays its Supply. Every other procedure spends
     * none. */

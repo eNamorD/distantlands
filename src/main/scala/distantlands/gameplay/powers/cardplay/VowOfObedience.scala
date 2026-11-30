@@ -34,7 +34,6 @@ case object VowOfObedience extends PhasePower with ContributingPower:
     s"vow-of-obedience-${ready.game.current.tracks.round}-${player.value}"
 
   def timing: PowerTiming = PowerTiming.Rest
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   private val notes = NoteSet(id)
   notes.include(NoteSupport.notes)
   notes.include(VisionPlay.notes)

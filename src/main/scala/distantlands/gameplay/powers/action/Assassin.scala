@@ -51,7 +51,6 @@ case object Assassin extends PaidAction(AssassinCard.power)
 
   private val limit = HolderAdviserLimit(AssassinCard.id, HolderLimit)
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(this.id.value)
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] =

@@ -29,7 +29,6 @@ case object MarshSpirit extends ContributingPower:
   val mired: NoteKey = notes.key("mired", Vector(NotePart.Text(
     "Players who target its site cannot use battle plans.")))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(

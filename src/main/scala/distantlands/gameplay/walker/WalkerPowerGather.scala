@@ -64,7 +64,7 @@ private[walker] object WalkerPowerGather:
       case Some(w) =>
         val byId: Map[PowerId, ContributingPower] = powers.powerById
         def ctxFor(power: ContributingPower): PowerCtx =
-          PowerCtx(powers.catalog, state, actor, power.source, w, path,
+          PowerCtx(powers.catalog, state, actor, w, path,
             operation,
             procedure, answered, powers.useRestrictions)
         /** Why `power` may not be used here, when a power-use restriction
@@ -234,7 +234,7 @@ private[walker] object WalkerPowerGather:
       case (one: DecisionQuery.ChooseOne, Some(window)) =>
         val byId: Map[PowerId, ContributingPower] = powers.powerById
         def ctxFor(power: ContributingPower): PowerCtx =
-          PowerCtx(powers.catalog, state, actor, power.source, window, path,
+          PowerCtx(powers.catalog, state, actor, window, path,
             decide,
             procedure, answered, powers.useRestrictions)
         val forbids = forbidding(decide, ContributionCollector.gather(window,
@@ -322,7 +322,7 @@ private[walker] object WalkerPowerGather:
       */
     def ctxFor(window: PowerWindow, path: Vector[String], operation: Operation)
         : ContributingPower => PowerCtx =
-      power => PowerCtx(powers.catalog, state, actor, power.source, window,
+      power => PowerCtx(powers.catalog, state, actor, window,
         path, operation, procedure, answered, powers.useRestrictions)
     def windowsIn(node: Operation, path: Vector[String])
         : Vector[(PowerWindow, Vector[String], Operation)] =

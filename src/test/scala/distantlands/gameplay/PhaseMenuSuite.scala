@@ -247,7 +247,6 @@ class PhaseMenuSuite extends munit.FunSuite:
     val wrestlers = WrestlersCard.id
     val waiver = new ContributingPower:
       val id: PowerId = PowerId("stand.waiver")
-      val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       def contributions: Map[PowerWindow, Vector[Contribution]] =
         Map(PowerWindow.SearchCost -> Vector(
           Transform((_, _) => Vector.empty)))

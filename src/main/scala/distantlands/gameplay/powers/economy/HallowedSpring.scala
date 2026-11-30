@@ -38,7 +38,6 @@ object HallowedSpringCard extends Edifice(EdificeId("E26"), Suit.Beast):
 case object HallowedSpring extends ContributingPower:
   val edifice: EdificeId = HallowedSpringCard.id
   val id: PowerId = HallowedSpringCard.intact.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   /** The Trade for secrets' printed payment, and what it becomes here. */
   val printed: Cost = Cost(favor = 1, favorBurnt = 1)
   val placed: Cost = Cost(favor = 2)

@@ -50,7 +50,6 @@ case object ForestCouncil extends ContributingPower with PowerUseRestriction:
   /** "{card} stays deactivated." (automatic power consent design). */
   val staysDeactivated: NoteKey = notes.borrow(PowerUseStep.staysDeactivated)
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   override def powerUseRestrictions: Vector[PowerUseRestriction] =
     Vector(this)

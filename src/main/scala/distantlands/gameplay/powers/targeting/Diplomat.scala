@@ -38,7 +38,6 @@ case object Diplomat extends ContributingPower:
   val id: PowerId = DiplomatCard.power.id
 
   val cardId: DenizenId = DiplomatCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(DiplomatCard.power)
 

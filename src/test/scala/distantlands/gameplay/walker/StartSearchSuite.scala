@@ -24,7 +24,6 @@ class StartSearchSuite extends munit.FunSuite:
   private final case class Stand(name: String, card: DenizenId,
       waives: Option[PowerWindow] = None) extends ContributingPower:
     val id: PowerId = PowerId(s"stand.$name")
-    val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       waives.map(at => at -> Vector[Contribution](
         Transform((_, _) => Vector.empty))).toMap

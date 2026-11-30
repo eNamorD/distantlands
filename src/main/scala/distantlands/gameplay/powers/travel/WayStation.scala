@@ -56,7 +56,6 @@ case object WayStation extends ContributingPower:
   val favorOption: DecisionOptionRef.Button = DecisionOptionRef.Button("favor")
 
   val cardId: DenizenId = WayStationCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(WayStationCard.power)
   private val notes = NoteSet(id)

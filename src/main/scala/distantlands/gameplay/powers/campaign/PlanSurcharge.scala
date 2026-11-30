@@ -55,7 +55,6 @@ trait PlanSurcharge extends ContributingPower:
       : Either[OathViolation, Vector[CoreOperation]] =
     Right(Vector[CoreOperation](PayCost(user, Location.PlayArea(user), cost)))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(power)
 

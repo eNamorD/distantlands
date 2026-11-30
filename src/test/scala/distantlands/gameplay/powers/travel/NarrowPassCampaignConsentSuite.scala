@@ -34,7 +34,6 @@ class NarrowPassCampaignConsentSuite extends munit.FunSuite:
   /** A target restriction nobody can waive, on Deep Woods too. */
   private object WoodsBarrier extends ContributingPower:
     val id: PowerId = PowerId("test.woods-barrier")
-    val source: RuleSourceRef = RuleSourceRef.Site(PassMap.deepWoods)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.CampaignTargetSelection -> Vector(OptionRestriction(
         (_, ref) => Option.when(ref == deepWoodsRef)(

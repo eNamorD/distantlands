@@ -72,7 +72,6 @@ case object TempleOfAncestors
     ready.game.current.temporaryHands.getOrElse(player, Vector.empty)
       .headOption
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)

@@ -42,7 +42,7 @@ class BanditCrownSuite extends munit.FunSuite:
 
   private def tentsSelectable(ready: ReadyGame): Boolean =
     val window = PowerWindow.TravelModifierSelection
-    Tents.applicable(PowerCtx(catalog, ready, p3, Tents.source, window,
+    Tents.applicable(PowerCtx(catalog, ready, p3, window,
       Vector.empty, Sequence(Vector.empty, Some(window))))
 
   test("the holder uses a bandit card's power from the phase menu"):

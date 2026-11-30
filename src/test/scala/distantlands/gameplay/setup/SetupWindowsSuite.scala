@@ -15,7 +15,6 @@ class SetupWindowsSuite extends munit.FunSuite:
 
   private case object MarkBanks extends ContributingPower:
     val id: PowerId = PowerId("test.setup.mark-banks")
-    val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     private val notes = NoteSet(ProcedureNotes.id(TriggeredProcedureRef.Setup))
     val marked: NoteKey = notes.key("test-banks",
       Vector(NotePart.Text("banks")))

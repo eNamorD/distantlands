@@ -20,7 +20,6 @@ class ModifierPicksSuite extends munit.FunSuite:
       windows: Set[PowerWindow], automatic: Boolean = false)
       extends ContributingPower:
     val id: PowerId = PowerId(s"probe.$name")
-    val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     val contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def resolution: PowerResolution =
       if automatic then PowerResolution.Automatic

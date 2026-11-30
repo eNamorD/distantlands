@@ -12,7 +12,6 @@ object EconomyFixture:
     * itself. */
   final case class AddSource(id: PowerId, card: DenizenId)
       extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.Banner("test")
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(PowerWindow.MusterSourceSelection -> Vector(Transform((_, operations) =>
         operations.map {
@@ -30,7 +29,6 @@ object EconomyFixture:
     * before the gain, so a walk parks after the cost has placed its favor
     * on the source. */
   final case class AskAtGain(id: PowerId) extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.Banner("test")
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(PowerWindow.MusterGain -> Vector(Transform((ctx, operations) =>
         Decide(AskAtGain.decisionId, ctx.actor,
@@ -44,7 +42,6 @@ object EconomyFixture:
   /** Stub of ContributingPower for the Muster cost window: removes the
     * payment, keeping the Supply. */
   final case class FreePayment(id: PowerId) extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.Banner("test")
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(PowerWindow.MusterCost -> Vector(Transform((_, operations) =>
         operations.filterNot(_.isInstanceOf[PayCost]))))

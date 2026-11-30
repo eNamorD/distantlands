@@ -33,7 +33,6 @@ import distantlands.model._
   */
 object PeoplesFavorGrandCouncil extends ContributingPower:
   val id: PowerId = PowerId("banner.peoples-favor.grand-council")
-  def source: RuleSourceRef = RuleSourceRef.Banner(Banner.PeoplesFavor.key)
 
   /** The player plays a card while holding the banner, Grand Council face
     * up. */

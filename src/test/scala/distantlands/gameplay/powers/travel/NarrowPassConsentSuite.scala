@@ -36,7 +36,6 @@ class NarrowPassConsentSuite extends munit.FunSuite:
   /** A restriction nobody can waive, on Dunes too. */
   private object DunesBarrier extends ContributingPower:
     val id: PowerId = PowerId("test.dunes-barrier")
-    val source: RuleSourceRef = RuleSourceRef.Site(provincePlains)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.TravelActionEligibility -> Vector(Restriction(
         (ctx, _) => TravelRoute.pawnMove(ctx.operation)

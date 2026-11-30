@@ -304,7 +304,6 @@ class TravelProcedureSuite extends munit.FunSuite:
     */
   private final case class SurchargePower(id: PowerId)
       extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.Banner("test")
     override def resolution: PowerResolution = PowerResolution.PlayerSelected
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(PowerWindow.TravelCost -> Vector(Transform((ctx, operations) =>

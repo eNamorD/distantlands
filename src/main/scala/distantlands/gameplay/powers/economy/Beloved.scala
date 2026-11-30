@@ -36,7 +36,6 @@ object BelovedCard extends Legacy(LegacyId("L33"), "Beloved",
   */
 case object Beloved extends ContributingPower:
   val id: PowerId = BelovedCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.TradeSourceSelection -> Vector(Transform((ctx, operations) =>

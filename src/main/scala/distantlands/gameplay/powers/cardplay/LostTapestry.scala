@@ -26,7 +26,6 @@ object LostTapestryCard extends Relic(RelicId("R29"), "Lost Tapestry", value = 8
   */
 case object LostTapestry extends ContributingPower:
   val id: PowerId = LostTapestryCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.SearchPlayAdviser -> Vector(Transform((ctx, children) =>

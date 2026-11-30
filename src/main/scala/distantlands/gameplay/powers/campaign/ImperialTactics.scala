@@ -9,7 +9,6 @@ import distantlands.model._
   */
 case object ImperialTactics extends ContributingPower:
   val id: PowerId = PowerId("rule.imperial-tactics")
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   private val notes = NoteSet(id)

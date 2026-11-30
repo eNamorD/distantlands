@@ -19,7 +19,6 @@ import distantlands.model._
   * `RelicKeep` keeps it and writes its lines. */
 case object HidingPlace extends ContributingPower:
   val id: PowerId = HallowedSpringCard.ruined.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   /** After Reformer (ruling 6). Transforms of one phase fold by priority,
     * then by source key, and this power's key sorts before Reformer's,
     * whose priority is the default 0. */

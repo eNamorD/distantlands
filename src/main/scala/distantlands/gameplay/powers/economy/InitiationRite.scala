@@ -31,7 +31,6 @@ case object InitiationRite extends ContributingPower:
   val cardId: DenizenId = InitiationRiteCard.id
   val id: PowerId = InitiationRiteCard.power.id
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.MusterCost -> Vector(Transform((ctx, operations) =>

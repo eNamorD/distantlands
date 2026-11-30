@@ -33,7 +33,6 @@ class ModifierChoiceSuite extends munit.FunSuite:
       effects: Map[PowerWindow, Vector[Contribution]] = Map.empty)
       extends ContributingPower:
     val id: PowerId = PowerId(s"stand.$name")
-    val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = effects
     override def resolution: PowerResolution = PowerResolution.PlayerSelected
     override def selectionCard: Option[CardId] = Some(card)

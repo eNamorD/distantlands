@@ -34,7 +34,6 @@ class ConspiracyTargetWindowSuite extends munit.FunSuite:
   private def removing(keep: DecisionOptionRef => Boolean): ContributingPower =
     new ContributingPower:
       def id: PowerId = PowerId("test.conspiracy-window")
-      def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
         PowerWindow.ConspiracyTargetSelection -> Vector(Transform((_, ops) =>
           ops.flatMap {

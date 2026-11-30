@@ -28,7 +28,6 @@ object QuestToDistantLandsCard extends Legacy(LegacyId("L30"), "Quest to Distant
   * Dispossessed with Quest to Distant Lands". */
 case object QuestToDistantLands extends ContributingPower:
   val id: PowerId = QuestToDistantLandsCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   /** The pawn question's answer for staying off the map (R30). */

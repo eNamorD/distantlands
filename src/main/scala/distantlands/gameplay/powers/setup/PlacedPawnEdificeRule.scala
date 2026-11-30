@@ -25,7 +25,6 @@ abstract class PlacedPawnEdificeRule extends ContributingPower:
   /** The face's name in its decision ids. */
   protected def slug: String
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   protected final def card: PowerSourceRef = PowerSourceRef.Card(edifice)
 
   /** The id of this face's `step` question: at Setup, for `placer`; at an

@@ -45,7 +45,6 @@ case object BrassArmyMoves extends ExecutedTrigger:
   val flippedBy: NoteKey = notes.key("flipped-by", Vector(NotePart.Arg(0),
     NotePart.Text(" flipped a secret facedown.")))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)

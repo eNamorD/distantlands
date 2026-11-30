@@ -120,7 +120,6 @@ class IronHandCitizenshipSuite extends munit.FunSuite:
     * False Prophet claim) may, so the change's line is written on resume. */
   private case object ParkAfterRoleChange extends ExecutedTrigger:
     val id: PowerId = PowerId("test.park-after-role-change")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     def onExecuted(batch: ExecutedBatch): Option[Operation] =
       Option.when(batch.executed.exists(_.isInstanceOf[RoleChanged]))(

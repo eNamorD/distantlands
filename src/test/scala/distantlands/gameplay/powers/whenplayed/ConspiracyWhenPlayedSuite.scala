@@ -259,7 +259,7 @@ class ConspiracyWhenPlayedSuite extends munit.FunSuite:
   test("its seizure is an automatic use of the card's player, and the " +
       "card's removal is not"):
     val played = CardPlayedFaceup(VisionRules.Conspiracy, p1,
-      RuleSourceRef.GameRule(ConspiracyWhenPlayed.id.value))
+      RuleSourceRef.Adviser(p1, VisionRules.Conspiracy))
     assertEquals(AppendedAutomaticUses.at(ConspiracyWhenPlayed,
       PowerWindow.ActionCardPlayedFaceup, played), Vector(
       AppendedAutomaticUses.Named(p1, ConspiracyWhenPlayed.id,
@@ -270,7 +270,6 @@ class ConspiracyWhenPlayedSuite extends munit.FunSuite:
   private object RefusesConspiracy extends ContributingPower
       with PowerUseRestriction:
     val id: PowerId = PowerId("test.refuses-conspiracy")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def powerUseRestrictions: Vector[PowerUseRestriction] =
       Vector(this)

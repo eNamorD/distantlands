@@ -30,7 +30,6 @@ object VowOfWanderingCard extends Denizen(VowOfWanderingRule.cardId, "Vow of Wan
 case object VowOfWanderingMuster extends ContributingPower:
   val cardId: DenizenId = VowOfWanderingCard.id
   val id: PowerId = VowOfWanderingCard.muster.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   val Warbands: Int = 2
   private val notes = NoteSet(id)
   notes.borrow(ExtraWarbands.gained)
@@ -69,7 +68,6 @@ case object VowOfWanderingMuster extends ContributingPower:
 case object VowOfWandering extends ContributingPower:
   val cardId: DenizenId = VowOfWanderingCard.id
   val id: PowerId = VowOfWanderingCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   /** The restriction's detail, which Move Warbands shows. */
   val Reason: String = VowOfWanderingRule.Reason

@@ -39,7 +39,6 @@ object IronHandCard extends Legacy(LegacyId("L01"), "Iron Hand",
   * read it. Line: "p2 discarded Iron Hand" (R34). */
 case object IronHand extends ContributingPower:
   val id: PowerId = IronHandCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   private val notes = NoteSet(id)

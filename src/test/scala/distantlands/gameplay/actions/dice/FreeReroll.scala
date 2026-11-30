@@ -11,7 +11,6 @@ import distantlands.model._
 object FreeReroll extends ContributingPower:
   val bracken: DenizenId = BrackenCard.id
   def id: PowerId = PowerId("test.free-reroll")
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.Reroll -> Vector(OfferReroll(ctx =>
       RerollChoice.throwOf(ctx).filter(rolled =>

@@ -68,7 +68,6 @@ case object Jinx extends ContributingPower:
       }) || CardRule.rulerOf(ready, card)
       .contains(SiteRuler.Player(player))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.Reroll -> Vector(OfferReroll(offer)))

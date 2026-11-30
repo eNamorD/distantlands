@@ -15,5 +15,4 @@ import distantlands.model._
   */
 case object DeedWriter extends ContributingPower:
   val id: PowerId = DeedWriterCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

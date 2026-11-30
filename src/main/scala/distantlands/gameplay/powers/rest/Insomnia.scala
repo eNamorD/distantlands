@@ -36,7 +36,6 @@ case object Insomnia extends PhasePower with ContributingPower:
   private val limit = HolderAdviserLimit(cardId, Insomnia.HolderLimit)
 
   def timing: PowerTiming = PowerTiming.Rest
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   def usable(catalog: ExecutableCatalog, ready: ReadyGame,

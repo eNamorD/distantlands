@@ -31,7 +31,6 @@ final class NonPersistentPowerRestriction(val id: PowerId, card: CardId,
     binds: (ReadyGame, PlayerId) => Boolean,
     consent: Option[NonPersistentPowerRestriction.Consent] = None)
     extends ContributingPower with PowerUseRestriction:
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   private val notes = NoteSet(id)
   override def noteKeys: Vector[NoteKey] = notes.declared
