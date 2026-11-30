@@ -10,7 +10,9 @@ import distantlands.protocol.{ActorlessCommandCodec, ActorlessCommandRequest,
 import distantlands.protocol.projection.{GameProjection, GameProjectionCodec,
   LogPage, LogPageCodec}
 
-final case class TransportResponse(status: Int, body: String)
+final case class TransportResponse(status: Int, body: String):
+  /** A 2xx status: the request did what it asked. */
+  def ok: Boolean = status >= 200 && status < 300
 final case class RawEvent(sequence: Long, discriminator: String, rawPayload: String)
 trait JsonTransport:
   def request(
@@ -205,7 +207,7 @@ final class TrustedHttpGameClient(transport: JsonTransport, playerId: String)
 object GameJson:
   def projectionResponse(response: TransportResponse)
       : Either[GameClientFailure, GameProjection] =
-    if response.status >= 200 && response.status < 300 then
+    if response.ok then
       decodeProjection(response.body)
     else Left(responseFailure(response))
 
@@ -215,7 +217,7 @@ object GameJson:
     * cannot. */
   def logResponse(response: TransportResponse)
       : Either[GameClientFailure, LogPage] =
-    if response.status >= 200 && response.status < 300 then
+    if response.ok then
       LogPageCodec.decode(response.body).left.map(projectionFailure)
     else Left(responseFailure(response))
 

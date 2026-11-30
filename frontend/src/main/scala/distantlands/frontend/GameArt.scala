@@ -68,7 +68,7 @@ private[frontend] object GameArt:
     use(browser.getOrElse(new MemoryChronicleStorage()))
     transport.request("GET", ManifestUrl, None).map { answer =>
       current = answer.toOption
-        .filter(response => response.status >= 200 && response.status < 300)
+        .filter(_.ok)
         .flatMap(response => Try(ujson.read(response.body)("files").arr
           .map(_.str).toSet).toOption)
         .fold[Manifest](Manifest.Failed)(Manifest.Listed(_))

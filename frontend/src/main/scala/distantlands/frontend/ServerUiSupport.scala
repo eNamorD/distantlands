@@ -295,6 +295,18 @@ private[frontend] object ServerUiSupport:
     node.textContent = value
     node
 
+  /** `fraction` as a CSS percentage: four decimals at most and no trailing
+    * zeros, the form the CSSOM reads a percentage back in. */
+  private[frontend] def percent(fraction: Double): String =
+    f"${fraction * 100}%.4f".reverse.dropWhile(_ == '0')
+      .dropWhile(_ == '.').reverse + "%"
+
+  /** An empty line that screen readers announce when its text changes. */
+  private[frontend] def statusLine(className: String): dom.Element =
+    val node = text("p", s"status $className".trim, "")
+    node.setAttribute("role", "status")
+    node
+
   private[frontend] def svgElement(tag: String): dom.Element =
     dom.document.createElementNS("http://www.w3.org/2000/svg", tag)
 

@@ -1,5 +1,7 @@
 package distantlands.frontend
 
+import ServerUiSupport.percent
+
 /** A rectangle on the mat, in the mat image's pixels from its upper left. */
 private[frontend] final case class MatRect(x: Double, y: Double, w: Double,
     h: Double):
@@ -15,16 +17,11 @@ private[frontend] final case class MatRect(x: Double, y: Double, w: Double,
 
   /** The CSS box of this rectangle inside `parent`, each length a
     * percentage of the parent's, so the board keeps its layout at any size.
-    * Four decimals at most and no trailing zeros, the form the CSSOM reads
-    * a percentage back in.
     */
   def percentOf(parent: MatRect): Vector[(String, String)] =
-    def percent(value: Double, of: Double): String =
-      f"${value / of * 100}%.4f".reverse.dropWhile(_ == '0')
-        .dropWhile(_ == '.').reverse + "%"
-    Vector("left" -> percent(x - parent.x, parent.w),
-      "top" -> percent(y - parent.y, parent.h),
-      "width" -> percent(w, parent.w), "height" -> percent(h, parent.h))
+    Vector("left" -> percent((x - parent.x) / parent.w),
+      "top" -> percent((y - parent.y) / parent.h),
+      "width" -> percent(w / parent.w), "height" -> percent(h / parent.h))
 
 /** Where everything lies on the map mat (real proportions design).
   *

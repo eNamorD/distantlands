@@ -2,7 +2,7 @@ package distantlands.frontend
 
 import org.scalajs.dom
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import ServerUiSupport.{button, element, text, textField}
+import ServerUiSupport.{button, element, statusLine, text, textField}
 
 /** What player selection starts a game from: a new Chronicle, named there,
   * or the loaded one. */
@@ -97,8 +97,7 @@ private[frontend] object ChroniclePage:
       continueWith: () => Unit): dom.Element =
     val section = loadedBox()
     val heading = element("div", "chronicle-loaded-heading")
-    val status = text("p", "status", "")
-    status.setAttribute("role", "status")
+    val status = statusLine("")
 
     def showName(): Unit =
       heading.textContent = ""

@@ -16,7 +16,7 @@ private[frontend] final class ChronicleClient(transport: JsonTransport):
     transport.request("POST", "/chronicles/convert",
         Some(ChronicleConvertRequestCodec.encode(request)))
       .map(_.left.map(_.message).flatMap { response =>
-        if response.status >= 200 && response.status < 300 then
+        if response.ok then
           ChronicleConvertResponseCodec.decode(response.body).left.map(error =>
             s"The server's answer could not be read: ${error.message}")
         else Left(ChronicleClient.reason(response))

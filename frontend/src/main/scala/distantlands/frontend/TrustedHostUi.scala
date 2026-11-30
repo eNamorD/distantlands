@@ -117,8 +117,7 @@ private[frontend] object TrustedHostUi:
     val list = element("ol", "host-players")
     list.setAttribute("aria-label", "Players")
     form.appendChild(list)
-    val status = text("p", "status", "")
-    status.setAttribute("role", "status")
+    val status = statusLine("")
     var rows = Vector.empty[PlayerRow]
 
     val adder = element("div", "add-player")
@@ -247,7 +246,7 @@ private[frontend] object TrustedHostUi:
         .foreach { result =>
           creating = false
           val decoded = result.left.map(_.message).flatMap { response =>
-            if response.status >= 200 && response.status < 300 then
+            if response.ok then
               TrustedGameCreateResponseCodec.decode(response.body).left.map(error =>
                 GameClientFailure.DecodeFailure(error.path, error.message).message)
             // The generic reading of a 409 is a stale table position; here it
