@@ -514,10 +514,6 @@ object WalkerProcedureRegistry:
       : Either[OathViolation, Option[PowerWindow]] =
     lookup(procedure, registrations).map(_.modifierWindow)
 
-  /** Whether `procedure` runs on the generic walker at all. */
-  def isRegistered(procedure: ProcedureRef): Boolean =
-    lookup(procedure, entries).isRight
-
   /** Whether `procedure` opts in to the playable-option gate (see `Entry`). */
   def requiresPlayableOption(procedure: ProcedureRef): Boolean =
     lookup(procedure, entries).exists(_.requiresPlayableOption)

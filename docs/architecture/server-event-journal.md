@@ -172,9 +172,9 @@ resources. Adapters cannot independently close or disrupt the database. SIGTERM
 and normal JVM shutdown use that path. Bind failure explicitly closes the
 runtime and terminates the actor system.
 
-Focused tests and standalone tools may use the explicitly owning
-`OwnedHsqldbEventStreamRepository` or `OwnedHsqldbIdentityRepository` handles;
-their `close` delegates to their visible owner. Production code opens only
+Focused tests use the explicitly owning `OwnedHsqldbEventStreamRepository` or
+`OwnedHsqldbIdentityRepository` handles, which live in the test tree; their
+`close` delegates to their visible owner. Production code opens only
 `HsqldbDatabaseOwner`, preventing two silent owners for one database path.
 
 Synchronous journal/application calls run on `distantlands.blocking-dispatcher`,

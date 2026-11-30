@@ -9,7 +9,7 @@ class EnumWireKeySuite extends munit.FunSuite:
       Vector("discord", "arcane", "order", "hearth", "beast", "nomad"))
     assertEquals(Region.all.map(_.key),
       Vector("cradle", "provinces", "hinterland"))
-    assertEquals(MajorActionType.all.map(_.key), Vector("search", "travel",
+    assertEquals(MajorActionType.values.toVector.map(_.key), Vector("search", "travel",
       "campaign", "muster", "trade", "forge", "recover", "challenge",
       "explore"))
 

@@ -85,13 +85,6 @@ object SiteRule:
         .toOption)
       .map(governed(ready, _))
 
-  def sameRuler(left: SiteForces, right: SiteForces,
-      players: Vector[PlayerState]): Either[SiteRuleError, Boolean] =
-    for
-      leftRuler <- ruler(left, players)
-      rightRuler <- ruler(right, players)
-    yield leftRuler != Unruled && leftRuler == rightRuler
-
   def enemies(left: SiteRuler, right: SiteRuler): Boolean =
     left != Unruled && right != Unruled && left != right
 

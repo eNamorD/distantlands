@@ -215,15 +215,6 @@ object CardSlots:
           "than the permissions in play allow"))
     yield discards.take(discarded.size) ++ buries.take(buried.size)
 
-  /** The line of the permission each removal at `site` spent
-    * ([[credited]]). */
-  def credits(catalog: ExecutableCatalog, ready: ReadyGame, actor: PlayerId,
-      card: WorldCardId, site: SiteId, rules: CardPlayRules,
-      discarded: Vector[CardId], buried: Option[CardId] = None)
-      : Either[OathViolation, Vector[Note]] =
-    credited(catalog, ready, card, site, rules, discarded, buried)
-      .map(_.map(_.note(site)))
-
   /** `option` as the restrictions in force judge the plan it stands for,
     * played by `actor`. It is kept as it is when nothing refuses. When only
     * waivable refusals stop it, it is kept askable of their granters

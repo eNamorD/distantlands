@@ -25,17 +25,8 @@ class WorldModelSuite extends munit.FunSuite:
     assertEquals(SiteRule.ruledBy(SiteForces.Occupied(
       ForceKind.Exile(red.lineage), 1), players, red.player), Right(true))
 
-  test("same-ruler and enemy semantics support Campaign target derivation"):
+  test("enemy semantics support Campaign target derivation"):
     val red = player("red-player", "red-lineage")
-    val players = Vector(red)
-    val redForces = SiteForces.Occupied(ForceKind.Exile(red.lineage), 1)
-
-    assertEquals(SiteRule.sameRuler(redForces,
-      SiteForces.Occupied(ForceKind.Exile(red.lineage), 4), players), Right(true))
-    assertEquals(SiteRule.sameRuler(SiteForces.Occupied(ForceKind.Imperial, 1),
-      SiteForces.Occupied(ForceKind.Imperial, 2), players), Right(true))
-    assertEquals(SiteRule.sameRuler(SiteForces.Empty, SiteForces.Empty, players),
-      Right(false))
     assert(SiteRule.enemies(SiteRuler.Player(red.player), SiteRuler.Empire))
     assert(!SiteRule.enemies(SiteRuler.Bandits, SiteRuler.Bandits))
     assert(!SiteRule.enemies(SiteRuler.Unruled, SiteRuler.Empire))

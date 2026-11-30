@@ -32,8 +32,6 @@ case object ClayRattle extends PaidAction(ClayRattleCard.power):
   val piles: Vector[SearchSource] =
     SearchSource.WorldDeck +: Region.all.map(SearchSource.RegionalDiscard(_))
 
-  def ref(pile: SearchSource): DecisionOptionRef = SearchSource.ref(pile)
-
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector(

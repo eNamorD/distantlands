@@ -43,7 +43,7 @@ class ClayRattleSuite extends munit.FunSuite:
     val before = staged()
     val started = accepted(use(under, before, ClayRattle.id, source))
     Shuffled(before, started, answer(under, started.state,
-      ClayRattle.decisionId, ClayRattle.ref(pile)))
+      ClayRattle.decisionId, SearchSource.ref(pile)))
 
   test("it places two secrets and asks which pile to shuffle"):
     val started = accepted(use(shuffling, staged(), ClayRattle.id, source))
@@ -51,9 +51,9 @@ class ClayRattleSuite extends munit.FunSuite:
       Some(ClayRattle.decisionId))
     assertEquals(Look(ready(started.state)).tokensOn(rattle), Tokens(0, 2))
     assertEquals(PhasePowerHarness.offered(started, actor),
-      Some(ClayRattle.piles.map(ClayRattle.ref).map(r => r.kind -> r.wireId)))
+      Some(ClayRattle.piles.map(SearchSource.ref).map(r => r.kind -> r.wireId)))
     // The piles are the board's own options, not buttons.
-    assertEquals(ClayRattle.piles.map(ClayRattle.ref),
+    assertEquals(ClayRattle.piles.map(SearchSource.ref),
       DecisionOptionRef.Deck(CardDeck.World) +:
         Region.all.map(DecisionOptionRef.DiscardPile(_)))
 

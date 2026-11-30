@@ -483,10 +483,11 @@ class CardSlotsSuite extends munit.FunSuite:
   test("the credits name one permission per discard, in the order the " +
       "permissions are given, and refuse more discards than permissions"):
     val ready = fullWithHall
-    assertEquals(CardSlots.credits(catalog, ready, p1, card, home,
-      twoDiscards, Vector(hall, rainBoots)), Right(Vector(
-        testPermission.note(home), secondTestPermission.note(home))))
-    assertEquals(CardSlots.credits(catalog, ready, p1, card, home, permitted,
+    assertEquals(CardSlots.credited(catalog, ready, card, home,
+      twoDiscards, Vector(hall, rainBoots)).map(_.map(_.note(home))),
+      Right(Vector(testPermission.note(home),
+        secondTestPermission.note(home))))
+    assertEquals(CardSlots.credited(catalog, ready, card, home, permitted,
       Vector(rainBoots, binding)), Left(OathViolation.InvalidSearchPlacement(
         "more site cards are discarded than the permissions in play allow")))
 
@@ -646,10 +647,10 @@ class CardSlotsSuite extends munit.FunSuite:
       Vector(BuryableCard.Denizen(rainBoots)))
     assertEquals(replaced.collect { case d: Discard.Denizen => d },
       Vector.empty)
-    assertEquals(CardSlots.credits(catalog, ready, p1, card, home,
-      buryOnlyRules, Vector.empty, Some(rainBoots)).map(_.map(_.power)),
+    assertEquals(CardSlots.credited(catalog, ready, card, home,
+      buryOnlyRules, Vector.empty, Some(rainBoots)).map(_.map(_.source)),
       Right(Vector(PlacementFixture.testBury.source)))
-    assertEquals(CardSlots.credits(catalog, ready, p1, card, home,
+    assertEquals(CardSlots.credited(catalog, ready, card, home,
       buryOnlyRules, Vector(rainBoots)).left.toOption, Some(OathViolation
       .InvalidSearchPlacement("more site cards are discarded than the " +
         "permissions in play allow")))

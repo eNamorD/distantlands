@@ -1,6 +1,7 @@
 package distantlands.gameplay
 
-import distantlands.engine.{EventReplayEngine, RecordedEvent}
+import distantlands.application.JournalFold
+import distantlands.engine.RecordedEvent
 import distantlands.gameplay.cards.AncientCitySite
 import distantlands.model.OathEvent._
 import distantlands.model.OathState.Ready
@@ -117,7 +118,7 @@ class EndWakeProcedureSuite extends munit.FunSuite:
     // End Wake journals its step and its completion, then the Act menu's
     // park.
     assertEquals(ended.events.size, 3)
-    val corrupt = new EventReplayEngine(rules).replay(
+    val corrupt = new JournalFold(rules.evolve).fold(rules.initialState,
       (setupEvents ++ ended.events ++ ended.events).zipWithIndex.map {
         case (event, index) => RecordedEvent(index.toLong, event)
       })

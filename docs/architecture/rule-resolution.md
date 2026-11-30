@@ -15,8 +15,7 @@ and [automatic power consent](../superpowers/specs/2026-10/2026-10-15-automatic-
 `RuleSourceIndex.enumerate` lists the factual sources in a `ReadyGame`: sites,
 site cards and edifice faces, advisers, relics, banners, Foundations and legacies. Each
 `IndexedRuleSource` carries the `RuleSourceRef` saying where it sits and the
-power ids printed on it. `CatalogHandlerInventory.handlerIds` is the full
-power id vocabulary of a catalog.
+power ids printed on it.
 
 `PowerAccess` is the rulebook's access rule. A player may use a power on a
 card at their pawn's site, at a site they rule, or in their play area. A

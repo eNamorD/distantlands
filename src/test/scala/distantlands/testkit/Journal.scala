@@ -1,6 +1,7 @@
 package distantlands.testkit
 
-import distantlands.engine.{EventReplayEngine, RecordedEvent}
+import distantlands.application.JournalFold
+import distantlands.engine.RecordedEvent
 import distantlands.gameplay.OathRules
 import distantlands.model._
 import distantlands.model.OathState.Ready
@@ -15,10 +16,10 @@ object Journal:
       using munit.Location): OathState =
     val records = events.zipWithIndex.map((event, index) =>
       RecordedEvent(index.toLong, event))
-    new EventReplayEngine(rules).replay(records).fold(
+    new JournalFold(rules.evolve).fold(rules.initialState, records).fold(
       failure => munit.Assertions.fail(
         s"event ${failure.index} does not replay: ${failure.violation}"),
-      identity)
+      _.state)
 
   /** The state `events` evolve `from` to, one `rules.evolve` per event, or
     * the violation that stopped the first event that does not evolve. */
