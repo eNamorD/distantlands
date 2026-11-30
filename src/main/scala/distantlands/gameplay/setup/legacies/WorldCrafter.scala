@@ -66,17 +66,14 @@ case object WorldCrafter extends ContributingPower:
   private def slotStep(catalog: ExecutableCatalog, holder: PlayerId,
       slot: Int, asked: Boolean): Operation =
     val decisionId = slotDecisionId(holder, slot)
-    def end(answered: Vector[Answered]): AtlasEnd = answered.collectFirst {
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(ref), _) =>
-        ref
-    }.flatMap(AtlasPlacement.endOf).getOrElse(AtlasEnd.Recent)
+    def end(answered: Vector[Answered]): AtlasEnd =
+      ImperialMaps.endChosen(decisionId, answered)
     val question = Branch((state, _) =>
       if !asked then Vector.empty
-      else Vector(Decide(decisionId, holder, DecisionQuery.ChooseOne(
-        AtlasEnd.all.map(option => DecisionOption.Button(
-          AtlasPlacement.endOption(option),
-          ImperialMaps.optionLabel(catalog, state, option))),
-        heading = Some(s"World Crafter: fill slot $slot from")))))
+      else Vector(ImperialMaps.endChoice(decisionId,
+          ImperialMaps.optionLabel(catalog, state, _))
+        .ask(holder, AtlasEnd.all)(DecisionQuery.ChooseOne(_,
+          heading = Some(s"World Crafter: fill slot $slot from")))))
     val place = BuildOps((state, pending) =>
       AtlasPlacement.at(catalog, state, end(pending.answered))
         .map(planned => planned.operation +:

@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.campaign
 import distantlands.catalog.{ModifierMark, PrintedPower, Relic}
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.campaign.CampaignProcedure
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object StickyFireCard extends Relic(RelicId("R01"), "Sticky Fire", value = 3, defense = 3):
@@ -48,6 +48,15 @@ case object StickyFire extends BattlePlan:
   val decisionId: String = CampaignProcedure.decisionPrefix + "sticky-fire"
   val yes: DecisionOptionRef.Button = DecisionOptionRef.Button("kill")
   val no: DecisionOptionRef.Button = DecisionOptionRef.Button("spare")
+  /** The user's answer: `true` to burn the enemy's force, offered first. */
+  private val burning = AskOne[Boolean](decisionId, burns =>
+    if burns then DecisionOption.Button(yes,
+      "Kill the warbands in the enemy's force")
+    else DecisionOption.Button(no, "Do not"))
+  private val answers: Vector[Boolean] = Vector(true, false)
+  /** Whether the user chose to burn. */
+  private def burns(answered: Vector[Answered]): Boolean =
+    burning.chosen(answered, answers).contains(true)
 
   private val notes = NoteSet(id)
   /** "Killed {n} {Blue} warband, and {Blue} gained {1 favor}." */
@@ -85,7 +94,7 @@ case object StickyFire extends BattlePlan:
     val card = PowerSourceRef.Card(relicId)
     for
       loser <- loserOf(side, result)
-      if NoteSupport.answer(states, StickyFire.decisionId).contains(StickyFire.yes)
+      if StickyFire.burns(states.answered)
       step <- states.previous
       killed = -NoteSupport.warbands(step, loser) + atOrigin(step, result)
       gift = NoteSupport.favor(step, loser)
@@ -115,11 +124,10 @@ case object StickyFire extends BattlePlan:
     case (_, CampaignDefender.Player(defender)) => Some(defender)
     case (_, CampaignDefender.Bandits) => None
 
-  private def ask(user: PlayerId): Operation = Decide(StickyFire.decisionId, user,
-    DecisionQuery.ChooseOne(Vector(
-      DecisionOption.Button(StickyFire.yes, "Kill the warbands in the enemy's force"),
-      DecisionOption.Button(StickyFire.no, "Do not")),
-      heading = Some("Sticky Fire: kill all the warbands in your enemy's force?")))
+  private def ask(user: PlayerId): Operation =
+    StickyFire.burning.ask(user, StickyFire.answers)(DecisionQuery.ChooseOne(_,
+      heading = Some(
+        "Sticky Fire: kill all the warbands in your enemy's force?")))
 
   /** The killing and the favor, when the user said yes. The returns are read
     * now, when the losses window is folded, before the losses run. */
@@ -127,7 +135,7 @@ case object StickyFire extends BattlePlan:
       : Operation =
     val returns = KillWholeForce.returns(use.ready, result)
     BuildOps((ready, pending) =>
-      if !PowerAnswers.one(pending, StickyFire.decisionId).contains(StickyFire.yes) then
+      if !StickyFire.burns(pending.answered) then
         Right(Vector.empty)
       else
         val kills = use.side match

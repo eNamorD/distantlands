@@ -7,7 +7,8 @@ import distantlands.gameplay.actions.campaign.{CampaignIds,
   CampaignProcedure, CampaignSetup}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   Transform}
-import distantlands.gameplay.powers.{PowerAnswers, WarbandArrangement}
+import distantlands.gameplay.powers.{AskOne, PowerAnswers,
+  WarbandArrangement}
 import distantlands.model._
 
 object VowOfUnionCard extends Denizen(DenizenId("185"), "Vow of Union", Suit.Beast) with Locked with AdviserOnly:
@@ -61,6 +62,18 @@ case object VowOfUnion extends ContributingPower:
   val toSites: DecisionOptionRef.Button = DecisionOptionRef.Button("to-sites")
   val stay: DecisionOptionRef.Button = DecisionOptionRef.Button("stay")
   val noBoardWarbands: String = "No warbands on your board"
+  /** The direction: `Some(intoSites)` to move warbands, `None` to move
+    * none. "To your sites" is shown unavailable with `board` empty. */
+  private def moving(board: Int) = AskOne[Option[Boolean]](
+    directionDecisionId, {
+      case Some(false) =>
+        DecisionOption.Button(toBoard, "Move warbands to your board")
+      case Some(true) => shown(toSites, "Move warbands to your sites",
+        Option.when(board == 0)(noBoardWarbands))
+      case None => DecisionOption.Button(stay, "Move none")
+    })
+  private val directions: Vector[Option[Boolean]] =
+    Vector(Some(false), Some(true), None)
   private val notes = NoteSet(id)
   /** "Moved {2 warbands} from sites to the board." */
   val movedToBoard: NoteKey = notes.key("moved.board", Vector(
@@ -93,16 +106,14 @@ case object VowOfUnion extends ContributingPower:
   private def direction(ready: ReadyGame, attacker: PlayerId,
       holder: PlayerId): Vector[Operation] =
     val (board, sites) = held(ready, holder)
+    val asking = moving(board)
     if sites.isEmpty then Vector.empty
     else Vector(
-      Decide(directionDecisionId, holder, DecisionQuery.ChooseOne(Vector(
-        DecisionOption.Button(toBoard, "Move warbands to your board"),
-        shown(toSites, "Move warbands to your sites",
-          Option.when(board == 0)(noBoardWarbands)),
-        DecisionOption.Button(stay, "Move none")), heading = Some(
+      asking.ask(holder, directions)(DecisionQuery.ChooseOne(_, heading = Some(
         "Vow of Union: move warbands between your board and the sites " +
           "you rule in your region"))),
-      Branch((live, pending) => arrange(live, attacker, holder, pending)))
+      Branch((live, pending) => asking.chosen(pending.answered, directions)
+        .flatten.toVector.flatMap(arrange(live, attacker, holder, _))))
 
   private def shown(ref: DecisionOptionRef.Button, label: String,
       reason: Option[String]): DecisionOption =
@@ -111,20 +122,16 @@ case object VowOfUnion extends ContributingPower:
       DecisionOption.Unavailable(button, OptionReason.Written(why)))
 
   private def arrange(ready: ReadyGame, attacker: PlayerId,
-      holder: PlayerId, pending: PendingTree): Vector[Operation] =
-    val way = PowerAnswers.one(pending, directionDecisionId)
-    if !way.contains(toBoard) && !way.contains(toSites) then Vector.empty
-    else
-      val intoSites = way.contains(toSites)
-      val (board, sites) = held(ready, holder)
-      Vector(
-        Decide(arrangeDecisionId, holder, WarbandArrangement.oneWay(holder,
-          board, sites, intoSites, heading(intoSites))),
-        BuildOps((live, answers) => PowerAnswers.distribution(answers,
-          arrangeDecisionId).toRight(PowerAnswers.missing(arrangeDecisionId))
-          .flatMap(rows => WarbandArrangement.moves(live, holder,
-            region(live, holder), rows)).map(offeringSkip)),
-        Note(id, movedNote(_, attacker, holder)))
+      holder: PlayerId, intoSites: Boolean): Vector[Operation] =
+    val (board, sites) = held(ready, holder)
+    Vector(
+      Decide(arrangeDecisionId, holder, WarbandArrangement.oneWay(holder,
+        board, sites, intoSites, heading(intoSites))),
+      BuildOps((live, answers) => PowerAnswers.distribution(answers,
+        arrangeDecisionId).toRight(PowerAnswers.missing(arrangeDecisionId))
+        .flatMap(rows => WarbandArrangement.moves(live, holder,
+          region(live, holder), rows)).map(offeringSkip)),
+      Note(id, movedNote(_, attacker, holder)))
 
   /** `moves`, and, when any warband moves, the Skip offered to the
     * attacker. */

@@ -6,7 +6,7 @@ import distantlands.gameplay.chronicle.{ChronicleTasks, LegacyGoals,
   ResolveLegacies}
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.{AskOne, PowerAnswers}
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
 
@@ -52,6 +52,9 @@ object TheMouthCard extends Legacy(LegacyId("L34"), "The Mouth",
   */
 case object TheMouth extends PaidAction(TheMouthCard.power):
   val decisionId: String = "power.the-mouth.legacy"
+  /** The legacy to activate. */
+  private val activating = AskOne[LegacyId](decisionId, legacy =>
+    DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy)))
   /** The cap's question. One id for every holder, since only the walk's
     * actor answers it, so the power can narrate it by its exact id. */
   val capDecisionId: String = "power.the-mouth.cap"
@@ -104,36 +107,37 @@ case object TheMouth extends PaidAction(TheMouthCard.power):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Branch((live, pending) => Vector(Decide(decisionId, player,
-      DecisionQuery.ChooseOne(offered(catalog, live, player, pending)
-        .map(legacy => DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy))),
+    Branch((live, pending) => Vector(activating.ask(player,
+      offered(catalog, live, player, pending))(DecisionQuery.ChooseOne(_,
         heading = Some("The Mouth: activate a legacy whose goal you meet"),
         confirmVerb = Some("Activate"))))),
     BuildOps((live, pending) => activation(catalog, live, player, pending),
       required = true),
-    Note(id, states => activationNote(states, player)),
-    Note(id, states =>
-      LegacyActivation.alterationNote(states, chosen(states.answered))),
+    Note(id, states => activationNote(catalog, states, player)),
+    Note(id, states => LegacyActivation.alterationNote(states,
+      chosen(catalog, states.answered))),
     Note(IronHand.id, states => LegacyActivation.ironHandNote(states,
-      player, chosen(states.answered))),
+      player, chosen(catalog, states.answered))),
     ResolveLegacies.cap(player, capDecisionId, id, capped))))
 
-  private def chosen(answered: Vector[Answered]): Option[LegacyId] =
-    PowerAnswers.last(answered, decisionId).collect {
-      case DecisionOptionRef.Legacy(legacy) => legacy }
+  /** The legacy the latest answer chose. Every legacy offered is in the
+    * catalog, so the catalog's legacies are a superset of the offer. */
+  private def chosen(catalog: ExecutableCatalog, answered: Vector[Answered])
+      : Option[LegacyId] =
+    activating.latest(answered, catalog.legacies.map(_.id))
 
   /** The live targets, and the answered legacy once it is active. */
   private def offered(catalog: ExecutableCatalog, ready: ReadyGame,
       player: PlayerId, pending: PendingTree): Vector[LegacyId] =
     val live = targets(catalog, ready, player)
-    live ++ chosen(pending.answered).filterNot(live.contains)
+    live ++ chosen(catalog, pending.answered).filterNot(live.contains)
 
   /** The chosen legacy activated in the holder's lineage
     * (`LegacyActivation`). */
   private def activation(catalog: ExecutableCatalog, ready: ReadyGame,
       player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
-    legacy <- chosen(pending.answered)
+    legacy <- chosen(catalog, pending.answered)
       .filter(targets(catalog, ready, player).contains)
       .toRight(PowerAnswers.missing(decisionId))
     lineage <- ChronicleTasks.lineageOf(ready, player).toRight(
@@ -145,10 +149,10 @@ case object TheMouth extends PaidAction(TheMouthCard.power):
       else Location.Legacies(lineage)
     LegacyActivation.operations(catalog, ready, player, lineage, legacy, from)
 
-  private def activationNote(states: NoteStates, player: PlayerId)
-      : Option[LogNote] = for
+  private def activationNote(catalog: ExecutableCatalog, states: NoteStates,
+      player: PlayerId): Option[LogNote] = for
     (before, after) <- states.previous
-    legacy <- chosen(states.answered)
+    legacy <- chosen(catalog, states.answered)
   yield
     val public =
       before.game.current.commonCards.publicLegacies.contains(legacy)

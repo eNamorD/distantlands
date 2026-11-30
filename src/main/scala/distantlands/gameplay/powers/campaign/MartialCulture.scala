@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.roles.{Citizenship, RoleNotes}
 import distantlands.model._
 
@@ -33,6 +33,11 @@ case object MartialCulture extends DenizenPlan(MartialCultureCard,
     CampaignProcedure.decisionPrefix + "martial-culture"
   val become: DecisionOptionRef.Button = DecisionOptionRef.Button("become")
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
+  /** The user's answer: `true` to become a Citizen, offered first. */
+  private val becoming = AskOne[Boolean](decisionId, becomes =>
+    if becomes then DecisionOption.Button(become, "Become a Citizen")
+    else DecisionOption.Button(decline, "Stay an Exile"))
+  private val answers: Vector[Boolean] = Vector(true, false)
   private val notes = NoteSet(id)
   val roleNotes: RoleNotes = RoleNotes.declare(notes)
   /** "Declined Citizenship." */
@@ -72,12 +77,10 @@ case object MartialCulture extends DenizenPlan(MartialCultureCard,
     .getOrElse(Vector.empty)
 
   private def ask(user: PlayerId): Vector[Operation] = Vector(
-    Decide(decisionId, user, DecisionQuery.ChooseOne(Vector(
-      DecisionOption.Button(become, "Become a Citizen"),
-      DecisionOption.Button(decline, "Stay an Exile")),
+    becoming.ask(user, answers)(DecisionQuery.ChooseOne(_,
       heading = Some("Martial Culture: you may become a Citizen"))),
     Branch((_, pending) =>
-      if PowerAnswers.one(pending, decisionId).contains(become) then
+      if becoming.chosen(pending.answered, answers).contains(true) then
         Vector(Citizenship.become(user),
           Note(id, roleNotes.became(_, user, cardSource)))
       else Vector(Note(id, _ => Some(declined(cardSource))))))
