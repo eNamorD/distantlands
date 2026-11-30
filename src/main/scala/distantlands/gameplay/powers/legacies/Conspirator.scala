@@ -63,23 +63,25 @@ case object ConspiratorPrediction extends PhasePower:
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
-      : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Decide(roundDecisionId, player, DecisionQuery.ChooseAmount(1, 8,
-      Some("Conspirator: secretly write down the round the game ends in"),
-      "Write down")),
-    // The seated players, a set the walk never changes.
-    Decide(winnerDecisionId, player, DecisionQuery.ChooseOne(
-      ChronicleTasks.playerOptions(ChronicleTasks.seated(ready)),
-      heading = Some("Conspirator: secretly write down who will win"),
-      confirmVerb = Some("Write down"))),
-    BuildOps((_, pending) => for
-      round <- PowerAnswers.amount(pending, roundDecisionId)
-        .toRight(PowerAnswers.missing(roundDecisionId))
-      winner <- ChronicleTasks.chosenPlayer(pending, winnerDecisionId)
-    yield Vector(WritePrediction(player, round, winner)), required = true),
-    Note(id, _ => Some(wrote.sourceless(NoteArg.Player(player),
-      NoteArg.Card(ConspiratorCard.id)))),
-    Note(id, states => states.now.game.current.predictions.get(player)
-      .map(prediction => predicted.sourceless(NoteArg.Player(player),
-        NoteArg.Player(prediction.winner), NoteArg.Number(prediction.round))
-        .readBy(Vector(player)))))))
+      : Either[OathViolation, Operation] =
+    val seated = ChronicleTasks.seated(ready)
+    val winner = ChronicleTasks.playerChoice(winnerDecisionId)
+    Right(Sequence(Vector[Operation](
+      Decide(roundDecisionId, player, DecisionQuery.ChooseAmount(1, 8,
+        Some("Conspirator: secretly write down the round the game ends in"),
+        "Write down")),
+      // The seated players, a set the walk never changes.
+      winner.ask(player, seated)(DecisionQuery.ChooseOne(_,
+        heading = Some("Conspirator: secretly write down who will win"),
+        confirmVerb = Some("Write down"))),
+      BuildOps((_, pending) => for
+        round <- PowerAnswers.amount(pending, roundDecisionId)
+          .toRight(PowerAnswers.missing(roundDecisionId))
+        forecast <- winner.required(pending.answered, seated)
+      yield Vector(WritePrediction(player, round, forecast)), required = true),
+      Note(id, _ => Some(wrote.sourceless(NoteArg.Player(player),
+        NoteArg.Card(ConspiratorCard.id)))),
+      Note(id, states => states.now.game.current.predictions.get(player)
+        .map(prediction => predicted.sourceless(NoteArg.Player(player),
+          NoteArg.Player(prediction.winner), NoteArg.Number(prediction.round))
+          .readBy(Vector(player)))))))

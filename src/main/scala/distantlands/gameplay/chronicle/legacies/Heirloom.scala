@@ -4,7 +4,7 @@ import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, RelicKeep}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object HeirloomCard extends Legacy(LegacyId("L20"), "Heirloom",
@@ -32,21 +32,22 @@ case object Heirloom extends ContributingPower:
 
   def decisionId(player: PlayerId): String =
     s"chronicle.throne.legacy.heirloom.${player.value}"
+  private def keeping(holder: PlayerId) = AskOne[RelicId](decisionId(holder),
+    relic => DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
 
   val step: Operation = Branch((state, _) =>
     ChronicleLegacyRules.holder(state, HeirloomCard.id).toVector.flatMap(
       holder => RelicKeep.keepable(state, holder) match
         case Vector() => Vector.empty
         case Vector(relic) => keep(holder, relic.id)
-        case relics => Vector(
-          Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(
-            relics.map(relic =>
-              DecisionOption.Relic(DecisionOptionRef.Relic(relic.id))),
-            heading = Some("Heirloom: keep a relic for the next game"),
-            confirmVerb = Some("Keep"))),
-          Branch((_, pending) => PowerAnswers.one(pending, decisionId(holder))
-            .collect { case DecisionOptionRef.Relic(relic) => relic }
-            .toVector.flatMap(keep(holder, _))))))
+        case relics =>
+          val ids = relics.map(_.id)
+          Vector(
+            keeping(holder).ask(holder, ids)(DecisionQuery.ChooseOne(_,
+              heading = Some("Heirloom: keep a relic for the next game"),
+              confirmVerb = Some("Keep"))),
+            Branch((_, pending) => keeping(holder).chosen(pending.answered, ids)
+              .toVector.flatMap(keep(holder, _))))))
 
   private def keep(holder: PlayerId, relic: RelicId): Vector[Operation] =
     RelicKeep.keep(holder, relic, HeirloomCard.id)

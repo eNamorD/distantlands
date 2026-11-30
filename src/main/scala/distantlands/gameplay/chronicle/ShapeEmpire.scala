@@ -3,7 +3,7 @@ package distantlands.gameplay.chronicle
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes}
 import distantlands.gameplay.chronicle.legacies.{Rival, RivalCard}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 /** Shape Empire, the Throne's second step (CR p. 37, Chronicle rulings 6, 9,
@@ -18,6 +18,14 @@ import distantlands.model._
   * they rule (Legacy Chronicle powers design, ruling 19; R31). */
 object ShapeEmpire:
   val removeDecisionId: String = "chronicle.shape-empire.remove"
+  /** The sites that stay in the Empire. */
+  private val keep = AskMany[SiteId](removeDecisionId, site =>
+    DecisionOption.Site(DecisionOptionRef.Site(site)))
+  /** The cards Rival's holder keeps from the discard, each with its
+    * discard. */
+  private def rivalKeep(rival: PlayerId) =
+    AskMany[(SiteId, SiteDenizenState, CoreOperation)](
+      Rival.decisionId(rival), (_, card, _) => option(card))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
   private val notes = NoteSet(noteId)
@@ -71,21 +79,20 @@ object ShapeEmpire:
     * ruling 24), so one warband may not be shed from a site that stays. */
   private def keepSome(holder: PlayerId, kind: ForceKind,
       ruled: Vector[(SiteId, Int)]): Vector[Operation] =
-    val sites = ruled.map((site, _) =>
-      DecisionOption.Site(DecisionOptionRef.Site(site)))
+    val sites = ruled.map(_._1)
     Vector(
-      Decide(removeDecisionId, holder, DecisionQuery.ChooseMany(1,
-        sites.size, sites, heading = Some("Choose sites in the next Empire."),
+      keep.ask(holder, sites)(options => DecisionQuery.ChooseMany(1,
+        options.size, options,
+        heading = Some("Choose sites in the next Empire."),
         confirm = Some(CountedConfirm("Keep", "site", "sites")),
-        selected = sites)),
-      BuildOps((_, pending) => PowerAnswers.many(pending, removeDecisionId)
-        .toRight(PowerAnswers.missing(removeDecisionId)).map(kept =>
-          ruled.collect {
-            case (site, count) if !kept.contains(DecisionOptionRef.Site(site)) =>
-              Move(Piece.Warbands(kind, count),
-                PositionedLocation(Location.Site(site)),
-                PositionedLocation(Location.WarbandBank(kind)))
-          }), required = true))
+        selected = options)),
+      BuildOps((_, pending) => keep.required(pending.answered, sites)
+        .map(kept => ruled.collect {
+          case (site, count) if !kept.contains(site) =>
+            Move(Piece.Warbands(kind, count),
+              PositionedLocation(Location.Site(site)),
+              PositionedLocation(Location.WarbandBank(kind)))
+        }), required = true))
 
   /** The cards at sites the holder does not rule, but those
     * `ShapeEmpireExemptions` keeps, are discarded. Rival's holder, read when
@@ -108,17 +115,16 @@ object ShapeEmpire:
     else ChronicleLegacyRules.protector(state) match
       case None => discarding(cards)
       case Some(rival) => Vector(
-        Decide(Rival.decisionId(rival), rival, DecisionQuery.ChooseMany(0,
-          cards.size, cards.map((_, card, _) => option(card)),
+        rivalKeep(rival).ask(rival, cards)(DecisionQuery.ChooseMany(0,
+          cards.size, _,
           heading = Some("Rival: you may keep any of these cards from " +
             "being discarded"),
           confirm = Some(CountedConfirm("Keep", "card", "cards",
             Some("Keep none"))))),
         Branch((_, pending) =>
-          val kept = PowerAnswers.many(pending, Rival.decisionId(rival))
-            .getOrElse(Vector.empty).toSet
-          val (keeping, lost) = cards.partition((_, card, _) =>
-            kept(option(card).ref))
+          val kept = rivalKeep(rival).chosen(pending.answered, cards)
+            .getOrElse(Vector.empty)
+          val (keeping, lost) = cards.partition(kept.contains)
           discarding(lost) ++ Option.when(keeping.nonEmpty)(Note(noteId, _ =>
             Some(Rival.protectedWith.sourceless(NoteArg.Player(rival),
               NoteArg.Number(keeping.size), NoteArg.Card(RivalCard.id)))))

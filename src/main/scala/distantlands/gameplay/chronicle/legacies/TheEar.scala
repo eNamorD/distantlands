@@ -5,7 +5,7 @@ import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ReliquaryAndRelics
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.legacies.TheEarAction
 import distantlands.model._
 
@@ -41,6 +41,8 @@ case object TheEar extends ContributingPower:
 
   def decisionId(player: PlayerId): String =
     s"chronicle.throne.legacy.the-ear.${player.value}"
+  private def placing(holder: PlayerId) = AskOne[RelicId](decisionId(holder),
+    relic => DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
 
   private val noteId =
     ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
@@ -75,9 +77,8 @@ case object TheEar extends ContributingPower:
       holder: PlayerId): Vector[Operation] =
     val relics = state.game.current.setAsideRelics
     ReliquaryAndRelics.emptySlots(catalog, state).headOption
-      .filter(_ => relics.size >= 2).toVector.map(site => Decide(
-        decisionId(holder), holder, DecisionQuery.ChooseOne(
-          relics.map(relic => DecisionOption.Relic(DecisionOptionRef.Relic(relic))),
+      .filter(_ => relics.size >= 2).toVector.map(site =>
+        placing(holder).ask(holder, relics)(DecisionQuery.ChooseOne(_,
           heading = Some("The Ear: choose the relic for " +
             catalog.site(site).fold(site.value)(_.name)),
           confirmVerb = Some("Place"))))
@@ -91,9 +92,7 @@ case object TheEar extends ContributingPower:
     val relics = state.game.current.setAsideRelics
     val relic = relics match
       case Vector(only) => Some(only)
-      case _ => PowerAnswers.last(pending.answered, decisionId(holder))
-        .collect { case DecisionOptionRef.Relic(id) => id }
-        .filter(relics.contains)
+      case _ => placing(holder).latest(pending.answered, relics)
     (for
       chosen <- relic
       site <- ReliquaryAndRelics.emptySlots(catalog, state).headOption

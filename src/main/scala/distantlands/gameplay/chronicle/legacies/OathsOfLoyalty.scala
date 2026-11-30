@@ -5,7 +5,7 @@ import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, GatherDenizens}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 object OathsOfLoyaltyCard extends Legacy(LegacyId("L25"), "Oaths of Loyalty",
@@ -43,6 +43,9 @@ case object OathsOfLoyalty extends ContributingPower:
 
   def keepDecisionId(player: PlayerId): String =
     s"chronicle.world.legacy.oaths-of-loyalty.${player.value}"
+  private def keeping(holder: PlayerId) = AskMany[DenizenState](
+    keepDecisionId(holder), card =>
+      DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id)))
 
   private val worldId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleWorld)
   private val worldNotes = NoteSet(worldId)
@@ -102,18 +105,16 @@ case object OathsOfLoyalty extends ContributingPower:
           case card @ DenizenState(_, Orientation.FaceUp, _) => card }
       if faceup.isEmpty then Vector.empty
       else Vector(
-        Decide(keepDecisionId(holder), holder, DecisionQuery.ChooseMany(0,
-          math.min(MaxKept, faceup.size), faceup.map(card =>
-            DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id))),
+        keeping(holder).ask(holder, faceup)(DecisionQuery.ChooseMany(0,
+          math.min(MaxKept, faceup.size), _,
           heading = Some("Oaths of Loyalty: keep up to three faceup " +
             "advisers as starting advisers"),
           confirm = Some(CountedConfirm("Keep", "adviser", "advisers",
             Some("Keep none"))))),
         Branch((live, pending) =>
-          val chosen = PowerAnswers.many(pending, keepDecisionId(holder))
-            .getOrElse(Vector.empty).toSet
-          val kept = faceup.filter(card =>
-            chosen(DecisionOptionRef.Denizen(card.id)))
+          val chosen = keeping(holder).chosen(pending.answered, faceup)
+            .getOrElse(Vector.empty)
+          val kept = faceup.filter(chosen.contains)
           live.game.current.player(holder).map(_.lineage).toVector.flatMap(
             lineage => if kept.isEmpty then Vector.empty
             else Vector(
