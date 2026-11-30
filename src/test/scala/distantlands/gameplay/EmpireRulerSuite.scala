@@ -28,7 +28,7 @@ class EmpireRulerSuite extends munit.FunSuite:
 
   test("a card at an Empire site has the governor as its ruler"):
     val ready = empireAndExileSites.turn(p2, Phase.Act).ready
-    assertEquals(SiteRulers.rulerOf(ready, dunes),
+    assertEquals(SiteRule.rulingPlayer(ready, dunes),
       Some(SiteRuler.Player(p2)))
 
   test("an Empire site protects every Imperial player"):

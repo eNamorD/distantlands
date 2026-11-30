@@ -26,10 +26,9 @@ object AdviserLimit extends AdviserLimits:
   val Default: Int = CardPlayRules.DefaultAdviserLimit
 
   def of(ready: ReadyGame, player: PlayerId): Int =
-    Vector(SilverTongue.limitFor(ready, player),
-      Insomnia.limitFor(ready, player),
-      Assassin.limitFor(ready, player))
-      .flatten.minOption.getOrElse(
+    Vector(SilverTongue.adviserLimit, Insomnia.adviserLimit,
+      Assassin.adviserLimit).flatMap(_.limitFor(ready, player)).minOption
+      .getOrElse(
         if FamilyWagon.lifts(ready, player) then CardPlayRules.Unbounded
         else Default)
 

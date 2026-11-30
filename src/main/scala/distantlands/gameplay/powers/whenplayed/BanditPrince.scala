@@ -3,6 +3,7 @@ package distantlands.gameplay.powers.whenplayed
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.gameplay.powers.economy.VowOfWandering
 import distantlands.model._
 
@@ -93,8 +94,9 @@ case object BanditPrince extends WhenPlayedPower:
       def ref(site: SiteId) = DecisionOptionRef.Site(site)
       if sites.isEmpty then Vector(Note(id, _ =>
         Some(none(PowerSourceRef.Card(cardId)))))
-      else if VowOfWandering.holds(live, ctx.actor) then Vector(Note(id, _ =>
-        Some(VowOfWandering.forbidden(PowerSourceRef.Card(cardId)))))
+      else if VowOfWanderingRule.holds(live, ctx.actor) then
+        Vector(Note(id, _ =>
+          Some(VowOfWandering.forbidden(PowerSourceRef.Card(cardId)))))
       else if fits.isEmpty then Vector.empty
       else Vector(
         Decide(decisionId, ctx.actor, DecisionQuery.ChooseMany(0, fits.size,

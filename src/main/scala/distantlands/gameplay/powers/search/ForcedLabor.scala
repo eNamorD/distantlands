@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.search
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.SiteRulers
+import distantlands.gameplay.CardRule
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform}
 import distantlands.gameplay.powers.{CatalogResolution, PayOrAsk, RulerToll}
@@ -67,9 +67,9 @@ case object ForcedLabor extends ContributingPower:
   /** `operations` with what this Search owes, if it owes anything. */
   private def charged(ctx: PowerCtx, operations: Vector[Operation])
       : Option[Vector[Operation]] = for
-    ruler <- RulerToll.enemyRuler(ctx.state, cardId, ctx.actor)
+    ruler <- CardRule.enemyRuler(ctx.state, cardId, ctx.actor)
     site <- ctx.state.game.current.pawnSite(ctx.actor)
-    if SiteRulers.rulerOf(ctx.state, site).contains(ruler)
+    if SiteRule.rulingPlayer(ctx.state, site).contains(ruler)
   yield RulerToll.owed(ForcedLabor.step, ctx.state, ctx.actor, ruler,
     operations, site.value,
     s"Forced Labor: ${RulerToll.paying(ruler)} to search here?",

@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower, SiteOnly}
-import distantlands.gameplay.SiteRulers
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.gameplay.powers.economy.VowOfWandering
 import distantlands.model._
 
@@ -58,7 +58,7 @@ case object KeyToTheCity extends WhenPlayedPower:
 
   /** The player ruling `site` whose pawn stands there, if any. */
   private def guard(ready: ReadyGame, site: SiteId): Option[PlayerId] =
-    SiteRulers.rulerOf(ready, site).collect {
+    SiteRule.rulingPlayer(ready, site).collect {
       case SiteRuler.Player(ruler) if ready.game.current.players.exists(
         state => state.player == ruler && state.pawnSite.contains(site)) =>
         ruler
@@ -93,14 +93,15 @@ case object KeyToTheCity extends WhenPlayedPower:
       BuildOps((live, _) => PlayerFacts.forceKind(live, actor).map(kind =>
         Vector(Gain.Warbands(actor, kind, Placed)))),
       BuildOps((live, _) =>
-        if VowOfWandering.holds(live, actor) then Right(Vector.empty)
+        if VowOfWanderingRule.holds(live, actor) then Right(Vector.empty)
         else PlayerFacts.forceKind(live, actor).map(kind =>
           Vector(Move(Piece.Warbands(kind, Placed),
             PositionedLocation(Location.PlayArea(actor)),
             PositionedLocation(Location.Site(site)))))),
       Note(id, placedNote(_, actor, site), covers = true),
-      Note(id, states => Option.when(VowOfWandering.holds(states.now, actor))(
-        VowOfWandering.forbidden(cardSource))))
+      Note(id, states =>
+        Option.when(VowOfWanderingRule.holds(states.now, actor))(
+          VowOfWandering.forbidden(cardSource))))
 
   /** The warbands the kill step took from the site. */
   private def killedNote(states: NoteStates, site: SiteId)
@@ -120,7 +121,7 @@ case object KeyToTheCity extends WhenPlayedPower:
   /** The actor's warbands the place step put at the site. */
   private def placedNote(states: NoteStates, actor: PlayerId, site: SiteId)
       : Option[LogNote] =
-    if VowOfWandering.holds(states.now, actor) then None
+    if VowOfWanderingRule.holds(states.now, actor) then None
     else PlayerFacts.forceKind(states.now, actor).toOption.map { kind =>
       val moved = states.previous.fold(0)((before, after) =>
         after.game.current.warbandsAt(site, kind) -

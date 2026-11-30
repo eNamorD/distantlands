@@ -1,8 +1,7 @@
 package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.{CardRule, NoteSupport, SiteRulers,
-  SpendableFavor}
+import distantlands.gameplay.{CardRule, NoteSupport, SpendableFavor}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform, Waiver}
 import distantlands.gameplay.powers.{CatalogResolution, PayOrAsk, RulerToll}
@@ -124,7 +123,7 @@ case object TollRoads extends ContributingPower:
       : Option[SiteRuler] = for
     ruler <- CardRule.rulerOf(ready, TollRoadsCard.id)
     if SiteRule.enemies(ruler, SiteRuler.Player(traveller))
-    if SiteRulers.rulerOf(ready, destination).contains(ruler)
+    if SiteRule.rulingPlayer(ready, destination).contains(ruler)
   yield ruler
 
   /** The traveller's own agreement to pay, which a sent Travel asks of them

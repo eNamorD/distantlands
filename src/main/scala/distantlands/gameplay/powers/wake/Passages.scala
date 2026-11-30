@@ -123,7 +123,7 @@ case object HiddenPassages extends PassagesPower with ContributingPower
     if use.power != id then None
     else for
       site <- passagesSite(ready)
-      ruler <- SiteRulers.rulerOf(ready, site)
+      ruler <- SiteRule.rulingPlayer(ready, site)
       if ruler != SiteRuler.Player(use.user)
       allowed = SiteRulers.consentGranterAt(ready, site)
       // The Bandit Crown's holder uses it as its ruler would.

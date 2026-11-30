@@ -33,7 +33,9 @@ case object Insomnia extends PhasePower with ContributingPower:
   private val notes = NoteSet(id)
   val gained: NoteKey = NoteSupport.gainedKey(notes, NoteKey.Used)
 
-  private val limit = HolderAdviserLimit(cardId, Insomnia.HolderLimit)
+  /** The adviser limit Insomnia sets on its faceup holder. */
+  val adviserLimit: HolderAdviserLimit =
+    HolderAdviserLimit(cardId, Insomnia.HolderLimit)
 
   def timing: PowerTiming = PowerTiming.Rest
   override def noteKeys: Vector[NoteKey] = notes.declared
@@ -50,10 +52,4 @@ case object Insomnia extends PhasePower with ContributingPower:
       NoteUnit.Secret, NoteSupport.secrets), covers = true))))
 
   def contributions: Map[PowerWindow, Vector[Contribution]] =
-    Map(PowerWindow.SearchPlayAdviser -> Vector(limit.contribution))
-
-  /** The adviser limit Insomnia sets on `player`: its holder, and only while
-    * it is faceup.
-    */
-  def limitFor(ready: ReadyGame, player: PlayerId): Option[Int] =
-    limit.limitFor(ready, player)
+    Map(PowerWindow.SearchPlayAdviser -> Vector(adviserLimit.contribution))

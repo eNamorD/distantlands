@@ -1,24 +1,18 @@
 package distantlands.gameplay.powers.poweruse
 
-import distantlands.gameplay.{CardRule, SiteRulers}
+import distantlands.gameplay.SiteRulers
 import distantlands.gameplay.powerresolver.{PowerUseRefusal, Waiver}
 import distantlands.model._
 
 /** The ban a site card holds over its ruler's enemies (Spell Breaker,
   * Forest Council, City Wall; catalog batch 8, slice 10). The ruler is the
-  * card's ruler (`CardRule.rulerOf`), when that is a player or bandits:
+  * card's ruler (`CardRule.enemyRuler`), when that is a player or bandits:
   * nobody is restricted at an unruled site. The Empire's sites resolve to
   * its governor. Every player but a player ruler is an enemy, and every player
   * is an enemy of bandits.
   * Only a player ruler, or the Bandit Crown's holder for a bandit ruler, may
   * consent (consent design, ruling 4; catalog batch 11, ruling 5). */
 private[powers] object RulerBans:
-  def ruler(ready: ReadyGame, card: DenizenId): Option[SiteRuler] =
-    CardRule.rulerOf(ready, card)
-
-  def enemy(ruler: SiteRuler, player: PlayerId): Boolean =
-    ruler != SiteRuler.Player(player)
-
   /** The ban's waiver, for the consent grid: its granter is whoever
     * `SiteRulers.consentGranter` names for `card`, and `asked` is its reason
     * when asked. */

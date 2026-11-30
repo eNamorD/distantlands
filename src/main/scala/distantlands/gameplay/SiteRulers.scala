@@ -2,18 +2,14 @@ package distantlands.gameplay
 
 import distantlands.model._
 
-/** Who rules a site, for the powers whose reach is "the sites this card's
-  * ruler rules": Toll Roads, Grasping Vines and Secret Police; a card's own
-  * ruler is `CardRule`'s. It also names who may consent for a card's power
-  * (`consentGranter`, `consentGranterOf`; a site's, `consentGranterAt`).
-  * The Empire is covered through `SiteRule.rulingPlayer`.
+/** Who may consent for a card's power (`consentGranter`,
+  * `consentGranterOf`; a site's, `consentGranterAt`), and which sites the
+  * Empire holds. Who rules a site is `SiteRule.rulingPlayer`, which turns
+  * the Empire into its governor; a card's own ruler is `CardRule`'s.
   * Whether a player is an enemy of a ruler is `SiteRule.enemies(ruler,
   * SiteRuler.Player(player))`, the model's single definition.
   */
 private[gameplay] object SiteRulers:
-
-  def rulerOf(ready: ReadyGame, site: SiteId): Option[SiteRuler] =
-    SiteRule.rulingPlayer(ready, site)
 
   /** Who may consent for a power whose ruler is `ruler`: that player, or
     * the Bandit Crown's holder when bandits rule (catalog batch 11, rulings
@@ -29,7 +25,7 @@ private[gameplay] object SiteRulers:
   /** Who may consent for a power that reads `site`'s ruler: Hidden
     * Passages (ruling 15). The Empire's sites resolve to its governor. */
   def consentGranterAt(ready: ReadyGame, site: SiteId): Option[PlayerId] =
-    rulerOf(ready, site).flatMap(granterFor(ready, _))
+    SiteRule.rulingPlayer(ready, site).flatMap(granterFor(ready, _))
 
   /** Who may consent for a power of `card`, which stands at `site`: its
     * ruler (`CardRule.rulerAt`), so the Grand Mask's wearer during their

@@ -4,6 +4,7 @@ import distantlands.catalog.{Denizen, PrintedPower, SiteOnly}
 import distantlands.gameplay.PowerAccess
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.gameplay.powers.economy.VowOfWandering
 import distantlands.model._
 
@@ -79,7 +80,7 @@ case object Garrison extends WhenPlayedPower:
   /** Whether Vow of Wandering stops the placement: the actor holds it and
     * rules a site. */
   private def barred(ready: ReadyGame, actor: PlayerId): Boolean =
-    VowOfWandering.holds(ready, actor) && ruled(ready, actor).nonEmpty
+    VowOfWanderingRule.holds(ready, actor) && ruled(ready, actor).nonEmpty
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(

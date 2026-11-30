@@ -30,7 +30,9 @@ case object SilverTongue extends PhasePower with ContributingPower:
 
   val cardId: DenizenId = SilverTongueCard.id
 
-  private val limit = HolderAdviserLimit(cardId, HolderLimit)
+  /** The adviser limit Silver Tongue sets on its faceup holder. */
+  val adviserLimit: HolderAdviserLimit =
+    HolderAdviserLimit(cardId, HolderLimit)
 
   def timing: PowerTiming = PowerTiming.Rest
   private val notes = NoteSet(id)
@@ -61,13 +63,7 @@ case object SilverTongue extends PhasePower with ContributingPower:
       Note(id, NoteSupport.tookNote(source, player), covers = true))))
 
   def contributions: Map[PowerWindow, Vector[Contribution]] =
-    Map(PowerWindow.SearchPlayAdviser -> Vector(limit.contribution))
-
-  /** The adviser limit Silver Tongue sets on `player`: its holder, and only
-    * while it is faceup.
-    */
-  def limitFor(ready: ReadyGame, player: PlayerId): Option[Int] =
-    limit.limitFor(ready, player)
+    Map(PowerWindow.SearchPlayAdviser -> Vector(adviserLimit.contribution))
 
   /** Suits of faceup denizens and edifices at the player's pawn site whose
     * bank holds favor, in suit order.

@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.campaign
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower}
 import distantlands.gameplay.actions.campaign.{CampaignProcedure, CampaignSetup}
 import distantlands.gameplay.powers.{PowerAnswers, WarbandArrangement}
-import distantlands.gameplay.powers.economy.VowOfWandering
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.model._
 
 object WarningSignalsCard extends Denizen(DenizenId("25"), "Warning Signals", Suit.Nomad):
@@ -63,7 +63,7 @@ case object WarningSignals extends DenizenPlan(WarningSignalsCard,
   private def rearrange(user: PlayerId): Operation = Branch((ready, _) => {
     val (board, sites) = WarbandArrangement.holdings(ready, user,
       defended(ready, user))
-    val toSites = !VowOfWandering.holds(ready, user)
+    val toSites = !VowOfWanderingRule.holds(ready, user)
     if !WarbandArrangement.movable(board, sites, toSites) then Vector.empty
     else Vector(
       Decide(WarningSignals.decisionId, user, WarbandArrangement.query(user,

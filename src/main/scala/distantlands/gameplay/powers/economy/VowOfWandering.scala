@@ -41,7 +41,7 @@ case object VowOfWanderingMuster extends ContributingPower:
       ExtraWarbands.appended(ctx, id, cardId, Warbands, operations))))
 
   override def applicable(ctx: PowerCtx): Boolean =
-    VowOfWandering.holds(ctx.state, ctx.actor)
+    VowOfWanderingRule.holds(ctx.state, ctx.actor)
 
 /** Vow of Wandering (card 247, adviser-only, locked), a persistent rule of a
   * faceup adviser: "You cannot place warbands on sites."
@@ -95,15 +95,11 @@ case object VowOfWandering extends ContributingPower:
       }))))
 
   override def applicable(ctx: PowerCtx): Boolean =
-    holds(ctx.state, ctx.actor)
+    VowOfWanderingRule.holds(ctx.state, ctx.actor)
 
   override def operationRestrictions(catalog: ExecutableCatalog)
       : Vector[OperationRestriction] =
     Vector(placing)
-
-  /** Whether `player` holds this card faceup. */
-  def holds(ready: ReadyGame, player: PlayerId): Boolean =
-    VowOfWanderingRule.holds(ready, player)
 
   private def holderOf(ready: ReadyGame): Option[PlayerId] =
     PowerAccess.faceupAdviserHolder(ready, cardId)
