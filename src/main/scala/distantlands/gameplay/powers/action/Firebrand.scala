@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object FirebrandCard extends Denizen(DenizenId("233"), "Firebrand", Suit.Hearth):
@@ -26,6 +26,13 @@ case object Firebrand extends PaidAction(FirebrandCard.power):
   val decisionId: String = "power.firebrand.choice"
   val Moved: Int = 1
   val burn: DecisionOptionRef.Button = DecisionOptionRef.Button("burn")
+  /** The bank to add favor from, or `None` to burn from the banner. */
+  private val firing = AskOne[Option[Suit]](decisionId, {
+    case Some(suit) =>
+      DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))
+    case None => DecisionOption.Button(burn,
+      "Burn 1 favor from the People's Favor")
+  })
   private val notes = NoteSet(id)
   /** "{Red} moved {1 favor} from {the Order bank} to the {People's Favor}." */
   val moved: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -55,37 +62,31 @@ case object Firebrand extends PaidAction(FirebrandCard.power):
   private def favorOn(ready: ReadyGame): Int =
     ready.game.current.banners.peoplesFavor.favor
 
-  /** The choices, in order: each stocked bank, then the burn. */
-  private def options(ready: ReadyGame): Vector[DecisionOptionRef] =
+  /** The choices, in order: each stocked bank, then the burn (`None`). */
+  private def options(ready: ReadyGame): Vector[Option[Suit]] =
     Suit.all.filter(suit => ready.banks.favor.getOrElse(suit, 0) > 0)
-      .map(DecisionOptionRef.FavorBank(_)) ++
-      Option.when(favorOn(ready) > 0)(burn)
+      .map(Some(_)) ++ Option.when(favorOn(ready) > 0)(None)
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
     val found = options(ready)
     if found.size < 2 then Vector.empty
-    else Vector(Decide(decisionId, player, DecisionQuery.ChooseOne(
-      found.map {
-        case bank: DecisionOptionRef.FavorBank => DecisionOption.FavorBank(bank)
-        case _ => DecisionOption.Button(burn,
-          "Burn 1 favor from the People's Favor")
-      },
+    else Vector(firing.ask(player, found)(DecisionQuery.ChooseOne(_,
       heading = Some("Firebrand: add 1 favor to the People's Favor from a " +
         "bank, or burn 1 from it"))))
 
   /** The only option, or the answer. */
   private def chosen(ready: ReadyGame, pending: PendingTree)
-      : Option[DecisionOptionRef] = options(ready) match
+      : Option[Option[Suit]] = options(ready) match
     case Vector(only) => Some(only)
-    case _ => PowerAnswers.one(pending, decisionId)
+    case found => firing.chosen(pending.answered, found)
 
   private def effect(ready: ReadyGame, pending: PendingTree,
       player: PlayerId): Vector[CoreOperation] = chosen(ready, pending) match
-    case Some(DecisionOptionRef.FavorBank(suit)) => Vector(Move(
+    case Some(Some(suit)) => Vector(Move(
       Piece.Favor(Moved), PositionedLocation(Location.FavorBank(suit)),
       banner))
-    case Some(`burn`) => Vector(Burn.favor(Moved, banner, Some(player)))
-    case _ => Vector.empty
+    case Some(None) => Vector(Burn.favor(Moved, banner, Some(player)))
+    case None => Vector.empty
 
   /** What the People's Favor gained or lost in the step before the note.
     * No change means nothing was on offer. */

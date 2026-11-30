@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object HonorGuardCard extends Denizen(DenizenId("251"), "Honor Guard", Suit.Order) with AdviserOnly:
@@ -50,6 +50,10 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
 
   private final case class Candidate(owner: PlayerId, card: DenizenState)
 
+  /** The faceup adviser to bury, with its owner. */
+  private val burial = AskOne[Candidate](decisionId, c =>
+    DecisionOption.Denizen(DecisionOptionRef.Denizen(c.card.id)))
+
   private def ordered(catalog: ExecutableCatalog,
       ready: ReadyGame, owner: PlayerState): Boolean =
     owner.advisers.exists {
@@ -73,9 +77,7 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     candidates(catalog, ready, actor) match
       case Vector() => Vector.empty
-      case found => Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-        found.map(c => DecisionOption.Denizen(
-          DecisionOptionRef.Denizen(c.card.id))),
+      case found => Vector(burial.ask(actor, found)(DecisionQuery.ChooseOne(_,
         heading = Some("Honor Guard: bury a faceup adviser of a player at " +
           "your site with no Order adviser"))))
 
@@ -83,19 +85,15 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
   private def bury(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    burial.chosen(pending.answered, candidates(catalog, ready, actor)) match
       case None => Right(Vector.empty)
-      case Some(ref) => burial(catalog, ready, actor, ref)
+      case Some(chosen) => buryOf(catalog, ready, actor, chosen)
 
-  private def burial(catalog: ExecutableCatalog,
+  private def buryOf(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
-      ref: DecisionOptionRef): Either[OathViolation, Vector[CoreOperation]] =
+      chosen: Candidate): Either[OathViolation, Vector[CoreOperation]] =
+    val suit = EffectiveSuit.of(catalog, ready, chosen.card.id)
     for
-      chosen <- candidates(catalog, ready, actor)
-        .find(c => DecisionOptionRef.Denizen(c.card.id) == ref)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not an adviser Honor Guard can bury"))
-      suit = EffectiveSuit.of(catalog, ready, chosen.card.id)
       _ <- Either.cond(chosen.card.tokens.favor == 0 || suit.isDefined, (),
         OathViolation.InvalidEventOrder(
           s"no suit is known for ${chosen.card.id.value}"))
@@ -107,16 +105,9 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
   private def buriedNote(catalog: ExecutableCatalog,
       states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
-    PowerSourceRef.of(source).flatMap(card =>
-      NoteSupport.answer(states, decisionId) match
-        case None => Some(spared(card))
-        case Some(ref) => buriedLine(catalog, states, actor, card, ref))
-
-  private def buriedLine(catalog: ExecutableCatalog,
-      states: NoteStates, actor: PlayerId,
-      card: PowerSourceRef, ref: DecisionOptionRef): Option[LogNote] = for
-    step <- states.previous
-    chosen <- candidates(catalog, step._1, actor)
-      .find(c => DecisionOptionRef.Denizen(c.card.id) == ref)
-  yield buried(card, NoteArg.Player(actor), NoteArg.Card(chosen.card.id),
-    NoteArg.Player(chosen.owner))
+    PowerSourceRef.of(source).map(card => (for
+      (before, _) <- states.previous
+      chosen <- burial.chosen(states.answered,
+        candidates(catalog, before, actor))
+    yield buried(card, NoteArg.Player(actor), NoteArg.Card(chosen.card.id),
+      NoteArg.Player(chosen.owner))).getOrElse(spared(card)))

@@ -1,9 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.BannerRules
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object AmberFlameCard extends Relic(RelicId("R32"), "Amber Flame", value = 26, defense = 2):
@@ -25,6 +24,9 @@ object AmberFlameCard extends Relic(RelicId("R32"), "Amber Flame", value = 26, d
   */
 case object AmberFlame extends PaidAction(AmberFlameCard.power):
   val decisionId: String = "power.amber-flame.banner"
+  /** The banner to burn from. */
+  private val burning = AskOne[Banner](decisionId, banner =>
+    DecisionOption.Banner(DecisionOptionRef.Banner(banner)))
   val Burned: Int = 1
   private val notes = NoteSet(id)
   /** "{Red} burned {1 favor} from {Blue}'s {People's Favor}." */
@@ -54,29 +56,21 @@ case object AmberFlame extends PaidAction(AmberFlameCard.power):
     BookOfRecords.banners(ready, actor) match
       case Vector() =>
         Vector(Note(id, _ => PowerSourceRef.of(source).map(nobody(_))))
-      case found => Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-        found.map(banner => DecisionOption.Banner(
-          DecisionOptionRef.Banner(banner))),
+      case found => Vector(burning.ask(actor, found)(DecisionQuery.ChooseOne(_,
         heading = Some("Amber Flame: burn from a banner held at your site"))))
 
   private def burn(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
     val found = BookOfRecords.banners(ready, actor)
     if found.isEmpty then Right(Vector.empty)
-    else for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
-      banner <- found.find(DecisionOptionRef.Banner(_) == ref)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a banner held at the actor's site"))
-    yield
+    else burning.required(pending.answered, found).map(banner =>
       val from = PositionedLocation(Location.OnBanner(banner))
       val burnt: CoreOperation = banner match
         case Banner.PeoplesFavor => Burn.favor(Burned, from, Some(actor))
         case Banner.DarkestSecret => Burn.secrets(Burned, from, Some(actor))
       if BannerRules.resources(ready.game.current, banner) == 0 then
         Vector.empty
-      else Vector(burnt)
+      else Vector(burnt))
 
   /** What the chosen banner lost in the step before the note, and whose it
     * is. No answer means no banner was held at the site, whose line the
@@ -84,8 +78,7 @@ case object AmberFlame extends PaidAction(AmberFlameCard.power):
   private def burnedNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    case DecisionOptionRef.Banner(banner) <-
-      NoteSupport.answer(states, decisionId)
+    banner <- burning.chosen(states.answered, Banner.all)
     holder <- BannerRules.holder(states.now.game.current, banner)
   yield
     val lost = states.previous.fold(0)((before, after) =>

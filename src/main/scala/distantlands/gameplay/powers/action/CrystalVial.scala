@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object CrystalVialCard extends Relic(RelicId("R21"), "Crystal Vial", value = 71, defense = 1):
@@ -30,8 +30,11 @@ case object CrystalVial extends PaidAction(CrystalVialCard.power):
   val buried: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
     NotePart.Text(" buried "), NotePart.Arg(1), NotePart.Text(".")))
 
-  private[action] final case class Candidate(ref: DecisionOptionRef,
+  private[action] final case class Candidate(option: DecisionOption,
       card: BuryableCard, from: Location, tokens: Tokens)
+
+  /** The card to bury. */
+  private val burial = AskOne[Candidate](decisionId, _.option)
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
@@ -47,24 +50,27 @@ case object CrystalVial extends PaidAction(CrystalVialCard.power):
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
     step <- states.previous
-    ref <- NoteSupport.answer(states, decisionId)
-    chosen <- candidates(step._1, actor).find(_.ref == ref)
+    chosen <- burial.chosen(states.answered, candidates(step._1, actor))
   yield buried(card, NoteArg.Player(actor), NoteArg.Card(chosen.card.id))
 
   private def candidates(ready: ReadyGame, actor: PlayerId): Vector[Candidate] =
     val current = ready.game.current
     val advisers = current.player(actor).toVector
       .flatMap(_.advisers.map {
-        case d: DenizenState => Candidate(DecisionOptionRef.Denizen(d.id),
+        case d: DenizenState => Candidate(
+          DecisionOption.Denizen(DecisionOptionRef.Denizen(d.id)),
           BuryableCard.Denizen(d.id), Location.PlayArea(actor), d.tokens)
-        case v: VisionState => Candidate(DecisionOptionRef.Vision(v.id),
+        case v: VisionState => Candidate(
+          DecisionOption.Vision(DecisionOptionRef.Vision(v.id)),
           BuryableCard.Vision(v.id), Location.PlayArea(actor), Tokens.empty)
       })
     val here = ready.game.current.pawnSite(actor).toVector.flatMap(site =>
       current.map.sites.get(site).toVector.flatMap(_.denizens.map {
-        case d: DenizenState => Candidate(DecisionOptionRef.Denizen(d.id),
+        case d: DenizenState => Candidate(
+          DecisionOption.Denizen(DecisionOptionRef.Denizen(d.id)),
           BuryableCard.Denizen(d.id), Location.Site(site), d.tokens)
-        case e: EdificeState => Candidate(DecisionOptionRef.Edifice(e.id),
+        case e: EdificeState => Candidate(
+          DecisionOption.Edifice(DecisionOptionRef.Edifice(e.id)),
           BuryableCard.Edifice(e.id), Location.Site(site), e.tokens)
       }))
     advisers ++ here
@@ -72,8 +78,8 @@ case object CrystalVial extends PaidAction(CrystalVialCard.power):
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     val found = candidates(ready, actor)
     if found.isEmpty then Vector.empty
-    else Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      found.flatMap(c => DecisionOption.forRef(c.ref)), heading = Some(
+    else Vector(burial.ask(actor, found)(DecisionQuery.ChooseOne(_,
+      heading = Some(
         "Crystal Vial: bury an adviser of yours or a card at your site"))))
 
   private def bury(catalog: ExecutableCatalog,
@@ -82,10 +88,7 @@ case object CrystalVial extends PaidAction(CrystalVialCard.power):
     val found = candidates(ready, actor)
     if found.isEmpty then Right(Vector.empty)
     else for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
-      chosen <- found.find(_.ref == ref).toRight(OathViolation
-        .InvalidEventOrder(s"${ref.wireId} is not a card the Vial can bury"))
+      chosen <- burial.required(pending.answered, found)
       suit = EffectiveSuit.of(catalog, ready, chosen.card.id)
       _ <- Either.cond(chosen.tokens.favor == 0 || suit.isDefined, (),
         OathViolation.InvalidEventOrder(
