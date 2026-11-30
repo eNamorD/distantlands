@@ -378,6 +378,11 @@ final case class CurrentGameState(
     // them dormant. Public. Never projected.
     keptDormant: Set[LegacyId] = Set.empty
 ):
+  /** The warbands of `kind` at `site`: 0 when it is out of play, empty or
+    * held by another kind. */
+  def warbandsAt(site: SiteId, kind: ForceKind): Int =
+    map.sites.get(site).fold(0)(_.forces.count(kind))
+
   /** The warbands of `kind` on `card`. */
   def warbandsOn(card: CardId, kind: ForceKind): Int =
     warbandsOnCards.get(card).flatMap(_.get(kind)).getOrElse(0)

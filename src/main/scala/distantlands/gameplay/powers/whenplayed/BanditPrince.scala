@@ -48,10 +48,7 @@ case object BanditPrince extends WhenPlayedPower:
     ready.game.current.map.inPlay.filter(bandits(ready, _) > 0)
 
   private def bandits(ready: ReadyGame, site: SiteId): Int =
-    held(ready, site, ForceKind.Bandit)
-
-  private def held(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    ready.game.current.map.sites.get(site).fold(0)(_.forces.count(kind))
+    ready.game.current.warbandsAt(site, ForceKind.Bandit)
 
   /** The warbands in the actor's bank: what the replacement can draw on. */
   private def bank(ready: ReadyGame, actor: PlayerId): Int =
@@ -128,7 +125,7 @@ case object BanditPrince extends WhenPlayedPower:
       site: SiteId): Option[LogNote] = for
     (before, after) <- states.previous
     kind <- PlayerFacts.forceKind(after, actor).toOption
-    count = held(after, site, kind)
+    count = after.game.current.warbandsAt(site, kind)
     if count > 0 && bandits(before, site) > 0
   yield replaced(PowerSourceRef.Card(cardId), NoteArg.Number(count),
     NoteArg.Site(site), NoteArg.Player(actor))

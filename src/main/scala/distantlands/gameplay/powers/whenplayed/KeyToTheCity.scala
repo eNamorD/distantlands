@@ -73,16 +73,6 @@ case object KeyToTheCity extends WhenPlayedPower:
   private def forcesAt(ready: ReadyGame, site: SiteId): Option[SiteForces] =
     ready.game.current.map.sites.get(site).map(_.forces)
 
-  private def held(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    forcesAt(ready, site) match
-      case Some(SiteForces.Occupied(`kind`, count)) => count
-      case _ => 0
-
-  /** The player whose warbands are of `kind`; none for bandits. */
-  private def owner(ready: ReadyGame, kind: ForceKind): Option[PlayerId] =
-    ready.game.current.players.find(state =>
-      PlayerForceKind.of(ready, state).contains(kind)).map(_.player)
-
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
@@ -117,12 +107,12 @@ case object KeyToTheCity extends WhenPlayedPower:
       : Option[LogNote] = for
     (before, after) <- states.previous
     case SiteForces.Occupied(kind, count) <- forcesAt(before, site)
-    lost = count - held(after, site, kind)
+    lost = count - after.game.current.warbandsAt(site, kind)
     if lost > 0
   yield killedLine(before, kind, lost, site)
 
   private def killedLine(ready: ReadyGame, kind: ForceKind, lost: Int,
-      site: SiteId): LogNote = owner(ready, kind) match
+      site: SiteId): LogNote = PlayerFacts.ownerOf(ready, kind) match
     case Some(player) => killed(cardSource, NoteArg.Number(lost),
       NoteArg.Player(player), NoteArg.Site(site))
     case None => bandits(cardSource, NoteArg.Number(lost), NoteArg.Site(site))
@@ -133,7 +123,8 @@ case object KeyToTheCity extends WhenPlayedPower:
     if VowOfWandering.holds(states.now, actor) then None
     else PlayerFacts.forceKind(states.now, actor).toOption.map { kind =>
       val moved = states.previous.fold(0)((before, after) =>
-        held(after, site, kind) - held(before, site, kind))
+        after.game.current.warbandsAt(site, kind) -
+          before.game.current.warbandsAt(site, kind))
       if moved > 0 then placed(cardSource, NoteArg.Player(actor),
         NoteArg.Amount(moved, NoteUnit.Warband), NoteArg.Site(site))
       else unplaced(cardSource, NoteArg.Player(actor))

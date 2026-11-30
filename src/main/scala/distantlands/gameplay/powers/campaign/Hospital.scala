@@ -66,10 +66,6 @@ case object Hospital extends DenizenPlan(HospitalCard, HospitalCard.power):
   private def saved(ready: ReadyGame): Int =
     ready.game.current.rollPools.get(Saved).fold(0)(_.count)
 
-  /** The warbands of force `kind` at `site`. */
-  private def at(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    ready.game.current.map.sites.get(site).fold(0)(_.forces.count(kind))
-
   def sides: Set[CampaignPlanSide] =
     Set(CampaignPlanSide.Attacker, CampaignPlanSide.Defender)
   override def priority: Int = Hospital.Priority
@@ -147,7 +143,8 @@ case object Hospital extends DenizenPlan(HospitalCard, HospitalCard.power):
     (before, after) <- states.previous
     site <- after.game.current.faceUpDenizenSite(cardId)
     kind <- PlayerFacts.forceKind(after, user).toOption
-    count = Hospital.at(after, site, kind) - Hospital.at(before, site, kind)
+    count = after.game.current.warbandsAt(site, kind) -
+      before.game.current.warbandsAt(site, kind)
     if count > 0
   yield Hospital.placed(PowerSourceRef.Card(cardId), NoteArg.Number(count),
     NoteArg.Player(user), NoteArg.Site(site))

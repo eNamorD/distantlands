@@ -258,7 +258,8 @@ object CampaignNotes:
     step <- states.previous
     kind <- forceKindOf(step._1, Some(result.attacker))
     entries = result.targetSites.flatMap { site =>
-      val added = atSite(step._2, site, kind) - atSite(step._1, site, kind)
+      val added = step._2.game.current.warbandsAt(site, kind) -
+        step._1.game.current.warbandsAt(site, kind)
       Option.when(added > 0)(added -> site)
     }
     if entries.nonEmpty
@@ -336,9 +337,6 @@ object CampaignNotes:
       .fold(0)(_.board.warbands)
     onBoard + ready.game.current.map.sites.valuesIterator
       .map(_.forces.count(kind)).sum
-
-  private def atSite(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    ready.game.current.map.sites.get(site).fold(0)(_.forces.count(kind))
 
   private def scoreOf(ready: ReadyGame, pool: PoolKey): Int =
     ready.game.current.rollOutcomes.get(pool).fold(0)(_.score)

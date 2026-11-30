@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
 import distantlands.model._
 
 object SiegeEnginesCard extends Denizen(DenizenId("116"), "Siege Engines", Suit.Order):
@@ -91,22 +91,14 @@ case object SiegeEngines extends PaidAction(SiegeEnginesCard.power):
     step <- states.previous
     note <- forces(step._1, site) match
       case Some(SiteForces.Occupied(kind, before)) =>
-        val lost = before - remaining(step._2, site, kind)
+        val lost = before - step._2.game.current.warbandsAt(site, kind)
         if lost <= 0 then Some(spared(card, NoteArg.Site(site)))
         else if kind == ForceKind.Bandit then
           Some(bandits(card, NoteArg.Number(lost), NoteArg.Site(site)))
         else if kind == ForceKind.Imperial then
           Some(imperial(card, NoteArg.Number(lost), NoteArg.Site(site)))
-        else owner(step._1, kind).map(whose => killed(card,
+        else PlayerFacts.ownerOf(step._1, kind).map(whose => killed(card,
           NoteArg.Number(lost), NoteArg.Player(whose), NoteArg.Site(site)))
       case _ => Some(spared(card, NoteArg.Site(site)))
   yield note
 
-  private def remaining(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    forces(ready, site).fold(0)(_.count(kind))
-
-  /** The player whose warbands are of `kind`: an Exile kind has one owner.
-    * Purple warbands have none and take their own line. */
-  private def owner(ready: ReadyGame, kind: ForceKind): Option[PlayerId] =
-    ready.game.current.players.find(p =>
-      PlayerForceKind.of(ready, p).contains(kind)).map(_.player)
