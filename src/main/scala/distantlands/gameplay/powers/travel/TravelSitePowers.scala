@@ -1,6 +1,5 @@
 package distantlands.gameplay.powers.travel
 
-import distantlands.gameplay.SiteRulers
 import distantlands.gameplay.actions.campaign.CampaignSetup
 import distantlands.gameplay.powerresolver._
 import distantlands.gameplay.cards.{BrokenPeaksSite, DesolateShoreSite,
@@ -117,7 +116,7 @@ final case class NarrowPassSitePower(id: PowerId, site: SiteId)
     * Travel or for a campaign target. `note` words the reason of an option
     * its ruler may be asked about. */
   private def waiver(note: NoteKey): Waiver = Waiver(
-    ready => SiteRulers.rulerOf(ready, site).collect {
+    ready => SiteRule.rulingPlayer(ready, site).collect {
       case SiteRuler.Player(player) => player },
     PowerSourceRef.Site(site),
     (_, _) => note(PowerSourceRef.Site(site)))

@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.action
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.PowerAccess
 import distantlands.gameplay.powers.{PowerAnswers, WarbandArrangement}
-import distantlands.gameplay.powers.economy.VowOfWandering
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.model._
 
 object MessengerCard extends Denizen(DenizenId("105"), "Messenger", Suit.Order):
@@ -44,7 +44,7 @@ case object Messenger extends PaidAction(MessengerCard.power):
       : Either[OathViolation, Operation] = Right(Branch((live, _) => {
     val (board, sites) = WarbandArrangement.holdings(live, player,
       ruled(live, player))
-    val toSites = !VowOfWandering.holds(live, player)
+    val toSites = !VowOfWanderingRule.holds(live, player)
     if !WarbandArrangement.movable(board, sites, toSites) then
       Vector(Note(id, _ => PowerSourceRef.of(source).map(stuck(_))))
     else Vector(

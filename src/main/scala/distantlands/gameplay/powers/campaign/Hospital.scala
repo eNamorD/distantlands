@@ -1,10 +1,9 @@
 package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.SiteRulers
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
-import distantlands.gameplay.powers.economy.VowOfWandering
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.model._
 
 object HospitalCard extends Denizen(DenizenId("149"), "Hospital", Suit.Hearth) with SiteOnly:
@@ -105,8 +104,8 @@ case object Hospital extends DenizenPlan(HospitalCard, HospitalCard.power):
     * warbands that did not stay dead. */
   def placeable(ready: ReadyGame, user: PlayerId): Int = (for
     site <- ready.game.current.faceUpDenizenSite(cardId)
-    if SiteRulers.rulerOf(ready, site).contains(SiteRuler.Player(user))
-    if !VowOfWandering.holds(ready, user)
+    if SiteRule.rulingPlayer(ready, site).contains(SiteRuler.Player(user))
+    if !VowOfWanderingRule.holds(ready, user)
     kind <- PlayerFacts.forceKind(ready, user).toOption
   yield Hospital.saved(ready)
     .min(ready.banks.warbandSupply.getOrElse(kind, 0))).getOrElse(0)

@@ -10,9 +10,8 @@ import distantlands.model._
   * plan (`GrandMaskRule`). Every reading of "this card's ruler", "you rule
   * this card" or "cards ruled by" goes through here; a reading of the site
   * itself (Supremacy, Campaign defenders, the Chronicle, "sites ruled by")
-  * reads `SiteRulers.rulerOf` or `SiteRule`. Bandit Forest's "cards ruled
-  * by bandits" reads the site, since a bandit site is never Imperial and
-  * the two readings agree.
+  * reads `SiteRule`. Bandit Forest's "cards ruled by bandits" reads the
+  * site, since a bandit site is never Imperial and the two readings agree.
   *
   * A face is a battle plan when a power it prints carries the battle-plan
   * mark, which `CardCatalogSuite` holds equal to the plan catalog. The
@@ -40,6 +39,14 @@ private[gameplay] object CardRule:
       .flatMap(rulerAt(ready, _, card)).filter:
       case SiteRuler.Player(_) | SiteRuler.Bandits => true
       case _ => false
+
+  /** The ruler of `card`, when `player` is its enemy: the ruler toll's
+    * payer (Curfew, Forced Labor) and the user a ruler ban refuses (Spell
+    * Breaker, Forest Council, City Wall). */
+  def enemyRuler(ready: ReadyGame, card: DenizenId, player: PlayerId)
+      : Option[SiteRuler] =
+    rulerOf(ready, card).filter(ruler =>
+      SiteRule.enemies(ruler, SiteRuler.Player(player)))
 
   private def battlePlan(state: SiteDenizenState): Boolean =
     printed(state).exists(_.modifier.exists {

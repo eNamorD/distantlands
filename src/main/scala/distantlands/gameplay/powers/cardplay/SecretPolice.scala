@@ -61,5 +61,5 @@ case object SecretPolice extends ContributingPower:
     ruler <- CardRule.rulerOf(ctx.state, cardId)
     if SiteRule.enemies(ruler, SiteRuler.Player(player))
     pawn <- ctx.state.game.current.pawnSite(player)
-    if SiteRulers.rulerOf(ctx.state, pawn).contains(ruler)
+    if SiteRule.rulingPlayer(ctx.state, pawn).contains(ruler)
   yield VisionPlay.forbidden("Secret Police")

@@ -49,17 +49,14 @@ case object Assassin extends PaidAction(AssassinCard.power)
   val nothing: NoteKey = notes.key("used.none", Vector(
     NotePart.Text("No faceup adviser could be discarded.")))
 
-  private val limit = HolderAdviserLimit(AssassinCard.id, HolderLimit)
+  /** The adviser limit Assassin sets on its faceup holder. */
+  val adviserLimit: HolderAdviserLimit =
+    HolderAdviserLimit(AssassinCard.id, HolderLimit)
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] =
-    Map(PowerWindow.SearchPlayAdviser -> Vector(limit.contribution))
-
-  /** The adviser limit Assassin sets on `player`: its holder, and only
-    * while it is faceup. */
-  def limitFor(ready: ReadyGame, player: PlayerId): Option[Int] =
-    limit.limitFor(ready, player)
+    Map(PowerWindow.SearchPlayAdviser -> Vector(adviserLimit.contribution))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)

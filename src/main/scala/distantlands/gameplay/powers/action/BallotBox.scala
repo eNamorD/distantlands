@@ -3,6 +3,7 @@ package distantlands.gameplay.powers.action
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
 import distantlands.gameplay.EffectiveSuit
 import distantlands.gameplay.powers.PlayerFacts
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.gameplay.powers.economy.VowOfWandering
 import distantlands.model._
 
@@ -89,7 +90,7 @@ case object BallotBox extends PaidAction(BallotBoxCard.power):
     else enemies(ready, player, site) match
       case None => line(empty, NoteArg.Site(site))
       case Some((kind, count)) =>
-        (if VowOfWandering.holds(ready, player) then
+        (if VowOfWanderingRule.holds(ready, player) then
           line(VowOfWandering.forbidden) else Vector.empty) ++ Vector(
           BuildOps((live, _) =>
             replacement(live, player, site, kind, count)),
@@ -126,7 +127,7 @@ case object BallotBox extends PaidAction(BallotBoxCard.power):
       : Either[OathViolation, Vector[CoreOperation]] =
     PlayerFacts.forceKind(ready, player).map { mine =>
       val covered =
-        if VowOfWandering.holds(ready, player) then 0
+        if VowOfWanderingRule.holds(ready, player) then 0
         else count.min(PlayerFacts.banked(ready, mine))
       val at = PositionedLocation(Location.Site(site))
       Vector[CoreOperation]() ++

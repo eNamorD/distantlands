@@ -2,6 +2,7 @@ package distantlands.gameplay.powers.poweruse
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
+import distantlands.gameplay.CardRule
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   PowerUse, PowerUseRefusal, PowerUseRestriction, PowerUseStep, Waiver}
@@ -44,8 +45,8 @@ case object SpellBreaker extends ContributingPower with PowerUseRestriction:
   def refusal(catalog: ExecutableCatalog, ready: ReadyGame, use: PowerUse)
       : Option[PowerUseRefusal] =
     for
-      ruler <- RulerBans.ruler(ready, SpellBreakerCard.id)
-      if use.costsSecret && RulerBans.enemy(ruler, use.user)
+      _ <- CardRule.enemyRuler(ready, SpellBreakerCard.id, use.user)
+      if use.costsSecret
     yield RulerBans.refusal(ready, id, SpellBreakerCard.id, use.user,
       ConsentKey(id, use.user, PowerUseRules.useKey,
         PowerUseRules.target(use)), plain, asked, "spell-breaker")
