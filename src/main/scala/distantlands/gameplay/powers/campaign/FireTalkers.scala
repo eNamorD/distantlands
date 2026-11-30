@@ -26,8 +26,6 @@ case object FireTalkers extends DenizenPlan(FireTalkersCard,
 
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
     context.denizen(cardId).filter(_ => context.holdsDarkestSecret)
-      .map(source => CampaignPlanOffer(source,
-        PlanDice.label("Fire Talkers", context.side, FireTalkers.Dice),
-        Vector(CampaignPlanCost.Secret(1)),
-        Vector(PlanDice.effect(context.side, FireTalkers.Dice)),
-        requires = Vector(PlanNeed.DarkestSecret)))
+      .map(source => PlanDice.offer(source, "Fire Talkers", context.side,
+        FireTalkers.Dice, Vector(CampaignPlanCost.Secret(1)))
+        .copy(requires = Vector(PlanNeed.DarkestSecret)))

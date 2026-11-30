@@ -25,7 +25,6 @@ case object CrackingGround extends DenizenPlan(CrackingGroundCard,
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
     val dice = context.setup.targetSites.size
     if dice == 0 then None
-    else context.denizen(cardId).map(source => CampaignPlanOffer(source,
-      PlanDice.label("Cracking Ground", context.side, dice),
-      Vector(CampaignPlanCost.SecretBurnt(1)),
-      Vector(PlanDice.effect(context.side, dice))))
+    else context.denizen(cardId).map(source => PlanDice.offer(source,
+      "Cracking Ground", context.side, dice,
+      Vector(CampaignPlanCost.SecretBurnt(1))))

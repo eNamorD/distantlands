@@ -32,10 +32,8 @@ case object NatureWorship extends DenizenPlan(NatureWorshipCard,
         case _: CampaignPlanSource.Adviser => 1
         case _ => 0
       val dice = otherBeasts(context) + itself
-      Option.when(dice > 0)(CampaignPlanOffer(source,
-        PlanDice.label("Nature Worship", context.side, dice),
-        Vector(CampaignPlanCost.Secret(1)),
-        Vector(PlanDice.effect(context.side, dice))))
+      Option.when(dice > 0)(PlanDice.offer(source, "Nature Worship",
+        context.side, dice, Vector(CampaignPlanCost.Secret(1))))
     }
 
   /** The user's faceup beast advisers other than this card. */

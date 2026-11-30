@@ -28,7 +28,6 @@ case object CrackedSage extends DenizenPlan(CrackedSageCard,
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
     context.denizen(cardId)
       .filter(_ => context.enemyHasAdviser(Suit.Arcane))
-      .map(source => CampaignPlanOffer(source,
-        PlanDice.label("Cracked Sage", context.side, CrackedSage.Dice),
-        Vector(CampaignPlanCost.Secret(1), CampaignPlanCost.FavorBurnt(1)),
-        Vector(PlanDice.effect(context.side, CrackedSage.Dice))))
+      .map(source => PlanDice.offer(source, "Cracked Sage", context.side,
+        CrackedSage.Dice,
+        Vector(CampaignPlanCost.Secret(1), CampaignPlanCost.FavorBurnt(1))))

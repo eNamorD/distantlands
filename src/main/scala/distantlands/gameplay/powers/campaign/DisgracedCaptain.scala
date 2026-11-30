@@ -30,8 +30,6 @@ case object DisgracedCaptain extends DenizenPlan(DisgracedCaptainCard,
     context.denizen(cardId)
       .filter(_ => context.cardsRuled(context.setup.defender,
         Suit.Order).nonEmpty)
-      .map(source => CampaignPlanOffer(source,
-        PlanDice.label("Disgraced Captain", context.side,
-          DisgracedCaptain.Dice),
-        Vector(CampaignPlanCost.Favor(1), CampaignPlanCost.FavorBurnt(1)),
-        Vector(PlanDice.effect(context.side, DisgracedCaptain.Dice))))
+      .map(source => PlanDice.offer(source, "Disgraced Captain", context.side,
+        DisgracedCaptain.Dice,
+        Vector(CampaignPlanCost.Favor(1), CampaignPlanCost.FavorBurnt(1))))

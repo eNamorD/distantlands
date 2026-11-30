@@ -29,6 +29,5 @@ case object RivalKhan extends DenizenPlan(RivalKhanCard,
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
     context.denizen(cardId)
       .filter(_ => context.enemyHasAdviser(Suit.Nomad))
-      .map(source => CampaignPlanOffer(source,
-        PlanDice.label("Rival Khan", context.side, RivalKhan.Dice),
-        Vector.empty, Vector(PlanDice.effect(context.side, RivalKhan.Dice))))
+      .map(source => PlanDice.offer(source, "Rival Khan", context.side,
+        RivalKhan.Dice, Vector.empty))

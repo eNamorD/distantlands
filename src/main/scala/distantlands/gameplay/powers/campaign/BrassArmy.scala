@@ -35,7 +35,5 @@ case object BrassArmy extends BattlePlan:
     Set(CampaignPlanSide.Attacker, CampaignPlanSide.Defender)
 
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
-    context.relic(relicId).map(source => CampaignPlanOffer(source,
-      PlanDice.label("Brass Army", context.side, BrassArmy.Dice),
-      Vector(CampaignPlanCost.Secret(1)),
-      Vector(PlanDice.effect(context.side, BrassArmy.Dice))))
+    context.relic(relicId).map(source => PlanDice.offer(source, "Brass Army",
+      context.side, BrassArmy.Dice, Vector(CampaignPlanCost.Secret(1))))

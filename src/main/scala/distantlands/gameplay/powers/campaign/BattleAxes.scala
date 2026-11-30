@@ -30,6 +30,5 @@ case object BattleAxes extends DenizenPlan(BattleAxesCard,
     context.denizen(cardId)
       .filter(_ => context.cardsRuled(context.enemy, Suit.Beast)
         .nonEmpty)
-      .map(source => CampaignPlanOffer(source,
-        PlanDice.label("Battle Axes", context.side, BattleAxes.Dice),
-        Vector.empty, Vector(PlanDice.effect(context.side, BattleAxes.Dice))))
+      .map(source => PlanDice.offer(source, "Battle Axes", context.side,
+        BattleAxes.Dice, Vector.empty))

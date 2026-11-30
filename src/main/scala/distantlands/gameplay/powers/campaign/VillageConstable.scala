@@ -28,7 +28,5 @@ case object VillageConstable extends DenizenPlan(VillageConstableCard,
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
     context.denizen(cardId)
       .filter(_ => !context.enemyHolds(Banner.PeoplesFavor))
-      .map(source => CampaignPlanOffer(source,
-        PlanDice.label("Village Constable", context.side, VillageConstable.Dice),
-        Vector.empty,
-        Vector(PlanDice.effect(context.side, VillageConstable.Dice))))
+      .map(source => PlanDice.offer(source, "Village Constable", context.side,
+        VillageConstable.Dice, Vector.empty))
