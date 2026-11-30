@@ -1,6 +1,7 @@
 package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.TurnOrder
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powers.PowerAnswers
@@ -213,9 +214,7 @@ object SetupProcedure:
       }.toRight(PowerAnswers.missing(reliquaryDecisionId))
 
   private def turnOrder(ready: ReadyGame): Vector[FirstGameParticipant] =
-    val order = ready.game.current.players.map(_.player)
-    val start = order.indexOf(ready.setup.firstPlayer)
-    (order.drop(start) ++ order.take(start)).map { playerId =>
+    TurnOrder.from(ready, ready.setup.firstPlayer).map { playerId =>
       val player = ready.game.current.player(playerId).get
       FirstGameParticipant(playerId, player.lineage,
         ready.playerColors(playerId))

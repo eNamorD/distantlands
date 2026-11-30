@@ -4,11 +4,10 @@ import distantlands.gameplay.powers.economy.HallowedSpringCard
 import distantlands.application.{GameApplicationService, 
   InMemoryEventStreamRepository, ParkedServiceFixture}
 import distantlands.gameplay.actions.challenge.MagiciansCodeCard
-import distantlands.gameplay.StateBasedEvaluation
+import distantlands.gameplay.{StateBasedEvaluation, TurnOrder}
 import distantlands.gameplay.actions.VisionRules
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite,
   BuriedGiantSite, DunesSite, FairIsleSite}
-import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.powers.action.{AlchemistCard, BrassHorseCard,
   DowsingSticksCard, EldersCard, ScryerCard, WolvesCard}
 import distantlands.gameplay.powers.campaign.StickyFireCard
@@ -75,7 +74,7 @@ class TableSuite extends munit.FunSuite:
         StickyFireCard.id))
 
   test("the turn passes p1, p2, p3"):
-    assertEquals(FinishRestProcedure.turnOrder(Table.start.ready),
+    assertEquals(TurnOrder.order(Table.start.ready),
       Vector(p1, p2, p3))
 
   test("boards keep their printed start: 1 favor, 1 faceup secret, 3 warbands, 7 Supply"):

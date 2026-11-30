@@ -2,10 +2,10 @@ package distantlands.application.gamelog
 
 import distantlands.application._
 import distantlands.engine.{RecordedEvent, ReplayStep}
+import distantlands.gameplay.TurnOrder
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite,
   BuriedGiantSite}
-import distantlands.gameplay.phases.rest.{FinishRestProcedure,
-  RoundEndRandomPort}
+import distantlands.gameplay.phases.rest.RoundEndRandomPort
 import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.gameplay.walker.{DeltaPayload, LogNoted, ProcedureWalker,
   WalkerCompleted, WalkerStepRecorded}
@@ -156,7 +156,7 @@ object LogScriptSupport:
       ops: (Situation, PlayerId) => Vector[CoreOperation])(
       using munit.Location): (Situation, PlayerId) =
     val first = Look(acting.ready).active
-    val next = FinishRestProcedure.turnOrder(acting.ready)(1)
+    val next = TurnOrder.order(acting.ready)(1)
     val resting = acting.after(Step.Arrange(ops(acting, next)),
       MenuPlay.starting(first, PhaseTransitionRef.BeginRest))
     val rested = if Look(resting.ready).active == first then

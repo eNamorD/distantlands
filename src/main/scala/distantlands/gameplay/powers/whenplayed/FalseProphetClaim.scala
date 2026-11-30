@@ -120,7 +120,7 @@ case object FalseProphetClaim extends ExecutedTrigger:
     val current = batch.now.game.current.turn.activePlayer
     val chooserId = claimantDecisionId(vision)
     // In turn order from the current player, who chooses (rule 15.3).
-    val ordered = rotated(TurnOrder.order(batch.now), current)
+    val ordered = TurnOrder.from(batch.now, current)
       .filter(claimants.contains)
     val choose = Option.when(ordered.size > 1)(Decide(chooserId, current,
       DecisionQuery.ChooseOne(ordered.map(player =>
@@ -150,11 +150,6 @@ case object FalseProphetClaim extends ExecutedTrigger:
               PositionedLocation(Location.OnCard(vision)))).toVector
           })),
         Note(id, killedNote(claimant, vision), covers = true)))
-
-  private def rotated(players: Vector[PlayerId], first: PlayerId)
-      : Vector[PlayerId] =
-    val index = math.max(0, players.indexOf(first))
-    players.drop(index) ++ players.take(index)
 
   private def killedNote(claimant: PlayerId, vision: VisionId)(
       states: NoteStates): Option[LogNote] =

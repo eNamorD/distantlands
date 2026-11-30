@@ -60,13 +60,6 @@ object LegacyGoals:
             else catalog.relic(relic.id).fold(0)(_.value)).maxOption.getOrElse(0)
       case _ => 0
 
-  /** The seated players in the game's turn order: seat order from the
-    * player who started the last round (implementation ruling R21). */
-  def turnOrder(ready: ReadyGame): Vector[PlayerId] =
-    val seats = ChronicleTasks.seated(ready)
-    val start = seats.indexOf(ready.game.current.tracks.roundStarter)
-    seats.drop(start) ++ seats.take(start)
-
   /** The highest positive score's players, unless an Exile is among
     * several. */
   private def leaders(ready: ReadyGame, scores: Vector[(PlayerId, Int)])

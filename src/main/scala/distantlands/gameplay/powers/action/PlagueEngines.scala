@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{NoteSupport, PowerAccess}
+import distantlands.gameplay.{NoteSupport, PowerAccess, TurnOrder}
 import distantlands.model._
 
 object PlagueEnginesCard extends Denizen(DenizenId("65"), "Plague Engines", Suit.Arcane):
@@ -34,17 +34,11 @@ case object PlagueEngines extends PaidAction(PlagueEnginesCard.power):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] =
-    val order = seated(ready, player)
+    val order = TurnOrder.from(ready, player)
     Right(Sequence(Vector[Operation](
       BuildOps((live, _) => Right(order.flatMap(give(live, _))))) ++
       order.map(payer => Note(id, paidNote(_, payer, source))) :+
       Note(id, nobodyNote(_, source))))
-
-  /** Every player in seat order, from `player`. */
-  private def seated(ready: ReadyGame, player: PlayerId): Vector[PlayerId] =
-    val all = ready.game.current.players.map(_.player)
-    val at = all.indexOf(player).max(0)
-    all.drop(at) ++ all.take(at)
 
   private def give(ready: ReadyGame, payer: PlayerId): Option[CoreOperation] =
     val owed = PowerAccess.ruledSites(ready, payer).size

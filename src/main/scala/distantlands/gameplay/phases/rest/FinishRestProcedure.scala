@@ -159,11 +159,10 @@ object FinishRestProcedure:
 
   private def beginNextTurn(ready: ReadyGame, resting: PlayerId)
       : Either[OathViolation, Vector[CoreOperation]] =
-    val order = turnOrder(ready)
+    val order = TurnOrder.order(ready)
     val index = order.indexOf(resting)
     if index < 0 then Left(UnsupportedRestState(s"$resting is not in turn order"))
     else if index == order.size - 1 then
       Right(Vector(BeginTurn(order.head, Phase.RoundEnd)))
     else Right(Vector(BeginTurn(order(index + 1), Phase.Wake)))
 
-  def turnOrder(ready: ReadyGame): Vector[PlayerId] = TurnOrder.order(ready)
