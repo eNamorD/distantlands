@@ -340,8 +340,7 @@ private[walker] object WalkerPowerGather:
             PendingTree(at = path, answered = answered)),
           procedure, answered)._1)
         case use: AutomaticUse => descend(AutomaticUses.children(use, state,
-          PendingTree(at = path, answered = answered), powers,
-          cursor = None))
+          powers, cursor = None))
         case _ => descend(applyWindow(node.window, node, state,
           actor, powers, path, node.children,
           procedure, answered)._1)
@@ -650,8 +649,8 @@ private[walker] object WalkerPowerGather:
       // Navigation descends into the node toward a park: at its step, or
       // inside its effect.
       case use: AutomaticUse =>
-        (AutomaticUses.children(use, state, pending.copy(at = path), powers,
-          Some(remaining)), gathered)
+        (AutomaticUses.children(use, state, powers, Some(remaining)),
+          gathered)
       case leaf: LeafOperation =>
         leaf.window match
           case Some(w) if !gathered.contains(w) =>

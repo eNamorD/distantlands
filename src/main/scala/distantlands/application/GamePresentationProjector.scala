@@ -227,7 +227,7 @@ private[application] final class GamePresentationProjector(
           Some(card.orientation), hidden = false), ready, card.id)),
         banners(ready).filter(_.holderPlayerId.contains(player.player.value)),
         banked, printed, atSites, restBase, bands,
-        AdviserLimit.drawn(catalog, ready, player.player),
+        AdviserLimit.drawn(ready, player.player),
         ready.game.campaign.lineages.get(player.lineage).toVector
           .flatMap(legacies(ready, viewer, _)))
     }

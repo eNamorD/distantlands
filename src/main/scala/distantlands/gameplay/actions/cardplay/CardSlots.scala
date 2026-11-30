@@ -133,8 +133,8 @@ object CardSlots:
     * Homeland rule's first, when `site` is the Homeland of the card's
     * effective suit, then the powers' that hold there. */
   def permissions(catalog: ExecutableCatalog, ready: ReadyGame,
-      actor: PlayerId, card: WorldCardId, site: SiteId,
-      rules: CardPlayRules): Vector[DiscardPermission] =
+      card: WorldCardId, site: SiteId, rules: CardPlayRules)
+      : Vector[DiscardPermission] =
     val homeland = for
       suit <- EffectiveSuit.of(catalog, ready, card)
       if CardPlay.homelandSuit(catalog, site).contains(suit)
@@ -155,7 +155,7 @@ object CardSlots:
       replacedId <- slot.replacedAtSite
       held = rowCards(ready, site)
       replaced <- held.find(_.id == replacedId)
-      discards = permissions(catalog, ready, actor, card, site, rules)
+      discards = permissions(catalog, ready, card, site, rules)
         .count(_.removal == SiteRemoval.Discard)
       left = if buriedReplaced then discards else discards - 1
       if left >= 1
@@ -179,7 +179,7 @@ object CardSlots:
     for
       site <- slot.site
       replacedId <- slot.replacedAtSite
-      if permissions(catalog, ready, actor, card, site, rules)
+      if permissions(catalog, ready, card, site, rules)
         .exists(_.removal == SiteRemoval.Bury)
       state <- ready.game.current.map.sites.get(site)
       gone = replacedId +: discarded
@@ -199,11 +199,11 @@ object CardSlots:
     * discard permissions and a bury a bury permission, each in the order
     * `permissions` gives them, and every one covers any site card. Refused
     * when more cards are removed than there are permissions for. */
-  def credited(catalog: ExecutableCatalog, ready: ReadyGame, actor: PlayerId,
+  def credited(catalog: ExecutableCatalog, ready: ReadyGame,
       card: WorldCardId, site: SiteId, rules: CardPlayRules,
       discarded: Vector[CardId], buried: Option[CardId] = None)
       : Either[OathViolation, Vector[DiscardPermission]] =
-    val permitted = permissions(catalog, ready, actor, card, site, rules)
+    val permitted = permissions(catalog, ready, card, site, rules)
     val discards = permitted.filter(_.removal == SiteRemoval.Discard)
     val buries = permitted.filter(_.removal == SiteRemoval.Bury)
     for
@@ -221,7 +221,7 @@ object CardSlots:
       card: WorldCardId, site: SiteId, rules: CardPlayRules,
       discarded: Vector[CardId], buried: Option[CardId] = None)
       : Either[OathViolation, Vector[Note]] =
-    credited(catalog, ready, actor, card, site, rules, discarded, buried)
+    credited(catalog, ready, card, site, rules, discarded, buried)
       .map(_.map(_.note(site)))
 
   /** `option` as the restrictions in force judge the plan it stands for,
@@ -278,7 +278,7 @@ object CardSlots:
           buried: Option[CardId] = None): Option[DecisionOption] =
         judge(catalog, ready, actor, option, CardPlay.operations(catalog,
           ready, actor, card, placement, origin, buried = buried), picked)
-      val permitted = permissions(catalog, ready, actor, card, siteId, rules)
+      val permitted = permissions(catalog, ready, card, siteId, rules)
       val discards = permitted.exists(_.removal == SiteRemoval.Discard)
       val buries = permitted.exists(_.removal == SiteRemoval.Bury)
       val room = site.denizens.size < capacity

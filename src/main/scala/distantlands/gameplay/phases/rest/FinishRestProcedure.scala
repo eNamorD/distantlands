@@ -51,20 +51,20 @@ object FinishRestProcedure:
     NotePart.Text(" to "), NotePart.Arg(1)))
   def noteKeys: Vector[NoteKey] = notes.declared
 
-  def gate(catalog: ExecutableCatalog, ready: ReadyGame,
-      player: PlayerId): Either[OathViolation, ReadyGame] =
+  def gate(ready: ReadyGame, player: PlayerId)
+      : Either[OathViolation, ReadyGame] =
     val current = ready.game.current
     if current.result.nonEmpty then Left(GameEnded)
     else if current.turn.activePlayer != player then
       Left(WrongPlayer(current.turn.activePlayer, player))
-    else BeginRestProcedure.validateSupportedState(catalog, ready)
+    else BeginRestProcedure.validateSupportedState(ready)
       .map(_ => ready)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
     _ <- Either.cond(args.isEmpty, (), InvalidEventOrder(
       "Finish Rest selects nothing"))
-    _ <- gate(catalog, ready, player)
+    _ <- gate(ready, player)
   yield Sequence(Vector(
     BuildOps((state, _) => RestCleanup.operations(catalog, state, player),
       window = Some(PowerWindow.RestReturnFavor)),

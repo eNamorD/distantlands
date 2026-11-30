@@ -252,7 +252,7 @@ object SetupProcedure:
       OrderedWindow(participant.playerId, Vector.empty),
       // Secret Society's holder discards excess advisers right after their
       // pawn (Legacy Setup powers ruling 14; R21).
-      SecretSociety.excessStep(catalog, participant.playerId,
+      SecretSociety.excessStep(participant.playerId,
         SecretSociety.discardDecisionId(participant.playerId),
         TriggeredProcedureRef.Setup)) ++
       // A first game's keep, of the two drawn before the first pawn; a

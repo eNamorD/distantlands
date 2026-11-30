@@ -56,7 +56,7 @@ case object SqualidDistrict
 
   /** The line, read from the step: what left the advisers and what the
     * deck gave back. */
-  private def line(states: NoteStates, player: PlayerId): Option[LogNote] =
+  private def line(states: NoteStates): Option[LogNote] =
     val card = PowerSourceRef.Card(FestivalDistrictCard.id)
     states.previous.map { (before, after) =>
       val chosen = PowerAnswers.many(PendingTree(Vector.empty,
@@ -82,7 +82,7 @@ case object SqualidDistrict
         heading = Some(heading)))).toVector),
     BuildOps((live, pending) => swap(catalog, live, player, pending),
       required = true),
-    Note(id, line(_, player)))))
+    Note(id, line))))
 
   private def swap(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId, pending: PendingTree)

@@ -107,7 +107,7 @@ object CampaignProcedure:
       withSetup(ready, actor, pending)(setup =>
         CampaignBattle.attackResultOps(ready, setup)))),
       Some(PowerWindow.CampaignAttackResult)),
-    CampaignNotes.leaf(CampaignNotes.attackNote(actor)),
+    CampaignNotes.leaf(CampaignNotes.attackNote),
     Sequence(CampaignBattle.earlyKill(catalog, actor,
       CampaignIds.skullOriginDeaths,
       (ready, _) => CampaignBattle.skullDeaths(ready)),

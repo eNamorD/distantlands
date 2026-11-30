@@ -80,7 +80,7 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
 
   override def rewrites: Map[PowerWindow, Transform] = Map(
     PowerWindow.CampaignActionEligibility -> Transform((ctx, children) =>
-      OperationRewrite.ops(ctx, children)(swappable(ctx.actor)) :+
+      OperationRewrite.ops(ctx, children)(swappable) :+
         Deferred.resolve(WildMounts.deferred)(swap(ctx.catalog, ctx.actor))))
 
   /** The plan, when it was used in this Campaign: the attacker's use first,
@@ -92,7 +92,7 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
 
   /** Holds the discard of a Nomad card chosen as a battle plan on a side
     * the plan was used on. */
-  private def swappable(actor: PlayerId)
+  private def swappable
       : OperationRewrite.Matcher[CoreOperation, CoreOperation] =
     (ready, pending) => {
       case discard: Discard.Denizen if discard.suit == Suit.Nomad &&

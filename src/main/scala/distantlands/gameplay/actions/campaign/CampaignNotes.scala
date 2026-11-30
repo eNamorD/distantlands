@@ -180,14 +180,14 @@ object CampaignNotes:
   /** The attack as it stands once every plan has scored it, with the skull
     * faces counted as the scoring counts them and, when the skulls killed
     * another number of warbands, that number (batch 8, item 13b). */
-  def attackNote(actor: PlayerId)(states: NoteStates): Option[LogNote] =
+  def attackNote(states: NoteStates): Option[LogNote] =
     states.now.game.current.rollOutcomes.get(CampaignIds.attackPool).map {
       outcome =>
         val kills = outcome.skulls
         val faces = AttackScore.skullFaces(
           CampaignBattle.attackFacesOf(states.now),
           AttackScore.rules(states.now,
-            PendingTree(Vector.empty, states.answered), actor))
+            PendingTree(Vector.empty, states.answered)))
         if kills == 0 then attack.sourceless(NoteArg.Number(outcome.score))
         else if kills == faces then attackWithSkulls.sourceless(
           NoteArg.Number(outcome.score), NoteArg.Number(faces))

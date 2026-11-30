@@ -56,8 +56,7 @@ object DefenseScore:
       CampaignPlanSide.Attacker, _.copy(doubleShieldsIgnored = true)))
 
   /** The rules of the plans chosen in `actor`'s Campaign. */
-  def rules(ready: ReadyGame, pending: PendingTree, actor: PlayerId)
-      : DefenseRules =
+  def rules(ready: ReadyGame, pending: PendingTree): DefenseRules =
     changes.filter(change => PlanUse.sidesUsed(ready, pending, change.ref,
       Set(change.side)).nonEmpty)
       .foldLeft(DefenseRules())((rules, change) => change.change(rules))
@@ -74,7 +73,7 @@ object DefenseScore:
       OathViolation.InvalidEventOrder(
         "the defense was scored again without a Campaign setup")).map { setup =>
       val total = of(faces(ready), CampaignBattle.defenderForce(ready, setup),
-        rules(ready, pending, actor))
+        rules(ready, pending))
       val recorded = ready.game.current.rollOutcomes
         .get(CampaignIds.defensePool).fold(0)(_.score)
       Option.when(total != recorded)(ModifyRollOutcome(CampaignIds.defensePool,

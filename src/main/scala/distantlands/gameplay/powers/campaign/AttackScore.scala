@@ -101,8 +101,7 @@ object AttackScore:
       CampaignPlanSide.Defender, _.copy(skullKills = 2)))
 
   /** The rules of the plans chosen in `actor`'s Campaign. */
-  def rules(ready: ReadyGame, pending: PendingTree, actor: PlayerId)
-      : AttackRules =
+  def rules(ready: ReadyGame, pending: PendingTree): AttackRules =
     changes.filter(change => PlanUse.sidesUsed(ready, pending, change.ref,
       Set(change.side)).nonEmpty)
       .foldLeft(AttackRules())((rules, change) => change.change(rules))
@@ -114,7 +113,7 @@ object AttackScore:
       without: AttackRules => AttackRules): Int =
     CampaignSetup.setup(ready, actor, pending).fold(0) { setup =>
       val faces = CampaignBattle.attackFacesOf(ready)
-      val chosen = rules(ready, pending, actor)
+      val chosen = rules(ready, pending)
       of(faces, setup.force, chosen)._1 -
         of(faces, setup.force, without(chosen))._1
     }
@@ -129,7 +128,7 @@ object AttackScore:
       ready.game.current.rollOutcomes.get(CampaignIds.attackPool).toVector
         .flatMap { recorded =>
           val (score, lost) = of(CampaignBattle.attackFacesOf(ready),
-            setup.force, rules(ready, pending, actor))
+            setup.force, rules(ready, pending))
           Option.when(score != recorded.score || lost != recorded.skulls)(
             ModifyRollOutcome(CampaignIds.attackPool, Some(lost), Some(score)))
         }

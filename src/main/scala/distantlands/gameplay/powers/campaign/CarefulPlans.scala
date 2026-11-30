@@ -52,10 +52,10 @@ case object CarefulPlans extends DenizenPlan(CarefulPlansCard,
 
   override def rewrites: Map[PowerWindow, Transform] = Map(
     PowerWindow.CampaignActionEligibility -> Transform((ctx, children) =>
-      reordered(ctx.actor, children)))
+      reordered(children)))
 
   /** `children`, with the battle's steps in one branch. */
-  private def reordered(actor: PlayerId, children: Vector[Operation])
+  private def reordered(children: Vector[Operation])
       : Vector[Operation] =
     val attackResult = children.indexWhere(
       _.window.contains(PowerWindow.CampaignAttackResult))
@@ -71,8 +71,8 @@ case object CarefulPlans extends DenizenPlan(CarefulPlansCard,
       val battle = children.slice(start, last + 1)
       val (attack, defense) = battle.splitAt(AttackSteps)
       children.take(start) ++ Vector(Branch((ready, pending) =>
-        if used(ready, pending, actor) then defense ++ attack
+        if used(ready, pending) then defense ++ attack
         else battle)) ++ children.drop(last + 1)
 
-  private def used(ready: ReadyGame, pending: PendingTree, actor: PlayerId)
-      : Boolean = PlanUse.sidesUsed(ready, pending, cardRef, sides).nonEmpty
+  private def used(ready: ReadyGame, pending: PendingTree): Boolean =
+    PlanUse.sidesUsed(ready, pending, cardRef, sides).nonEmpty
