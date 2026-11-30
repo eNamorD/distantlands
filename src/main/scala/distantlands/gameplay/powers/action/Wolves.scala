@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.{AskOne, PlayerFacts}
 import distantlands.model._
 
 object WolvesCard extends Denizen(DenizenId("39"), "Wolves", Suit.Beast):
@@ -31,12 +31,17 @@ case object Wolves extends PaidAction(WolvesCard.power):
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
 
+  /** The player whose board loses a warband. */
+  private val prey = AskOne[PlayerId](decisionId, player =>
+    DecisionOption.Player(DecisionOptionRef.Player(player)))
+
+  private def players(ready: ReadyGame): Vector[PlayerId] =
+    ready.game.current.players.map(_.player)
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Decide(decisionId, player, DecisionQuery.ChooseOne(
-      ready.game.current.players.map(p => DecisionOption.Player(
-        DecisionOptionRef.Player(p.player))),
+    prey.ask(player, players(ready))(DecisionQuery.ChooseOne(_,
       heading = Some("Wolves: kill one warband on a player board"))),
     BuildOps((live, pending) => kill(live, pending)),
     Note(id, killNote(_, source)))))
@@ -45,8 +50,7 @@ case object Wolves extends PaidAction(WolvesCard.power):
   private def killNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    target <- NoteSupport.answer(states, decisionId).collect {
-      case DecisionOptionRef.Player(board) => board }
+    target <- prey.chosen(states.answered, players(states.now))
     step <- states.previous
     lost = -NoteSupport.warbands(step, target)
   yield
@@ -55,12 +59,7 @@ case object Wolves extends PaidAction(WolvesCard.power):
 
   private def kill(ready: ReadyGame, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
-    ref <- PowerAnswers.one(pending, decisionId)
-      .toRight(PowerAnswers.missing(decisionId))
-    board <- ref match
-      case DecisionOptionRef.Player(id) => PlayerFacts.player(ready, id)
-      case other => Left(OathViolation.InvalidEventOrder(
-        s"${other.kind}/${other.wireId} is not a player board"))
-    kind <- PlayerFacts.forceKind(ready, board.player)
+    board <- prey.required(pending.answered, players(ready))
+    kind <- PlayerFacts.forceKind(ready, board)
   yield Vector(Kill(Piece.Warbands(kind, 1),
-    PositionedLocation(Location.PlayArea(board.player))))
+    PositionedLocation(Location.PlayArea(board))))

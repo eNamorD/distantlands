@@ -7,7 +7,7 @@ import distantlands.gameplay.actions.AdviserFace
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object PiedPiperCard extends Denizen(DenizenId("182"), "Pied Piper", Suit.Beast) with AdviserOnly:
@@ -93,21 +93,20 @@ case object PiedPiper extends PaidAction(PiedPiperCard.power)
       : Vector[PlayerState] =
     ready.game.current.players.filter(_.player != actor)
 
+  /** The player Pied Piper moves to, offered by their seat. */
+  private val receiving = AskOne[PlayerState](decisionId, receiver =>
+    DecisionOption.Player(DecisionOptionRef.Player(receiver.player)))
+
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
-    Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      receivers(ready, actor).map(p =>
-        DecisionOption.Player(DecisionOptionRef.Player(p.player))),
-      heading = Some("Pied Piper: move it to another player's advisers"))))
+    Vector(receiving.ask(actor, receivers(ready, actor))(
+      DecisionQuery.ChooseOne(_, heading =
+        Some("Pied Piper: move it to another player's advisers"))))
 
   private def lead(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
     for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
-      receiver <- receivers(ready, actor)
-        .find(p => DecisionOptionRef.Player(p.player) == ref)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a player Pied Piper can move to"))
+      receiver <- receiving.required(pending.answered,
+        receivers(ready, actor))
     yield
       val give = Give(Piece.Card(PiedPiperCard.id), actor,
         Location.PlayArea(actor), Location.PlayArea(receiver.player),
@@ -119,11 +118,13 @@ case object PiedPiper extends PaidAction(PiedPiperCard.power)
 
   private def ledNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
-    PowerSourceRef.of(source).flatMap(card =>
-      NoteSupport.answer(states, decisionId).collect {
-        case DecisionOptionRef.Player(receiver) =>
-          val amount = states.previous.fold(0)(NoteSupport.favor(_, actor))
-          if amount > 0 then NoteSupport.toBank(states, actor)(moved(card,
-            NoteArg.Player(receiver), NoteArg.Amount(amount, NoteUnit.Favor)))
-          else broke(card, NoteArg.Player(receiver), NoteArg.Player(receiver))
-      })
+    // Every player now, a superset of the receivers offered.
+    for
+      card <- PowerSourceRef.of(source)
+      receiver <- receiving.chosen(states.answered,
+        states.now.game.current.players).map(_.player)
+    yield
+      val amount = states.previous.fold(0)(NoteSupport.favor(_, actor))
+      if amount > 0 then NoteSupport.toBank(states, actor)(moved(card,
+        NoteArg.Player(receiver), NoteArg.Amount(amount, NoteUnit.Favor)))
+      else broke(card, NoteArg.Player(receiver), NoteArg.Player(receiver))
