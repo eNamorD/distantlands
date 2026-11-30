@@ -235,7 +235,7 @@ private[frontend] object WorldBoardRenderer:
   private[frontend] def warbandsNote(board: PlayerBoard, own: Boolean): String =
     Vector(s"Warbands on ${if own then "your" else "their"} board: ${board.warbands}",
       s"Warbands on sites: ${board.siteWarbands}",
-      s"Warbands in bank: ${board.bankedWarbands}").mkString("\n")
+      SupplyAtRest.bankLine(board)).mkString("\n")
 
   /** The keys a card on a player board answers to: its slot, and the card
     * itself when the viewer may know which card it is.

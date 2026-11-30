@@ -3,7 +3,7 @@ package distantlands.frontend
 import distantlands.protocol.{ChronicleConvertRequest, ChronicleEntry}
 import org.scalajs.dom
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import ServerUiSupport.{button, element, text, textField}
+import ServerUiSupport.{button, element, statusLine, text, textField}
 
 /** Import and export (Chronicle browsing design, "Chronicle page", items 6
   * and 7). Each is a button on the page that opens a dialog. The server
@@ -188,11 +188,6 @@ private[frontend] object ChronicleTransfer:
     box.appendChild(shown)
     shown.focus()
     shown.select()
-
-  private def statusLine(className: String): dom.Element =
-    val node = text("p", s"status $className", "")
-    node.setAttribute("role", "status")
-    node
 
   private def labelled(words: String, control: dom.Element): dom.Element =
     val label = element("label", "host-field")
