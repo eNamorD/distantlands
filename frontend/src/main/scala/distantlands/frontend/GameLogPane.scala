@@ -202,7 +202,7 @@ private[frontend] final class GameLogPane(content: dom.html.Element,
   def dispose(): Unit = content.removeEventListener("scroll", onScroll)
 
   private def children: Vector[dom.Element] =
-    (0 until list.children.length).map(list.children(_)).toVector
+    list.children.toVector
 
   private def toEnd(): Unit =
     following = true

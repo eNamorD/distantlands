@@ -12,7 +12,8 @@ import org.scalajs.dom
   * accepted.
   */
 private[frontend] object NegotiationDealPanel:
-  import ServerUiSupport.{button, cardLink, protocolNegotiationTerms, text}
+  import ServerUiSupport.{button, cardLink, element, protocolNegotiationTerms,
+    text}
 
   private final case class DisclosureOffer(kind: String, card: CardDetails,
       siteId: Option[String])
@@ -126,8 +127,7 @@ private[frontend] object NegotiationDealPanel:
     */
   private def amountItem(caption: String,
       control: dom.html.Input): dom.Element =
-    val row = dom.document.createElement("label").asInstanceOf[dom.html.Label]
-    row.className = "negotiation-item"
+    val row = element("label", "negotiation-item")
     row.appendChild(text("span", "", caption))
     row.appendChild(control)
     row
@@ -140,7 +140,7 @@ private[frontend] object NegotiationDealPanel:
     */
   private def cardItem(control: dom.html.Input, prefix: String,
       card: CardDetails): dom.Element =
-    val row = text("div", "negotiation-item", "")
+    val row = element("div", "negotiation-item")
     row.appendChild(control)
     row.appendChild(textNode(prefix))
     row.appendChild(cardLink(card))
@@ -150,8 +150,7 @@ private[frontend] object NegotiationDealPanel:
     * `label`, like the favor row. A site has no card to inspect. */
   private def siteItem(control: dom.html.Input,
       site: NegotiationSiteState): dom.Element =
-    val row = dom.document.createElement("label").asInstanceOf[dom.html.Label]
-    row.className = "negotiation-item"
+    val row = element("label", "negotiation-item")
     row.appendChild(control)
     row.appendChild(text("span", "",
       s"Give ${site.name}"))
@@ -170,8 +169,7 @@ private[frontend] object NegotiationDealPanel:
     check.setAttribute("aria-label", s"Offer Citizenship to $recipient")
     check.checked = deal.citizenship.exists(offer =>
       offer.authorPlayerId == me && offer.recipientPlayerId == recipient)
-    val row = dom.document.createElement("label").asInstanceOf[dom.html.Label]
-    row.className = "negotiation-item"
+    val row = element("label", "negotiation-item")
     row.appendChild(check)
     row.appendChild(text("span", "", "Offer Citizenship"))
     editing.citizenshipRefused.foreach { reason =>

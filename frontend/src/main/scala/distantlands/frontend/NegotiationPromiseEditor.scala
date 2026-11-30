@@ -37,13 +37,13 @@ private[frontend] final class NegotiationPromiseEditor(heading: String,
     rows.toVector.map(_._1.value.strip).filter(_.nonEmpty).distinct
 
   private def add(value: String): Unit =
-    val row = text("div", "negotiation-item negotiation-promise-item", "")
+    val row = element("div", "negotiation-item negotiation-promise-item")
     val field =
       dom.document.createElement("input").asInstanceOf[dom.html.Input]
     field.`type` = "text"
     field.maxLength = MaxLength
     field.value = value
-    val count = text("span", "negotiation-promise-count", "")
+    val count = element("span", "negotiation-promise-count")
     val counted = () => count.textContent =
       s"${field.value.codePointCount(0, field.value.length)}/$MaxLength"
     field.oninput = _ => counted()

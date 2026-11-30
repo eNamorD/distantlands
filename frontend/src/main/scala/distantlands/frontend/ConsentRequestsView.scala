@@ -32,9 +32,7 @@ private[frontend] object ConsentRequestsView:
     val (left, top) = (scroller.scrollLeft, scroller.scrollTop)
     fill(block, requests)
     focused.foreach { key =>
-      val entries = block.querySelectorAll("[data-request-key]")
-      val twin = (0 until entries.length)
-        .map(entries(_).asInstanceOf[dom.Element])
+      val twin = block.querySelectorAll("[data-request-key]").toVector
         .find(_.getAttribute("data-request-key") == key)
         .flatMap(entry => Option(entry.querySelector(
           ".consent-request-change")))

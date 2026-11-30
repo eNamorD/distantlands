@@ -2,7 +2,7 @@ package distantlands.frontend
 
 import distantlands.protocol.{DecisionAnswerWire, GameIntent => GameCommand}
 import org.scalajs.dom
-import ServerUiSupport.{button, text}
+import ServerUiSupport.{button, element, text}
 
 /** The Gathering's open question (catalog batch 12, slice 6b): who is at
   * the site and who has passed, then, for a player there, a box for each
@@ -51,8 +51,7 @@ private[frontend] object GatheringPanel:
     check.`type` = "checkbox"
     check.setAttribute("aria-label", s"Negotiate with $id")
     check.disabled = !canControl
-    val row = dom.document.createElement("label").asInstanceOf[dom.html.Label]
-    row.className = "gathering-item"
+    val row = element("label", "gathering-item")
     row.appendChild(check)
     row.appendChild(text("span", "", id))
     panel.appendChild(row)

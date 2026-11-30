@@ -43,9 +43,9 @@ private[frontend] final class SettingsDialog(mount: dom.Element,
   // `aria-checked` says it; the word is for the eye.
   state.setAttribute("aria-hidden", "true")
   art.appendChild(state)
-  private val hint = text("p", "setting-hint", "")
+  private val hint = element("p", "setting-hint")
   hint.id = "game-art-hint"
-  private val reason = text("p", "setting-reason", "")
+  private val reason = element("p", "setting-reason")
   reason.id = "game-art-reason"
   private val setting = element("div", "setting")
   Vector(art, hint, reason).foreach(setting.appendChild)
