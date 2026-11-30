@@ -5,7 +5,8 @@ import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
-import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier, SiteRoom}
+import distantlands.gameplay.powers.{AskOne, PowerAnswers, SelectedModifier,
+  SiteRoom}
 import distantlands.model._
 
 object MovingMarketCard extends Denizen(DenizenId("241"), "Moving Market", Suit.Nomad) with SiteOnly:
@@ -45,6 +46,13 @@ case object MovingMarket extends SelectedModifier:
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("skip")
   /** The favor a move gains, best-effort. */
   val Gained: Int = 1
+  /** The empty slot, a site and its slot index, to move the card to, or
+    * `None` to skip. */
+  private val moving = AskOne[Option[(SiteId, Int)]](decisionId, {
+    case Some((site, index)) =>
+      DecisionOption.SiteSlot(DecisionOptionRef.SiteSlot(site, index))
+    case None => DecisionOption.Button(skip, "Skip")
+  })
   private val notes = NoteSet(id)
   override def noteKeys: Vector[NoteKey] = notes.declared
   /** "Moved it to {site} and gained {n favor} from {the Nomad bank}." */
@@ -68,15 +76,18 @@ case object MovingMarket extends SelectedModifier:
     val slots =
       if tradedWith(pending) then openSlots(catalog, ready) else Vector.empty
     if slots.isEmpty then Vector.empty
-    else Vector(
-      Decide(decisionId, actor, DecisionQuery.ChooseOne(
-        slots.map(DecisionOption.SiteSlot(_)) :+
-          DecisionOption.Button(skip, "Skip"),
-        heading = Some("Moving Market: move it to another site?"))),
-      BuildOps((live, answered) => move(catalog, live, actor, answered),
-        required = true),
-      BuildOps((live, answered) => gain(live, actor, answered)),
-      Note(id, movedNote(_, actor))))
+    else
+      val choices = slots.map(Some(_)) :+ None
+      def chosen(answered: Vector[Answered]): Option[(SiteId, Int)] =
+        moving.chosen(answered, choices).flatten
+      Vector(
+        moving.ask(actor, choices)(DecisionQuery.ChooseOne(_,
+          heading = Some("Moving Market: move it to another site?"))),
+        BuildOps((live, pending) => moving.required(pending.answered, choices)
+          .flatMap(move(catalog, live, actor, _)), required = true),
+        BuildOps((live, pending) =>
+          gain(live, actor, chosen(pending.answered))),
+        Note(id, states => movedNote(states, actor, chosen(states.answered)))))
 
   private def tradedWith(pending: PendingTree): Boolean =
     PowerAnswers.one(pending, TradeProcedure.decisionId)
@@ -84,51 +95,47 @@ case object MovingMarket extends SelectedModifier:
 
   /** Every empty slot at the other sites in play, in map then slot order. */
   private def openSlots(catalog: ExecutableCatalog,
-      ready: ReadyGame): Vector[DecisionOptionRef.SiteSlot] =
+      ready: ReadyGame): Vector[(SiteId, Int)] =
     ready.game.current.faceUpDenizenSite(card.id).toVector.flatMap(here =>
       ready.game.current.map.inPlay.filter(_ != here).flatMap(site =>
-        SiteRoom.emptySlots(catalog, ready, site)
-          .map(DecisionOptionRef.SiteSlot(site, _))))
+        SiteRoom.emptySlots(catalog, ready, site).map((site, _))))
 
-  private def move(catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId, pending: PendingTree)
-      : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
-      case Some(`skip`) => Right(Vector.empty)
-      case Some(slot: DecisionOptionRef.SiteSlot) => (for
-          here <- ready.game.current.faceUpDenizenSite(card.id)
-          if openSlots(catalog, ready).contains(slot)
-        yield Vector[CoreOperation](Move(Piece.Card(cardId),
-          PositionedLocation(Location.Site(here)),
-          PositionedLocation(Location.Site(slot.site)),
-          by = Some(actor)))).toRight(
-        OathViolation.InvalidEventOrder(
-          s"${slot.wireId} is not an empty slot Moving Market can move to"))
-      case Some(other) => Left(OathViolation.InvalidEventOrder(
-        s"${other.wireId} is not a slot or Skip"))
-      case None => Left(PowerAnswers.missing(decisionId))
+  /** The move to the chosen slot, nothing on Skip. */
+  private def move(catalog: ExecutableCatalog, ready: ReadyGame,
+      actor: PlayerId, chosen: Option[(SiteId, Int)])
+      : Either[OathViolation, Vector[CoreOperation]] = chosen match
+    case None => Right(Vector.empty)
+    case Some(slot @ (site, index)) => (for
+        here <- ready.game.current.faceUpDenizenSite(card.id)
+        if openSlots(catalog, ready).contains(slot)
+      yield Vector[CoreOperation](Move(Piece.Card(cardId),
+        PositionedLocation(Location.Site(here)),
+        PositionedLocation(Location.Site(site)),
+        by = Some(actor)))).toRight(
+      OathViolation.InvalidEventOrder(
+        s"${DecisionOptionRef.SiteSlot(site, index).wireId} is not an " +
+          "empty slot Moving Market can move to"))
 
   /** The favor, once the card stands at the chosen slot's site. */
-  private def gain(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
+  private def gain(ready: ReadyGame, actor: PlayerId,
+      chosen: Option[(SiteId, Int)])
       : Either[OathViolation, Vector[CoreOperation]] =
-    Right(PowerAnswers.one(pending, decisionId).toVector.collect {
-      case slot: DecisionOptionRef.SiteSlot
-          if ready.game.current.faceUpDenizenSite(card.id)
-            .contains(slot.site) =>
+    Right(chosen.toVector.collect {
+      case (site, _)
+          if ready.game.current.faceUpDenizenSite(card.id).contains(site) =>
         Gain.Favor(actor, Suit.Nomad, Gained)
     }.flatMap(gain => TradeFavor.record(ready, gain) :+ gain))
 
   /** Written when the card stands at the chosen slot's site. The favor is
     * read from the gain's step; with none, the line names only the move. */
-  private def movedNote(states: NoteStates, actor: PlayerId)
-      : Option[LogNote] = for
-    case slot: DecisionOptionRef.SiteSlot <-
-      NoteSupport.answer(states, decisionId)
-    if states.now.game.current.faceUpDenizenSite(card.id).contains(slot.site)
+  private def movedNote(states: NoteStates, actor: PlayerId,
+      chosen: Option[(SiteId, Int)]): Option[LogNote] = for
+    (site, _) <- chosen
+    if states.now.game.current.faceUpDenizenSite(card.id).contains(site)
   yield
     val card = PowerSourceRef.Card(cardId)
     val gained = states.previous.fold(0)(NoteSupport.favor(_, actor))
     if gained > 0 then NoteSupport.toBank(states, actor)(moved(card,
-      NoteArg.Site(slot.site), NoteArg.Amount(gained, NoteUnit.Favor),
+      NoteArg.Site(site), NoteArg.Amount(gained, NoteUnit.Favor),
       NoteArg.Bank(Suit.Nomad)))
-    else movedOnly(card, NoteArg.Site(slot.site))
+    else movedOnly(card, NoteArg.Site(site))

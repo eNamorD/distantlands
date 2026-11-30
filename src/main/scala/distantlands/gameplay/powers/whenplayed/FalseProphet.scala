@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.{AskOne, PlayerFacts}
 import distantlands.model._
 
 object FalseProphetCard extends Denizen(DenizenId("85"), "False Prophet", Suit.Discord) with Locked with AdviserOnly:
@@ -42,8 +42,8 @@ case object FalseProphet extends WhenPlayedPower:
   def effect(ctx: PowerCtx): Vector[Operation] =
     val actor = ctx.actor
     Vector(Branch((live, pending) =>
-      if chosen(pending.answered).isEmpty && !placeable(live, actor) then
-        Vector.empty
+      if chosen(live, pending.answered).isEmpty && !placeable(live, actor)
+      then Vector.empty
       else Vector[Operation](question(live, actor), place(actor),
         Note(id, putNote, covers = true))))
 
@@ -60,19 +60,23 @@ case object FalseProphet extends WhenPlayedPower:
         .exists(kind => PlayerFacts.banked(ready, kind) > 0) &&
       targets(ready, actor).nonEmpty
 
+  /** The revealed Vision to put the warband on. */
+  private val target = AskOne[VisionId](decisionId, vision =>
+    DecisionOption.Vision(DecisionOptionRef.Vision(vision)))
+
   private def question(ready: ReadyGame, actor: PlayerId): Decide =
-    Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      targets(ready, actor).map(vision =>
-        DecisionOption.Vision(DecisionOptionRef.Vision(vision))),
+    target.ask(actor, targets(ready, actor))(DecisionQuery.ChooseOne(_,
       heading = Some("False Prophet: put a warband on a revealed Vision")))
 
-  private def chosen(answered: Vector[Answered]): Option[VisionId] =
-    PowerAnswers.last(answered, decisionId).collect {
-      case DecisionOptionRef.Vision(vision) => vision }
+  /** Read among every player's revealed Visions, the offered ones and
+    * more. */
+  private def chosen(ready: ReadyGame, answered: Vector[Answered])
+      : Option[VisionId] = target.latest(answered,
+    ready.game.current.players.flatMap(_.revealedVisions.map(_.id)))
 
   /** The gain and the move onto the chosen Vision. */
   private def place(actor: PlayerId): Operation = BuildOps((live, pending) =>
-    chosen(pending.answered).fold[Either[OathViolation,
+    chosen(live, pending.answered).fold[Either[OathViolation,
         Vector[CoreOperation]]](Right(Vector.empty))(vision =>
       PlayerFacts.forceKind(live, actor).map(kind => Vector(
         Gain.Warbands(actor, kind, 1),
@@ -81,7 +85,7 @@ case object FalseProphet extends WhenPlayedPower:
           PositionedLocation(Location.OnCard(vision)))))))
 
   private def putNote(states: NoteStates): Option[LogNote] = for
-    vision <- chosen(states.answered)
+    vision <- chosen(states.now, states.answered)
     owner <- states.now.game.current.players
       .find(_.revealedVisions.exists(_.id == vision)).map(_.player)
   yield put(PowerSourceRef.Card(cardId), NoteArg.Player(owner),

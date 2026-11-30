@@ -5,7 +5,7 @@ import distantlands.gameplay.actions.PlacementLimit
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
   ExecutedTrigger, Transform}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** False Prophet's claim, when its Vision is discarded (card 85; catalog
@@ -122,15 +122,15 @@ case object FalseProphetClaim extends ExecutedTrigger:
     // In turn order from the current player, who chooses (rule 15.3).
     val ordered = TurnOrder.from(batch.now, current)
       .filter(claimants.contains)
-    val choose = Option.when(ordered.size > 1)(Decide(chooserId, current,
-      DecisionQuery.ChooseOne(ordered.map(player =>
-        DecisionOption.Player(DecisionOptionRef.Player(player))),
+    val claimant = AskOne[PlayerId](chooserId, player =>
+      DecisionOption.Player(DecisionOptionRef.Player(player)))
+    val choose = Option.when(ordered.size > 1)(claimant.ask(current, ordered)(
+      DecisionQuery.ChooseOne(_,
         heading = Some("False Prophet: choose who plays the Vision"))))
       .toVector
     def player(pending: PendingTree): Option[PlayerId] =
       if ordered.size == 1 then ordered.headOption
-      else PowerAnswers.one(pending, chooserId).collect {
-        case DecisionOptionRef.Player(chosen) => chosen }
+      else claimant.chosen(pending.answered, ordered)
     val play = Branch((now, pending) => player(pending).toVector.map(
       claimant => CardPlayProcedure.unchecked(batch.catalog, now, claimant,
         vision, CardPlayProcedure.Origin.DiscardPile(pile),

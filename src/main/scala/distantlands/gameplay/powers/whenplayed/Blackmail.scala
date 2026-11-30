@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.whenplayed
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.action.PawnMoves
 import distantlands.gameplay.powers.targeting.LostTongue
 import distantlands.model._
@@ -58,6 +58,14 @@ case object Blackmail extends WhenPlayedPower:
 
   private val lostTongue = LostTongue
 
+  /** The relic to take. */
+  private val demand = AskOne[Target](relicDecisionId, _.option)
+  /** The holder's answer: `true` gives the favor. Give is offered first. */
+  private val paying = AskOne[Boolean](answerDecisionId, pays =>
+    if pays then DecisionOption.Button(pay, s"Give $Price favor")
+    else DecisionOption.Button(handOver, "Hand over the relic"))
+  private val answers: Vector[Boolean] = Vector(true, false)
+
   override def narratedDecisions: Set[String] =
     Set(relicDecisionId, answerDecisionId)
 
@@ -73,9 +81,6 @@ case object Blackmail extends WhenPlayedPower:
   /** One relic the actor may choose: its holder, its slot and its state. */
   private final case class Target(owner: PlayerId, slot: Int,
       relic: RelicState):
-    def ref: DecisionOptionRef = relic.orientation match
-      case Orientation.FaceUp => DecisionOptionRef.Relic(relic.id)
-      case Orientation.FaceDown => DecisionOptionRef.RelicSlot(owner, slot)
     def option: DecisionOption = relic.orientation match
       case Orientation.FaceUp =>
         DecisionOption.Relic(DecisionOptionRef.Relic(relic.id))
@@ -96,14 +101,16 @@ case object Blackmail extends WhenPlayedPower:
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     targets(catalog, ready, actor) match
       case Vector() => Vector(Note(id, _ => Some(none(cardSource))))
-      case found => Vector(Decide(relicDecisionId, actor,
-        DecisionQuery.ChooseOne(found.map(_.option), heading = Some(
+      case found => Vector(demand.ask(actor, found)(DecisionQuery.ChooseOne(_,
+        heading = Some(
           "Blackmail: choose a relic held by a player at your site"))))
 
+  /** Nothing changes before the settlement, so the targets are those the
+    * relic question offered. */
   private def chosen(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
-      : Option[Target] = PowerAnswers.one(pending, relicDecisionId)
-    .flatMap(ref => targets(catalog, ready, actor).find(_.ref == ref))
+      : Option[Target] =
+    demand.chosen(pending.answered, targets(catalog, ready, actor))
 
   /** The holder's question, when they hold the price. */
   private def askHolder(catalog: ExecutableCatalog,
@@ -111,10 +118,8 @@ case object Blackmail extends WhenPlayedPower:
       pending: PendingTree): Vector[Operation] =
     chosen(catalog, ready, actor, pending).filter(target =>
         NoteSupport.board(ready, target.owner).exists(_.favor >= Price))
-      .toVector.map(target => Decide(answerDecisionId, target.owner,
-        DecisionQuery.ChooseOne(Vector(
-          DecisionOption.Button(pay, s"Give $Price favor"),
-          DecisionOption.Button(handOver, "Hand over the relic")),
+      .toVector.map(target => paying.ask(target.owner, answers)(
+        DecisionQuery.ChooseOne(_,
           heading = Some(s"Blackmail: give $Price favor to keep your relic, " +
             "or hand it over"))))
 
@@ -123,7 +128,7 @@ case object Blackmail extends WhenPlayedPower:
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Vector[Operation] =
     chosen(catalog, ready, actor, pending).toVector.flatMap { target =>
-      if PowerAnswers.one(pending, answerDecisionId).contains(pay) then Vector(
+      if paying.chosen(pending.answered, answers).contains(true) then Vector(
         BuildOps((_, _) => Right(Vector(Give(Piece.Favor(Price), target.owner,
           Location.PlayArea(target.owner), Location.PlayArea(actor))))),
         Note(id, paidNote(_, actor, target)))

@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.whenplayed
 import distantlands.catalog.{Denizen, PrintedPower}
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{PowerAnswers, RuledCards}
+import distantlands.gameplay.powers.{AskOne, RuledCards}
 import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 
@@ -41,29 +41,26 @@ case object FabledFeast extends WhenPlayedPower:
   val none: NoteKey = notes.key("none", Vector(NotePart.Arg(0),
     NotePart.Text(" ruled no Hearth card.")))
 
+  /** The bank to take from. */
+  private val bank = AskOne[Suit](decisionId, suit =>
+    DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+
   /** The question, when two or more banks hold favor. */
   private def ask(actor: PlayerId, banks: Vector[Suit], count: Int)
       : Vector[Operation] =
     if banks.size < 2 then Vector.empty
-    else Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      banks.map(suit => DecisionOption.FavorBank(
-        DecisionOptionRef.FavorBank(suit))),
+    else Vector(bank.ask(actor, banks)(DecisionQuery.ChooseOne(_,
       heading = Some(s"Fabled Feast: take $count favor from one bank"))))
 
-  /** The gain from the only stocked bank, or from the bank answered. */
+  /** The gain from the only stocked bank, or from the bank answered. The
+    * banks are as the question found them: nothing has changed since. */
   private def take(ready: ReadyGame, actor: PlayerId, pending: PendingTree,
       count: Int): Either[OathViolation, Vector[CoreOperation]] =
     val banks = FavorBankChoice.stocked(ready)
-    val bank = banks match
+    val taken = banks match
       case Vector(only) => Right(only)
-      case _ => PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId)).flatMap {
-          case DecisionOptionRef.FavorBank(suit) if banks.contains(suit) =>
-            Right(suit)
-          case other => Left(OathViolation.InvalidEventOrder(
-            s"${other.wireId} is not a bank that holds favor"))
-        }
-    bank.map(suit => Vector(Gain.Favor(actor, suit, count)))
+      case _ => bank.required(pending.answered, banks)
+    taken.map(suit => Vector(Gain.Favor(actor, suit, count)))
 
   val cardId: DenizenId = FabledFeastCard.id
 

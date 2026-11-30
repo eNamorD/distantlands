@@ -5,7 +5,7 @@ import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
 import distantlands.gameplay.{EffectiveSuit, PowerAccess}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.{AskOne, PowerAnswers}
 import distantlands.model._
 
 object HospitalityCard extends Denizen(DenizenId("171"), "Hospitality",
@@ -53,10 +53,6 @@ case object Hospitality extends ContributingPower:
     if stocked(ready, suit) then shown
     else DecisionOption.Unavailable(shown, OptionReason.Written(emptyBank))
 
-  private def chosen(pending: PendingTree): Option[Suit] =
-    PowerAnswers.one(pending, decisionId).collect {
-      case DecisionOptionRef.FavorBank(suit) => suit }
-
   /** 1 favor from the bank `bank` names, read when the walk reaches it. */
   private def gain(guest: PlayerId, bank: PendingTree => Option[Suit])
       : Operation = BuildOps((ready, pending) =>
@@ -96,7 +92,10 @@ case object Hospitality extends ContributingPower:
     banks.filter(stocked(ready, _)) match
       case Vector() => Vector.empty
       case Vector(only) => Vector(gain(guest, _ => Some(only)))
-      case _ => Vector(
-        Decide(decisionId, guest, DecisionQuery.ChooseOne(
-          banks.map(option(ready, _)), heading = Some(heading))),
-        gain(guest, chosen))
+      case _ =>
+        // An empty bank is offered unavailable, as it stands in `ready`.
+        val bank = AskOne[Suit](decisionId, option(ready, _))
+        Vector(
+          bank.ask(guest, banks)(DecisionQuery.ChooseOne(_,
+            heading = Some(heading))),
+          gain(guest, pending => bank.chosen(pending.answered, banks)))

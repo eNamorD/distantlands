@@ -29,14 +29,24 @@ object OathkeeperGoalChoice:
 
   def options(ready: ReadyGame, barred: Map[OathkeeperGoal, String])
       : Vector[DecisionOption] =
-    val current = ready.game.campaign.oathkeeperGoal
-    OathkeeperGoal.all.map { goal =>
-      val shown = DecisionOption.Button(ref(goal), label(goal))
-      val reason = if goal == current then Some(currentGoal)
-        else barred.get(goal)
-      reason.fold[DecisionOption](shown)(written =>
-        DecisionOption.Unavailable(shown, OptionReason.Written(written)))
-    }
+    OathkeeperGoal.all.map(option(ready, barred))
+
+  /** `goal`'s button, unavailable when it is the current goal in `ready`
+    * or barred. */
+  def option(ready: ReadyGame, barred: Map[OathkeeperGoal, String])(
+      goal: OathkeeperGoal): DecisionOption =
+    val shown = DecisionOption.Button(ref(goal), label(goal))
+    val reason =
+      if goal == ready.game.campaign.oathkeeperGoal then Some(currentGoal)
+      else barred.get(goal)
+    reason.fold[DecisionOption](shown)(written =>
+      DecisionOption.Unavailable(shown, OptionReason.Written(written)))
+
+  /** A choice of goal under `decisionId`, offered as `options` offers it:
+    * ask it with `OathkeeperGoal.all`. */
+  def choice(decisionId: String, ready: ReadyGame,
+      barred: Map[OathkeeperGoal, String]): AskOne[OathkeeperGoal] =
+    AskOne(decisionId, option(ready, barred))
 
   /** The goal answered to `decisionId`, when the answer names one. */
   def chosen(pending: PendingTree, decisionId: String)
@@ -52,11 +62,16 @@ object OathkeeperGoalChoice:
       barred: Set[OathkeeperGoal])
       : Either[OathViolation, Vector[CoreOperation]] =
     chosen(pending, decisionId).toRight(PowerAnswers.missing(decisionId))
-      .flatMap(goal => Either.cond(
-        goal != ready.game.campaign.oathkeeperGoal && !barred(goal),
-        Vector[CoreOperation](SetOathkeeperGoal(goal)),
-        OathViolation.InvalidEventOrder(
-          s"the Oathkeeper goal cannot change to ${goal.key}")))
+      .flatMap(setTo(ready, _, barred))
+
+  /** `goal` set, while it is neither the current goal nor barred. */
+  def setTo(ready: ReadyGame, goal: OathkeeperGoal,
+      barred: Set[OathkeeperGoal])
+      : Either[OathViolation, Vector[CoreOperation]] =
+    Either.cond(goal != ready.game.campaign.oathkeeperGoal && !barred(goal),
+      Vector[CoreOperation](SetOathkeeperGoal(goal)),
+      OathViolation.InvalidEventOrder(
+        s"the Oathkeeper goal cannot change to ${goal.key}"))
 
   /** "Changed the Oathkeeper goal to Protection.", named `name`. */
   def changed(notes: NoteSet, name: String): NoteKey =

@@ -5,7 +5,8 @@ import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
 import distantlands.gameplay.{EffectiveSuit, NoteSupport}
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
-import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier}
+import distantlands.gameplay.powers.{AskOne, PowerAnswers,
+  SelectedModifier}
 import distantlands.model._
 
 object DefameCard extends Denizen(DenizenId("102"), "Defame", Suit.Discord):
@@ -37,6 +38,11 @@ case object Defame extends SelectedModifier:
   val decisionId: String = "trade.defame.burn"
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("skip")
   val Burned: Int = 1
+  /** The player to burn from, or `None` to skip. */
+  private val burnFrom = AskOne[Option[PlayerId]](decisionId, {
+    case Some(player) => DecisionOption.Player(DecisionOptionRef.Player(player))
+    case None => DecisionOption.Button(skip, "Skip")
+  })
   private val notes = NoteSet(id)
   /** "Burned {1 favor} from {Blue}'s board." */
   val burned: NoteKey = notes.key("burned", Vector(NotePart.Text("Burned "),
@@ -59,15 +65,14 @@ case object Defame extends SelectedModifier:
     if !discordSource(catalog, ready, pending) || holding.isEmpty then
       Vector.empty
     else
-      val options: Vector[DecisionOption] = holding.map(player =>
-        DecisionOption.Player(DecisionOptionRef.Player(player))) ++
-        Option.when(holding.size < players.size)(
-          DecisionOption.Button(skip, "Skip")).toVector
+      val choices = holding.map(Some(_)) ++
+        Option.when(holding.size < players.size)(None).toVector
       Vector(
-        Decide(decisionId, actor, DecisionQuery.ChooseOne(options,
+        burnFrom.ask(actor, choices)(DecisionQuery.ChooseOne(_,
           heading = Some("Defame: burn 1 favor from a player's board"))),
-        BuildOps((_, answered) => burn(actor, answered)),
-        Note(id, burnedNote)))
+        BuildOps((_, pending) => burnFrom.required(pending.answered, choices)
+          .map(burn(actor, _))),
+        Note(id, burnedNote(choices))))
 
   private def discordSource(catalog: ExecutableCatalog,
       ready: ReadyGame, pending: PendingTree)
@@ -75,21 +80,16 @@ case object Defame extends SelectedModifier:
     .flatMap(EffectiveSuit.traded(catalog, ready, pending.answered, _))
     .contains(Suit.Discord)
 
-  private def burn(actor: PlayerId, pending: PendingTree)
-      : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
-      case Some(`skip`) => Right(Vector.empty)
-      case Some(DecisionOptionRef.Player(target)) => Right(Vector(
-        Burn.favor(Burned, PositionedLocation(Location.PlayArea(target)),
-          Some(actor))))
-      case Some(other) => Left(OathViolation.InvalidEventOrder(
-        s"${other.wireId} is not a player or Skip"))
-      case None => Left(PowerAnswers.missing(decisionId))
+  /** The burn from `target`'s board, nothing on Skip. */
+  private def burn(actor: PlayerId, target: Option[PlayerId])
+      : Vector[CoreOperation] = target.toVector.map(player =>
+    Burn.favor(Burned, PositionedLocation(Location.PlayArea(player)),
+      Some(actor)))
 
   /** The favor the burn's step took from the chosen board. */
-  private def burnedNote(states: NoteStates): Option[LogNote] = for
-    case DecisionOptionRef.Player(target) <-
-      NoteSupport.answer(states, decisionId)
+  private def burnedNote(choices: Vector[Option[PlayerId]])(
+      states: NoteStates): Option[LogNote] = for
+    target <- burnFrom.chosen(states.answered, choices).flatten
     step <- states.previous
     amount = -NoteSupport.favor(step, target)
     if amount > 0

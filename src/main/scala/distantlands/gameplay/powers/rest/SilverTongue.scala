@@ -4,6 +4,7 @@ import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powerresolver._
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object SilverTongueCard extends Denizen(DenizenId("92"), "Silver Tongue", Suit.Discord) with Locked with AdviserOnly:
@@ -44,19 +45,17 @@ case object SilverTongue extends PhasePower with ContributingPower:
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] =
-    val choice = choiceDecisionId(ready, player)
+    val bank = AskOne[Suit](choiceDecisionId(ready, player), suit =>
+      DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
     Right(Sequence(Vector(Branch((state, _) =>
       stocked(catalog, state, player) match {
       case Vector(only) => Vector(take(player, _ => Right(only)))
       case several => Vector(
-        Decide(choice, player, DecisionQuery.ChooseOne(several.map(suit =>
-          DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))),
+        bank.ask(player, several)(DecisionQuery.ChooseOne(_,
           heading = Some("Silver Tongue: take a favor from a bank"))),
-        take(player, pending => pending.answered.collectFirst {
-          case Answered(`choice`, DecisionAnswer.ChooseOneAnswer(
-            DecisionOptionRef.FavorBank(suit)), _) => suit
-        }.toRight(OathViolation.InvalidEventOrder(
-          s"no Silver Tongue bank is recorded for $choice"))))
+        take(player, pending => bank.chosen(pending.answered, several)
+          .toRight(OathViolation.InvalidEventOrder(
+            s"no Silver Tongue bank is recorded for ${bank.id}"))))
     }),
       Note(id, NoteSupport.tookNote(source, player), covers = true))))
 

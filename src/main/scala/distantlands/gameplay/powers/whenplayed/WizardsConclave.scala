@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.whenplayed
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.powerresolver.{Deferred, PowerCtx}
-import distantlands.gameplay.powers.{PowerAnswers, RuledCards}
+import distantlands.gameplay.powers.{AskOne, RuledCards}
 import distantlands.model._
 
 object WizardsConclaveCard extends Denizen(DenizenId("208"), "Wizard's Conclave", Suit.Arcane):
@@ -49,6 +49,9 @@ case object WizardsConclave extends WhenPlayedPower:
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
+  /** The tied leader who takes the Darkest Secret. */
+  private val taker = AskOne[PlayerId](decisionId, player =>
+    DecisionOption.Player(DecisionOptionRef.Player(player)))
   private val banner = NoteArg.Banner(Banner.DarkestSecret)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
@@ -69,9 +72,8 @@ case object WizardsConclave extends WhenPlayedPower:
   private def ask(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     leaders(catalog, ready) match
-      case found if found.size > 1 => Vector(Decide(decisionId, actor,
-        DecisionQuery.ChooseOne(found.map(player =>
-          DecisionOption.Player(DecisionOptionRef.Player(player))),
+      case found if found.size > 1 => Vector(taker.ask(actor, found)(
+        DecisionQuery.ChooseOne(_,
           heading = Some("Wizard's Conclave: choose which tied player " +
             "takes the Darkest Secret"))))
       case _ => Vector.empty
@@ -81,9 +83,7 @@ case object WizardsConclave extends WhenPlayedPower:
       ready: ReadyGame, pending: PendingTree)
       : Option[PlayerId] = leaders(catalog, ready) match
     case Vector(only) => Some(only)
-    case found => PowerAnswers.one(pending, decisionId).collect {
-      case DecisionOptionRef.Player(player) if found.contains(player) =>
-        player }
+    case found => taker.chosen(pending.answered, found)
 
   /** Where the take records itself for its line, per winner. */
   private def takeKey(taker: PlayerId): DeferralKey =

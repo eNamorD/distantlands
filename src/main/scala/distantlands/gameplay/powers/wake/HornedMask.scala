@@ -4,7 +4,7 @@ import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
 import distantlands.gameplay.{EffectiveSuit, NoteSupport}
 import distantlands.gameplay.actions.{AdviserFace, CardPlay, CardPlayRules}
 import distantlands.gameplay.powerresolver.PhasePower
-import distantlands.gameplay.powers.{AdviserLimit, PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.{AdviserLimit, AskOne, PlayerFacts}
 import distantlands.model._
 
 object HornedMaskCard extends Relic(RelicId("R06"), "Horned Mask", value = 48, defense = 2):
@@ -51,6 +51,26 @@ case object HornedMask extends PhasePower:
 
   def timing: PowerTiming = PowerTiming.Wake
   override def narratedDecisions: Set[String] = Set(denizenDecisionId)
+
+  /** The denizen at the actor's site to take. */
+  private val taking = AskOne[DenizenState](denizenDecisionId, denizen =>
+    DecisionOption.Denizen(DecisionOptionRef.Denizen(denizen.id)))
+
+  /** The adviser to discard for room: every adviser, one that does not
+    * count toward the limit in `ready` shown unavailable, since discarding
+    * it frees no room. */
+  private def discarding(ready: ReadyGame, actor: PlayerId)
+      : AskOne[AdviserState] =
+    val ignored = AdviserLimit.ignored(ready, actor).toSet
+    AskOne(discardDecisionId, adviser =>
+      val option = adviser match
+        case d: DenizenState =>
+          DecisionOption.Denizen(DecisionOptionRef.Denizen(d.id))
+        case v: VisionState =>
+          DecisionOption.Vision(DecisionOptionRef.Vision(v.id))
+      if ignored(AdviserFace.of(adviser)) then DecisionOption.Unavailable(
+        option, OptionReason.Written(CardPlayRules.notCounted))
+      else option)
   def usable(catalog: ExecutableCatalog, ready: ReadyGame,
       player: PlayerId, source: DecisionOptionRef): Boolean =
     true
@@ -70,8 +90,11 @@ case object HornedMask extends PhasePower:
   private def takeNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    denizen <- NoteSupport.answer(states, denizenDecisionId).collect {
-      case DecisionOptionRef.Denizen(chosen) => chosen }
+    // Every denizen still at the site or among the advisers: the offered
+    // ones and more, since the taken card is now an adviser.
+    denizen <- taking.chosen(states.answered, takeable(states.now, actor) ++
+      advisers(states.now, actor).collect { case d: DenizenState => d })
+      .map(_.id)
     if advisers(states.now, actor).exists(_.id == denizen)
   yield
     val key =
@@ -94,36 +117,21 @@ case object HornedMask extends PhasePower:
     site(ready, actor).toVector.flatMap(_._2.denizens.collect {
       case d: DenizenState => d })
 
-  private def ref(adviser: AdviserState): DecisionOptionRef = adviser match
-    case d: DenizenState => DecisionOptionRef.Denizen(d.id)
-    case v: VisionState => DecisionOptionRef.Vision(v.id)
-
   private def askDenizen(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     val found = takeable(ready, actor)
     if found.isEmpty then Vector.empty
-    else Vector(Decide(denizenDecisionId, actor, DecisionQuery.ChooseOne(
-      found.map(d => DecisionOption.Denizen(DecisionOptionRef.Denizen(d.id))),
+    else Vector(taking.ask(actor, found)(DecisionQuery.ChooseOne(_,
       heading = Some("Horned Mask: take a denizen as a facedown adviser"))))
 
+  /** Nothing has changed since the denizen question, so the site offers
+    * what it offered. */
   private def askDiscard(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
-    if !full(ready, actor) ||
-        PowerAnswers.one(pending, denizenDecisionId).isEmpty then Vector.empty
-    else Vector(Decide(discardDecisionId, actor, DecisionQuery.ChooseOne(
-      discardable(ready, actor),
-      heading = Some("Horned Mask: choose an adviser to discard"))))
-
-  /** The discard question's options: every adviser, one that does not count
-    * toward the limit shown unavailable, since discarding it frees no room.
-    */
-  private def discardable(ready: ReadyGame, actor: PlayerId)
-      : Vector[DecisionOption] =
-    val ignored = AdviserLimit.ignored(ready, actor).toSet
-    advisers(ready, actor).flatMap(adviser =>
-      DecisionOption.forRef(ref(adviser)).map(option =>
-        if ignored(AdviserFace.of(adviser)) then DecisionOption.Unavailable(
-          option, OptionReason.Written(CardPlayRules.notCounted))
-        else option))
+    if !full(ready, actor) || taking.chosen(pending.answered,
+        takeable(ready, actor)).isEmpty then Vector.empty
+    else Vector(discarding(ready, actor).ask(actor, advisers(ready, actor))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Horned Mask: choose an adviser to discard"))))
 
   private def take(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
@@ -131,11 +139,7 @@ case object HornedMask extends PhasePower:
     val found = takeable(ready, actor)
     if found.isEmpty then Right(Vector.empty)
     else for
-      answered <- PowerAnswers.one(pending, denizenDecisionId)
-        .toRight(PowerAnswers.missing(denizenDecisionId))
-      card <- found.find(d => DecisionOptionRef.Denizen(d.id) == answered)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${answered.wireId} is not a denizen Horned Mask can take"))
+      card <- taking.required(pending.answered, found)
       siteId <- site(ready, actor).map(_._1)
         .toRight(OathViolation.PawnSiteMissing(actor))
       discards <-
@@ -165,11 +169,8 @@ case object HornedMask extends PhasePower:
   private def discard(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
-    answered <- PowerAnswers.one(pending, discardDecisionId)
-      .toRight(PowerAnswers.missing(discardDecisionId))
-    chosen <- advisers(ready, actor).find(ref(_) == answered)
-      .toRight(OathViolation.InvalidEventOrder(
-        s"${answered.wireId} is not an adviser Horned Mask can discard"))
+    chosen <- discarding(ready, actor).required(pending.answered,
+      advisers(ready, actor))
     region <- ready.game.current.pawnSite(actor)
       .flatMap(ready.game.current.map.regionOf).map(CardPlay.nextRegion)
       .toRight(OathViolation.PawnSiteMissing(actor))

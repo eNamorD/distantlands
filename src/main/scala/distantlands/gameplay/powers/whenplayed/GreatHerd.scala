@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object GreatHerdCard extends Denizen(DenizenId("30"), "Great Herd", Suit.Nomad) with SiteOnly:
@@ -43,6 +42,12 @@ case object GreatHerd extends WhenPlayedPower:
   private final case class Candidate(site: SiteId, card: CardId,
       option: DecisionOption)
 
+  /** The Nomad card to swap with, or `None` to keep Great Herd. */
+  private val swapping = AskOne[Option[Candidate]](decisionId, {
+    case Some(candidate) => candidate.option
+    case None => DecisionOption.Button(keep, "Keep Great Herd")
+  })
+
   val cardId: DenizenId = GreatHerdCard.id
 
   override def narratedDecisions: Set[String] = Set(decisionId)
@@ -52,15 +57,18 @@ case object GreatHerd extends WhenPlayedPower:
       val found = candidates(ctx.catalog, live)
       if found.isEmpty then Vector(Note(id, _ =>
         Some(none(PowerSourceRef.Card(cardId)))))
-      else Vector(
-        Decide(decisionId, ctx.actor, DecisionQuery.ChooseOne(
-          found.map(_.option) :+ DecisionOption.Button(keep, "Keep Great Herd"),
-          heading = Some("Great Herd: swap it with a Nomad card at another " +
-            "site?"))),
-        BuildOps((ready, pending) =>
-          swap(ctx.catalog, ready, ctx.actor, pending),
-          required = true),
-        Note(id, swappedNote(ctx.catalog, _, ctx.actor)))))
+      else
+        val choices = found.map(Some(_)) :+ None
+        Vector(
+          swapping.ask(ctx.actor, choices)(DecisionQuery.ChooseOne(_,
+            heading = Some("Great Herd: swap it with a Nomad card at " +
+              "another site?"))),
+          BuildOps((ready, pending) =>
+            swapping.required(pending.answered, choices)
+              .flatMap(swap(ready, ctx.actor, _)),
+            required = true),
+          Note(id, states => swappedNote(states, ctx.actor,
+            swapping.chosen(states.answered, choices).flatten)))))
 
   /** The faceup Nomad denizens and ruined Nomad edifices at every other
     * site in play, in map order. */
@@ -83,35 +91,24 @@ case object GreatHerd extends WhenPlayedPower:
   private def nomad(catalog: ExecutableCatalog, card: CardId): Boolean =
     catalog.suitOf(card).contains(Suit.Nomad)
 
-  private def swap(catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId, pending: PendingTree)
-      : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
-      case Some(`keep`) => Right(Vector.empty)
-      case Some(ref) => swapWith(catalog, ready, actor, ref)
-        .toRight(OathViolation
-        .InvalidEventOrder(s"${ref.wireId} is not a Nomad card Great Herd " +
-          "can swap with"))
-      case None => Left(PowerAnswers.missing(decisionId))
-
-  private def swapWith(catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId,
-      ref: DecisionOptionRef)
-      : Option[Vector[CoreOperation]] = for
-    here <- ready.game.current.faceUpDenizenSite(cardId)
-    chosen <- candidates(catalog, ready).find(_.option.ref == ref)
-  yield Vector(Swap(cardId, PositionedLocation(Location.Site(here)),
-    chosen.card, PositionedLocation(Location.Site(chosen.site)),
-    by = Some(actor)))
+  /** The swap with the chosen card, nothing when Great Herd is kept. */
+  private def swap(ready: ReadyGame, actor: PlayerId,
+      chosen: Option[Candidate]): Either[OathViolation, Vector[CoreOperation]] =
+    chosen.fold(Right(Vector.empty))(candidate =>
+      ready.game.current.faceUpDenizenSite(cardId).map(here =>
+        Vector[CoreOperation](Swap(cardId,
+          PositionedLocation(Location.Site(here)), candidate.card,
+          PositionedLocation(Location.Site(candidate.site)), by = Some(actor))))
+        .toRight(OathViolation.InvalidEventOrder(
+          s"${candidate.option.ref.wireId} is not a Nomad card Great Herd " +
+            "can swap with")))
 
   /** Written only when the chosen card now stands where Great Herd stood. */
-  private def swappedNote(catalog: ExecutableCatalog,
-      states: NoteStates, actor: PlayerId)
-      : Option[LogNote] = for
-    ref <- NoteSupport.answer(states, decisionId)
+  private def swappedNote(states: NoteStates, actor: PlayerId,
+      choice: Option[Candidate]): Option[LogNote] = for
+    chosen <- choice
     (before, after) <- states.previous
     here <- before.game.current.faceUpDenizenSite(cardId)
-    chosen <- candidates(catalog, before).find(_.option.ref == ref)
     if after.game.current.map.sites.get(here)
       .exists(_.denizens.exists(_.id == chosen.card))
   yield swapped(PowerSourceRef.Card(cardId), NoteArg.Player(actor),
