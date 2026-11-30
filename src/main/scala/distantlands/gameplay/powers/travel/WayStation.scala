@@ -1,11 +1,11 @@
 package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.CardRule
+import distantlands.gameplay.{AskOne, CardRule}
 import distantlands.gameplay.operations.SupplyStrip
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   FoldPhase, PowerCtx, Transform}
-import distantlands.gameplay.powers.{AskOne, CatalogResolution, RulerToll}
+import distantlands.gameplay.powers.{CatalogResolution, RulerToll}
 import distantlands.model._
 
 object WayStationCard extends Denizen(DenizenId("169"), "Way Station", Suit.Nomad) with SiteOnly:

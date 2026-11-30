@@ -1,8 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.model._
 
 object FirebrandCard extends Denizen(DenizenId("233"), "Firebrand", Suit.Hearth):

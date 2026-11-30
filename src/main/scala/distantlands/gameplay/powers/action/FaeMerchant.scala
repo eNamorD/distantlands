@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{AskOne, PlayerFacts, RelicDraws}
+import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.powers.{PlayerFacts, RelicDraws}
 import distantlands.model._
 
 object FaeMerchantCard extends Denizen(DenizenId("180"), "Fae Merchant", Suit.Beast):

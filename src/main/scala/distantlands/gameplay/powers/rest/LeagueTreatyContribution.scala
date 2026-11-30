@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.rest
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.CardRule
-import distantlands.gameplay.powers.{AskOne, CatalogResolution}
+import distantlands.gameplay.{AskOne, CardRule}
+import distantlands.gameplay.powers.CatalogResolution
 import distantlands.gameplay.powerresolver._
 import distantlands.model._
 

@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.campaign
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.operations.TheGrandScepterCard
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.roles.{Citizenship, CouncilSeat}
 import distantlands.model._
 

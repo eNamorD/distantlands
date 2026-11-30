@@ -1,9 +1,9 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskMany
 import distantlands.gameplay.chronicle.legacies.TheEar
 import distantlands.gameplay.operations.TheGrandScepterCard
-import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 /** The Throne's hidden relics, Stock Reliquary and Scatter Relics (CR

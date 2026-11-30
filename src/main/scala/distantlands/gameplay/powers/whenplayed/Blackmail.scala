@@ -1,9 +1,8 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.action.PawnMoves
 import distantlands.gameplay.powers.targeting.LostTongue
 import distantlands.model._

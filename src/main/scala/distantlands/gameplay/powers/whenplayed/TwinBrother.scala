@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.{AskOne, EffectiveSuit}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object TwinBrotherCard extends Denizen(DenizenId("170"), "Twin Brother", Suit.Nomad) with AdviserOnly:

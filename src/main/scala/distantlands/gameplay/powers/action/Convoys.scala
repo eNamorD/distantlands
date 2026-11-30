@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.AskOne
 import distantlands.model._
 
 object ConvoysCard extends Denizen(DenizenId("151"), "Convoys", Suit.Nomad) with SiteOnly:

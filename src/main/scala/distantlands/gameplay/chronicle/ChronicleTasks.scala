@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.AskOne
 import distantlands.model._
 
 /** Who acts in the Chronicle, and the questions its steps share. */

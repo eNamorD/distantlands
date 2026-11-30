@@ -2,9 +2,10 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   ModifierMark, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution,
   ModifierPicks, OfferReason, PowerCtx}
-import distantlands.gameplay.powers.{AskOne, SelectedModifier}
+import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
 
 object MasterOfDisguiseCard extends Denizen(DenizenId("78"), "Master of Disguise", Suit.Arcane) with AdviserOnly:

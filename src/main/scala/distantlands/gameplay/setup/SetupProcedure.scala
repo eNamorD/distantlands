@@ -1,10 +1,9 @@
 package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.TurnOrder
+import distantlands.gameplay.{AskOne, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.setup.legacies.{LegacySetupPowers,
   QuestToDistantLands, SecretSociety, SetupLegacyRules, StartLines}

@@ -1,11 +1,12 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
+import distantlands.gameplay.{AskMany, AskOne}
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes, VisionRules}
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.{AdviserLimit, AskMany, AskOne}
+import distantlands.gameplay.powers.AdviserLimit
 import distantlands.model._
 
 object SecretSocietyCard extends Legacy(LegacyId("L28"), "Secret Society",

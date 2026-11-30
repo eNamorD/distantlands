@@ -1,9 +1,9 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.TheBrightBeacon
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Introduce Newcomers, the Beacon's first step (CR p. 39). The Beacon task

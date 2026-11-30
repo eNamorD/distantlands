@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.SiteRulers
+import distantlands.gameplay.{AskOne, SiteRulers}
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.{AskOne, PowerAnswers}
+import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object ImperialSealCard extends Relic(RelicId("R26"), "Imperial Seal", value = 35, defense = 2):
@@ -108,7 +108,7 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
   private def moved(ready: ReadyGame, site: SiteId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
     count <- PowerAnswers.amount(pending, countDecisionId)
-      .toRight(PowerAnswers.missing(countDecisionId))
+      .toRight(AskOne.missing(countDecisionId))
     chosen <- destination.required(pending.answered,
       destinations(ready, site))
     to = chosen.fold(Location.Site(_), Location.PlayArea(_))

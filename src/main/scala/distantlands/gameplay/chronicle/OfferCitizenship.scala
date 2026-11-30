@@ -1,8 +1,9 @@
 package distantlands.gameplay.chronicle
 
+import distantlands.gameplay.{AskMany, AskOne}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.IronHand
-import distantlands.gameplay.powers.{AskMany, AskOne, PlayerFacts}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 /** Offer Citizenship, the Throne's first step (CR p. 37, Chronicle rulings

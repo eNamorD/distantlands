@@ -2,10 +2,9 @@ package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, PowerAccess}
+import distantlands.gameplay.{AskOne, EffectiveSuit, PowerAccess}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform}
-import distantlands.gameplay.powers.{AskOne, PowerAnswers}
 import distantlands.model._
 
 object HospitalityCard extends Denizen(DenizenId("171"), "Hospitality",
@@ -56,7 +55,7 @@ case object Hospitality extends ContributingPower:
   /** 1 favor from the bank `bank` names, read when the walk reaches it. */
   private def gain(guest: PlayerId, bank: PendingTree => Option[Suit])
       : Operation = BuildOps((ready, pending) =>
-    bank(pending).toRight(PowerAnswers.missing(decisionId)).map(suit =>
+    bank(pending).toRight(AskOne.missing(decisionId)).map(suit =>
       if stocked(ready, suit) then
         Vector[CoreOperation](Gain.Favor(guest, suit, Favor))
       else Vector.empty))

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.powers.{AskOne, PowerAnswers}
+import distantlands.gameplay.AskOne
 import distantlands.model._
 
 object WhistleCard extends Relic(RelicId("R08"), "Whistle", value = 6, defense = 1):
@@ -72,7 +72,7 @@ case object Whistle extends PaidAction(WhistleCard.power):
     else for
       here <- PawnMoves.pawnSite(ready, player)
       target <- chosen(pending.answered, ready)
-        .toRight(PowerAnswers.missing(decisionId))
+        .toRight(AskOne.missing(decisionId))
       from <- PawnMoves.pawnSite(ready, target)
     yield Vector[CoreOperation](
       Move(Piece.Pawn(target), PositionedLocation(Location.Site(from)),

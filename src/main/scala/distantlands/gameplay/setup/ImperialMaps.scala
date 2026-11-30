@@ -1,8 +1,8 @@
 package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.setup.legacies.{SetupLegacyRules, WorldCrafter}
 import distantlands.model._
 

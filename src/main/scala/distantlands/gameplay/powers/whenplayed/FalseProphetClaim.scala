@@ -1,11 +1,10 @@
 package distantlands.gameplay.powers.whenplayed
 
-import distantlands.gameplay.{RevealedVisions, TurnOrder}
+import distantlands.gameplay.{AskOne, RevealedVisions, TurnOrder}
 import distantlands.gameplay.actions.PlacementLimit
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
   ExecutedTrigger, Transform}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** False Prophet's claim, when its Vision is discarded (card 85; catalog

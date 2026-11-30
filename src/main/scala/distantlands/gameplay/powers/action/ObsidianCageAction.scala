@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.campaign.ObsidianCageCard
 import distantlands.model._
@@ -87,7 +88,7 @@ case object ObsidianCageAction extends PaidAction(ObsidianCageCard.action):
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
     for
       amounts <- chosen(boards, pending).toRight(
-        PowerAnswers.missing(decisionId))
+        AskOne.missing(decisionId))
       _ <- amounts.groupBy(_._1.kind).toVector.find((kind, rows) =>
           rows.map(_._2).sum > ready.game.current.warbandsOn(relic, kind))
         .fold(Right(()))((kind, _) => Left(OathViolation.InvalidEventOrder(

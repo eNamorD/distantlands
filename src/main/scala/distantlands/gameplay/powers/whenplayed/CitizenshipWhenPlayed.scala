@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.whenplayed
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{AskOne, ReliquaryDraws}
+import distantlands.gameplay.powers.ReliquaryDraws
 import distantlands.gameplay.roles.{Citizenship, RoleNotes}
 import distantlands.model._
 

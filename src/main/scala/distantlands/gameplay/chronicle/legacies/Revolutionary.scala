@@ -2,11 +2,11 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal, Locked,
   PrintedPower}
+import distantlands.gameplay.AskMany
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ShapeEmpire}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 object RevolutionaryCard extends Legacy(LegacyId("L15"), "Revolutionary",

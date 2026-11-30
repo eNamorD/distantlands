@@ -2,10 +2,9 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.{AskOne, EffectiveSuit}
 import distantlands.gameplay.actions.CardPlay
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution}
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.rest.HolderAdviserLimit
 import distantlands.model._
 

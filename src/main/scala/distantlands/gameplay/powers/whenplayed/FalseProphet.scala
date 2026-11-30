@@ -1,8 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object FalseProphetCard extends Denizen(DenizenId("85"), "False Prophet", Suit.Discord) with Locked with AdviserOnly:

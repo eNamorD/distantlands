@@ -2,9 +2,10 @@ package distantlands.gameplay.powers.setup
 
 import distantlands.catalog.{Edifice, EdificeFace, ExecutableCatalog,
   Locked, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.chronicle.ChronicleTasks
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
-import distantlands.gameplay.powers.{AskOne, LegacyDraws, PowerAnswers}
+import distantlands.gameplay.powers.LegacyDraws
 import distantlands.gameplay.powers.legacies.LegacyActivation
 import distantlands.model._
 
@@ -100,7 +101,7 @@ case object LostDoors extends DoorsRule:
   private def discardOf(actor: PlayerId,
       chosen: PendingTree => Option[LegacyId]): Vector[Operation] = Vector(
     BuildOps((ready, pending) => for
-      legacy <- chosen(pending).toRight(PowerAnswers.missing(
+      legacy <- chosen(pending).toRight(AskOne.missing(
         "a Lost Doors discard"))
       lineage <- lineageOf(ready, actor)
     yield Vector(Move(Piece.Card(legacy),
@@ -212,7 +213,7 @@ case object AmberDoors extends DoorsRule:
       : Vector[Operation] = Vector(
     BuildOps((ready, pending) => for
       legacy <- chosen(pending.answered).filter(drawn.contains)
-        .toRight(PowerAnswers.missing("an Amber Doors activation"))
+        .toRight(AskOne.missing("an Amber Doors activation"))
       lineage <- lineageOf(ready, actor)
     yield LegacyActivation.operations(catalog, ready, actor, lineage, legacy,
       Location.Hand(actor)) ++ drawn.filterNot(_ == legacy).map(other =>

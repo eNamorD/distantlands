@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.{AskOne, EffectiveSuit}
 import distantlands.gameplay.actions.{BannerRules, CardPlay}
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.powers.banner.CardPowerBanners
 import distantlands.model._
 

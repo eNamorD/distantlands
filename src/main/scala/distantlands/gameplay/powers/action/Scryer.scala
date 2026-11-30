@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.AskOne
 import distantlands.model._
 
 object ScryerCard extends Denizen(DenizenId("19"), "Scryer", Suit.Discord):

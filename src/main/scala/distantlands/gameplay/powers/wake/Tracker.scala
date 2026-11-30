@@ -2,9 +2,9 @@ package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.phases.rest.RestEntry
 import distantlands.gameplay.powerresolver.{PhasePower, QueuedStarts}
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.action.{PaidAction, PawnMoves}
 import distantlands.model._
 

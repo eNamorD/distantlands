@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object SaltTheEarthCard extends Denizen(DenizenId("89"), "Salt the Earth", Suit.Discord):

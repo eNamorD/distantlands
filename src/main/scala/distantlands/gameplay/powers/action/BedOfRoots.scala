@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object BedOfRootsCard extends Denizen(DenizenId("212"), "Bed of Roots", Suit.Beast) with SiteOnly:

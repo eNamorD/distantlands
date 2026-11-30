@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
 import distantlands.gameplay.powerresolver.PhasePower
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object HungerCard extends Denizen(DenizenId("216"), "Hunger", Suit.Beast) with Locked with AdviserOnly:

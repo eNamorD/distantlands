@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.powers.{AskOne, PlayerFacts, SiteRoom}
+import distantlands.gameplay.AskOne
+import distantlands.gameplay.powers.{PlayerFacts, SiteRoom}
 import distantlands.model._
 
 object HomesteadersCard extends Denizen(DenizenId("127"), "Homesteaders", Suit.Hearth):

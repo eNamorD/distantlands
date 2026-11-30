@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.AskOne
 import distantlands.model._
 
 object IvoryEyeCard extends Relic(RelicId("R16"), "Ivory Eye", value = 79, defense = 2):

@@ -1,4 +1,4 @@
-package distantlands.gameplay.powers
+package distantlands.gameplay
 
 import distantlands.model._
 import distantlands.testkit.Table.{p1, p2, p3}
@@ -36,7 +36,7 @@ class AskSuite extends munit.FunSuite:
     val other = Vector(chose("other", DecisionOptionRef.Player(p2)))
     assertEquals(naming.chosen(other, choices), None)
     assertEquals(naming.required(other, choices),
-      Left(PowerAnswers.missing("name")))
+      Left(AskOne.missing("name")))
 
   test("latest reads a loop's latest answer, where chosen reads its first"):
     val looped = Vector(chose("name", DecisionOptionRef.Player(p2)),
@@ -54,4 +54,4 @@ class AskSuite extends munit.FunSuite:
     assertEquals(keeping.chosen(answered, sites),
       Some(Vector(SiteId("c"), SiteId("a"))))
     assertEquals(keeping.required(Vector.empty, sites),
-      Left(PowerAnswers.missing("keep")))
+      Left(AskOne.missing("keep")))

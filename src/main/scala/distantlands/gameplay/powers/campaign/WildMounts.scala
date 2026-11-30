@@ -2,10 +2,11 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.{Deferred, OperationRewrite,
   Transform}
-import distantlands.gameplay.powers.{AskOne, RuledCards}
+import distantlands.gameplay.powers.RuledCards
 import distantlands.model._
 
 object WildMountsCard extends Denizen(DenizenId("153"), "Wild Mounts", Suit.Nomad):

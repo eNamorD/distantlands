@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{AskOne, PowerAnswers}
+import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object SingingMaskCard extends Relic(RelicId("R28"), "Singing Mask", value = 54, defense = 1):

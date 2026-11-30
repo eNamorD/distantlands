@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object WolvesCard extends Denizen(DenizenId("39"), "Wolves", Suit.Beast):

@@ -2,11 +2,10 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
-import distantlands.gameplay.powers.{AskOne, PowerAnswers,
-  SelectedModifier}
+import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier}
 import distantlands.model._
 
 object DefameCard extends Denizen(DenizenId("102"), "Defame", Suit.Discord):

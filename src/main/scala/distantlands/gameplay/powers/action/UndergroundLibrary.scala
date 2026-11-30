@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.recover.UndergroundLibraryCard
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Underground Library (E13, intact), ACTION: place 1 favor on this card,

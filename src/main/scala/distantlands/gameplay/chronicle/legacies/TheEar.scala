@@ -2,10 +2,10 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ReliquaryAndRelics
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.legacies.TheEarAction
 import distantlands.model._
 

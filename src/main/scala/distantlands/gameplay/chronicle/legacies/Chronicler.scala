@@ -2,13 +2,12 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.TurnOrder
+import distantlands.gameplay.{AskOne, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LineageScoring, RuinedTempleWin}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object ChroniclerCard extends Legacy(LegacyId("L02"), "Chronicler",

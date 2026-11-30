@@ -2,8 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.model._
 
 object CharmingFriendCard extends Denizen(DenizenId("131"), "Charming Friend", Suit.Hearth) with AdviserOnly:

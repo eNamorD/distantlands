@@ -1,9 +1,9 @@
 package distantlands.gameplay.phases.wake
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.setup.SetupAdviserSteps
 import distantlands.gameplay.setup.legacies.SecretSociety
 import distantlands.model._

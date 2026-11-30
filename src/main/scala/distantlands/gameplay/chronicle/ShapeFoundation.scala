@@ -1,8 +1,8 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.{ExecutableCatalog, FoundationCards}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Shape Foundation, the Beacon's third step (CR p. 39): "You may flip one

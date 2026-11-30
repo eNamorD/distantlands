@@ -1,10 +1,10 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.gameplay.operations.Costs
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.{AskOne, PowerAnswers}
+import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object WardOfSilenceCard extends Denizen(DenizenId("202"), "Ward of Silence",
@@ -112,9 +112,9 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
   private def ward(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
     target <- chosen(ready, actor, pending)
-      .toRight(PowerAnswers.missing(targetDecisionId))
+      .toRight(AskOne.missing(targetDecisionId))
     amount <- PowerAnswers.amount(pending, amountDecisionId)
-      .toRight(PowerAnswers.missing(amountDecisionId))
+      .toRight(AskOne.missing(amountDecisionId))
     _ <- Either.cond(amount >= 1 && amount <= most(ready, actor, target), (),
       OathViolation.InvalidEventOrder(
         s"Ward of Silence cannot flip $amount secrets"))

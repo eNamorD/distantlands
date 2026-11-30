@@ -1,10 +1,10 @@
 package distantlands.gameplay.walker
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.PhasePowers
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** A follow-up entry's question (walker-driven game loop design, ruling 6):

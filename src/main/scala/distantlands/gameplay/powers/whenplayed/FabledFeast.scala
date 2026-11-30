@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{AskOne, RuledCards}
+import distantlands.gameplay.powers.RuledCards
 import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 

@@ -2,9 +2,9 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   Locked, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{AskOne, OathkeeperGoalChoice,
-  PowerAnswers, RuledCards}
+import distantlands.gameplay.powers.{OathkeeperGoalChoice, RuledCards}
 import distantlands.model._
 
 object TrueOathCard extends Denizen(DenizenId("209"), "True Oath",
@@ -87,7 +87,7 @@ case object TrueOath extends WhenPlayedPower:
     case Some(None) => Right(Vector.empty)
     case Some(Some(goal)) =>
       OathkeeperGoalChoice.setTo(ready, goal, Set.empty)
-    case None => Left(PowerAnswers.missing(decisionId))
+    case None => Left(AskOne.missing(decisionId))
 
   private def note(states: NoteStates,
       chosen: Option[Option[OathkeeperGoal]]): Option[LogNote] =

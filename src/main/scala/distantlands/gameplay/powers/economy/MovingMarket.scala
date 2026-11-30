@@ -2,11 +2,10 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower, SiteOnly}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
-import distantlands.gameplay.powers.{AskOne, PowerAnswers, SelectedModifier,
-  SiteRoom}
+import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier, SiteRoom}
 import distantlands.model._
 
 object MovingMarketCard extends Denizen(DenizenId("241"), "Moving Market", Suit.Nomad) with SiteOnly:

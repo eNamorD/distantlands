@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower, SiteOnly}
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{AskMany, PowerAccess}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{AskMany, PlayerFacts}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.gameplay.powers.economy.VowOfWandering
 import distantlands.model._

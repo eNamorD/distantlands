@@ -2,8 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.EffectiveSuit
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.{AskOne, EffectiveSuit}
 import distantlands.model._
 
 object HonorGuardCard extends Denizen(DenizenId("251"), "Honor Guard", Suit.Order) with AdviserOnly:

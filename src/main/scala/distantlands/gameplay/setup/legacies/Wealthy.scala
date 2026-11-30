@@ -1,11 +1,10 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.TurnOrder
+import distantlands.gameplay.{AskMany, AskOne, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   OfferResolution}
-import distantlands.gameplay.powers.{AskMany, AskOne}
 import distantlands.gameplay.setup.SetupPawnPlacement
 import distantlands.model._
 

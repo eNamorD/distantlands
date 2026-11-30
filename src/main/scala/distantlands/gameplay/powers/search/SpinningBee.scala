@@ -2,11 +2,12 @@ package distantlands.gameplay.powers.search
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.{CardPlay, SearchRules}
 import distantlands.gameplay.actions.search.SearchProcedure
 import distantlands.gameplay.powerresolver.{Contribution, ModifierPicks,
   OfferReason, OperationRewrite, OptionRestriction, PowerCtx, Transform}
-import distantlands.gameplay.powers.{AskOne, SelectedModifier}
+import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
 
 object SpinningBeeCard extends Denizen(DenizenId("232"), "Spinning Bee", Suit.Hearth):

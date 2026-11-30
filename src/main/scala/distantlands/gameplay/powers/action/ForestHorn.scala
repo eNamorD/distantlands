@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powers.setup.ForestHornCard
 import distantlands.gameplay.powers.whenplayed.RegionDiscard
 import distantlands.model._

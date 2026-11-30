@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** An ACTION that campaigns from a site other than the pawn's (catalog

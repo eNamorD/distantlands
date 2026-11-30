@@ -1,11 +1,11 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{AskOne, PowerAccess}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution,
   ModifierPicks,
   OfferReason, PowerCtx, Transform}
-import distantlands.gameplay.powers.{AskOne, SelectedModifier}
+import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
 
 /** What Small Friends and Friendly Familiar share (catalog batch 8, slice

@@ -1,8 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.{IgnoresOwnLock, QueuedStarts}
-import distantlands.gameplay.powers.{AskOne, SiteRoom}
+import distantlands.gameplay.powers.SiteRoom
 import distantlands.model._
 
 /** Giant's Path (E09, intact), ACTION: place 1 secret on this card, move it

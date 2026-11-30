@@ -2,11 +2,11 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.chronicle.{ChronicleTasks, LegacyGoals,
   ResolveLegacies}
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.{AskOne, PowerAnswers}
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
 
@@ -139,7 +139,7 @@ case object TheMouth extends PaidAction(TheMouthCard.power):
       : Either[OathViolation, Vector[CoreOperation]] = for
     legacy <- chosen(catalog, pending.answered)
       .filter(targets(catalog, ready, player).contains)
-      .toRight(PowerAnswers.missing(decisionId))
+      .toRight(AskOne.missing(decisionId))
     lineage <- ChronicleTasks.lineageOf(ready, player).toRight(
       OathViolation.InvalidEventOrder(s"${player.value} has no lineage"))
   yield

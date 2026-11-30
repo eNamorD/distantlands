@@ -2,10 +2,10 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.AskMany
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, GatherDenizens}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 object OathsOfLoyaltyCard extends Legacy(LegacyId("L25"), "Oaths of Loyalty",

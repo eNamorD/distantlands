@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{AskOne, PowerAccess}
 import distantlands.gameplay.powers.{PowerAnswers, WarbandArrangement}
 import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.model._
@@ -54,7 +54,7 @@ case object Messenger extends PaidAction(MessengerCard.power):
       Note(id, _ => PowerSourceRef.of(source).map(card =>
         redistributed(card, NoteArg.Player(player)))),
       BuildOps((state, pending) => PowerAnswers.distribution(pending,
-        decisionId).toRight(PowerAnswers.missing(decisionId)).flatMap(rows =>
+        decisionId).toRight(AskOne.missing(decisionId)).flatMap(rows =>
         WarbandArrangement.moves(state, player, ruled(state, player), rows))))
   }))
 

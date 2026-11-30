@@ -1,8 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object FamilyHeirloomCard extends Denizen(DenizenId("133"), "Family Heirloom", Suit.Hearth) with Locked with AdviserOnly:

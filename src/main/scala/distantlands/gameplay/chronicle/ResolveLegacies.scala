@@ -1,10 +1,9 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.{ExecutableCatalog, FoundationCards}
-import distantlands.gameplay.TurnOrder
+import distantlands.gameplay.{AskMany, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.SteadfastCard
-import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 /** Resolve Legacies, the Sun's steps 2-4 (CR "Task 1: The Sun"; Legacies

@@ -1,7 +1,8 @@
 package distantlands.gameplay.chronicle
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.{ProcedureNotes, VisionRules}
-import distantlands.gameplay.powers.{AskOne, OathkeeperGoalChoice}
+import distantlands.gameplay.powers.OathkeeperGoalChoice
 import distantlands.model._
 
 /** Swear an Oath, the Throne's last step (CR p. 37). After a win by a

@@ -1,9 +1,9 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object QuestToDistantLandsCard extends Legacy(LegacyId("L30"), "Quest to Distant Lands",

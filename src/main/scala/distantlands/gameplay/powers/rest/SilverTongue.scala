@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.rest
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.gameplay.powerresolver._
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object SilverTongueCard extends Denizen(DenizenId("92"), "Silver Tongue", Suit.Discord) with Locked with AdviserOnly:

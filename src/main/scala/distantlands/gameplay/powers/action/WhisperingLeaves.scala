@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object WhisperingLeavesCard extends Denizen(DenizenId("211"), "Whispering Leaves", Suit.Beast) with AdviserOnly:

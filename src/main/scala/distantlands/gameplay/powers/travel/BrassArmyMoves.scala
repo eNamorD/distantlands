@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.travel
 
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
   ExecutedTrigger}
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.campaign.BrassArmyCard
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{AskOne, PowerAccess}
 import distantlands.model._
 
 /** Brass Army (relic R25)'s restriction: "Whenever your pawn moves (travel

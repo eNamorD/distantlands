@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.powers.{LegacyDraws, PlayerFacts, PowerAnswers}
+import distantlands.gameplay.AskOne
+import distantlands.gameplay.powers.{LegacyDraws, PlayerFacts}
 import distantlands.gameplay.setup.legacies.{MatchmakerCard, SetupLegacyRules}
 import distantlands.model._
 
@@ -148,4 +149,4 @@ case object AncientWrit extends PaidAction(AncientWritCard.power):
           .map(legacy => Move(Piece.Card(legacy),
             PositionedLocation(Location.Hand(chooser)),
             PositionedLocation.legacyDeckBottom)))
-      case _ => Left(PowerAnswers.missing(decisionId))
+      case _ => Left(AskOne.missing(decisionId))

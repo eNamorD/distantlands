@@ -1,8 +1,8 @@
 package distantlands.gameplay.chronicle
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.economy.HallowedSpringCard
 import distantlands.model._
 

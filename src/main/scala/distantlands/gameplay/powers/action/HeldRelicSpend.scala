@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 /** A relic the player holds, faceup or facedown, chosen and then spent:

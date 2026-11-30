@@ -1,12 +1,11 @@
 package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.EmpireEndings
+import distantlands.gameplay.{AskOne, EmpireEndings}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object RoyalLineCard extends Legacy(LegacyId("L10"), "Royal Line",

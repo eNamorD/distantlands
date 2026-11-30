@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.search
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.AsksOnSelection
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object BrackenCard extends Denizen(DenizenId("197"), "Bracken", Suit.Beast):

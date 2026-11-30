@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
+import distantlands.gameplay.AskMany
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.AskMany
 import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 

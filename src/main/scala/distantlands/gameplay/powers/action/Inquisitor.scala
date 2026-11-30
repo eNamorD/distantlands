@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.{CardPlay, VisionRules}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object InquisitorCard extends Denizen(DenizenId("38"), "Inquisitor", Suit.Arcane):

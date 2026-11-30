@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
 

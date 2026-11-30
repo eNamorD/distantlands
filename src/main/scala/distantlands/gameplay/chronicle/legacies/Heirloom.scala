@@ -1,10 +1,10 @@
 package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, RelicKeep}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object HeirloomCard extends Legacy(LegacyId("L20"), "Heirloom",

@@ -1,10 +1,10 @@
 package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
 import distantlands.gameplay.actions.{AdviserFace, CardPlay, CardPlayRules}
 import distantlands.gameplay.powerresolver.PhasePower
-import distantlands.gameplay.powers.{AdviserLimit, AskOne, PlayerFacts}
+import distantlands.gameplay.powers.{AdviserLimit, PlayerFacts}
 import distantlands.model._
 
 object HornedMaskCard extends Relic(RelicId("R06"), "Horned Mask", value = 48, defense = 2):

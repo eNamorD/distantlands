@@ -1,8 +1,8 @@
 package distantlands.gameplay.oathkeeper
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Declared tree for every Oathkeeper title change (triggered, started by the

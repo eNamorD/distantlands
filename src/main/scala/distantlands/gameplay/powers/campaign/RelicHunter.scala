@@ -2,10 +2,10 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskMany, NoteSupport}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.actions.cardplay.CardSlots
-import distantlands.gameplay.powers.{AskMany, PowerAnswers}
+import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object RelicHunterCard extends Denizen(DenizenId("126"), "Relic Hunter", Suit.Order):

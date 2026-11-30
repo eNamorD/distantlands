@@ -1,9 +1,10 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{ModifierPicks, PowerCtx}
-import distantlands.gameplay.powers.{AskOne, PowerAnswers}
+import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object SearchPartyCard extends Denizen(DenizenId("240"), "Search Party",

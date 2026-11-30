@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskMany
 import distantlands.gameplay.actions.CardPlay
 import distantlands.gameplay.actions.negotiation.FestivalDistrictCard
-import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 /** Squalid District (E21, ruined), ACTION: place 1 favor on this card and

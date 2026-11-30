@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.dice.RollStep
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.targeting.LostTongue
 import distantlands.model._
 

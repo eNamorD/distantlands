@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers.cardplay
 
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.AskOne
 import distantlands.model._
 
 /** "Take favor from any one favor bank", for Vow of Obedience's REST, Book

@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.chronicle.legacies.TheEarCard
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
 

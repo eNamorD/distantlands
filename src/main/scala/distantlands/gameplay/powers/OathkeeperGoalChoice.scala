@@ -1,5 +1,6 @@
 package distantlands.gameplay.powers
 
+import distantlands.gameplay.AskOne
 import distantlands.model._
 
 /** The question a power asks to change the Oathkeeper goal, and the line
@@ -61,7 +62,7 @@ object OathkeeperGoalChoice:
   def set(ready: ReadyGame, pending: PendingTree, decisionId: String,
       barred: Set[OathkeeperGoal])
       : Either[OathViolation, Vector[CoreOperation]] =
-    chosen(pending, decisionId).toRight(PowerAnswers.missing(decisionId))
+    chosen(pending, decisionId).toRight(AskOne.missing(decisionId))
       .flatMap(setTo(ready, _, barred))
 
   /** `goal` set, while it is neither the current goal nor barred. */

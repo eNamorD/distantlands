@@ -2,11 +2,10 @@ package distantlands.gameplay.phases.rest
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.EmpireEndings
+import distantlands.gameplay.{AskOne, EmpireEndings}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object ArbiterCard extends Legacy(LegacyId("L23"), "Arbiter",

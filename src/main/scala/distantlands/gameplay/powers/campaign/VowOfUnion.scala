@@ -2,13 +2,12 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.{NoteSupport, PowerAccess}
+import distantlands.gameplay.{AskOne, NoteSupport, PowerAccess}
 import distantlands.gameplay.actions.campaign.{CampaignIds,
   CampaignProcedure, CampaignSetup}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   Transform}
-import distantlands.gameplay.powers.{AskOne, PowerAnswers,
-  WarbandArrangement}
+import distantlands.gameplay.powers.{PowerAnswers, WarbandArrangement}
 import distantlands.model._
 
 object VowOfUnionCard extends Denizen(DenizenId("185"), "Vow of Union", Suit.Beast) with Locked with AdviserOnly:
@@ -128,7 +127,7 @@ case object VowOfUnion extends ContributingPower:
       Decide(arrangeDecisionId, holder, WarbandArrangement.oneWay(holder,
         board, sites, intoSites, heading(intoSites))),
       BuildOps((live, answers) => PowerAnswers.distribution(answers,
-        arrangeDecisionId).toRight(PowerAnswers.missing(arrangeDecisionId))
+        arrangeDecisionId).toRight(AskOne.missing(arrangeDecisionId))
         .flatMap(rows => WarbandArrangement.moves(live, holder,
           region(live, holder), rows)).map(offeringSkip)),
       Note(id, movedNote(_, attacker, holder)))

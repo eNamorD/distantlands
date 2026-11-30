@@ -1,8 +1,8 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Build Edifice, the Throne's third step (CR p. 37, Chronicle rulings 9, 12

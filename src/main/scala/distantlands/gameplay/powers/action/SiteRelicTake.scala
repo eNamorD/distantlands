@@ -1,7 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.model._
 
 /** Taking a relic from a site, as Barbed Net and Skeleton Key do.

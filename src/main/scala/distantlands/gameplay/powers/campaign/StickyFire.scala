@@ -1,9 +1,8 @@
 package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{ModifierMark, PrintedPower, Relic}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object StickyFireCard extends Relic(RelicId("R01"), "Sticky Fire", value = 3, defense = 3):

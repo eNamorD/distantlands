@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.roles.{Citizenship, RoleNotes}
 import distantlands.model._
 

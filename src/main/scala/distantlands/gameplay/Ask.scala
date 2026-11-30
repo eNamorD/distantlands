@@ -1,4 +1,4 @@
-package distantlands.gameplay.powers
+package distantlands.gameplay
 
 import distantlands.model._
 
@@ -13,7 +13,7 @@ import distantlands.model._
   * recorded answer always names one of them: a reader never narrows the
   * option's kind, and a value such as `Option[A]` reads a Decline button as
   * `None` without a separate check. Continue (`Decide.Pass`) names no
-  * value, so it reads as no answer, as `PowerAnswers.one` does.
+  * value, so it reads as no answer.
   */
 final class AskOne[A](val id: String, option: A => DecisionOption):
   /** The decision offering `choices`, shaped by `query`. */
@@ -31,7 +31,7 @@ final class AskOne[A](val id: String, option: A => DecisionOption):
     * the decision is answered: no answer is a fault in the walk. */
   def required(answered: Vector[Answered], choices: Vector[A])
       : Either[OathViolation, A] =
-    chosen(answered, choices).toRight(PowerAnswers.missing(id))
+    chosen(answered, choices).toRight(AskOne.missing(id))
 
   /** The value the latest answer chose: a `Repeat` asks once per pass. */
   def latest(answered: Vector[Answered], choices: Vector[A]): Option[A] =
@@ -41,6 +41,11 @@ final class AskOne[A](val id: String, option: A => DecisionOption):
 
   private def valueOf(choices: Vector[A])(ref: DecisionOptionRef): Option[A] =
     choices.find(option(_).ref == ref)
+
+object AskOne:
+  /** The refusal when a reader needs an answer the walk did not record. */
+  def missing(decision: String): OathViolation = OathViolation
+    .InvalidEventOrder(s"no answer is recorded for $decision")
 
 /** One choose-many decision whose options stand for values of `A`, asked
   * and read as [[AskOne]] is. The chosen values come back in answer order.
@@ -64,4 +69,4 @@ final class AskMany[A](val id: String, option: A => DecisionOption):
     * the decision is answered: no answer is a fault in the walk. */
   def required(answered: Vector[Answered], choices: Vector[A])
       : Either[OathViolation, Vector[A]] =
-    chosen(answered, choices).toRight(PowerAnswers.missing(id))
+    chosen(answered, choices).toRight(AskOne.missing(id))

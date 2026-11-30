@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.AskOne
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object SiegeEnginesCard extends Denizen(DenizenId("116"), "Siege Engines", Suit.Order):

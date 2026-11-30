@@ -1,11 +1,11 @@
 package distantlands.gameplay.phases
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.phases.wake.TakeWealthProcedure
 import distantlands.gameplay.powerresolver.{PhasePowers, QueuedStarts}
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.walker.{ProcedureStart, QueuedStart,
   WalkerPowers}
 import distantlands.model._

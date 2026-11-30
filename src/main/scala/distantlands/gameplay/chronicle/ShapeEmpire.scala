@@ -1,9 +1,9 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskMany
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes}
 import distantlands.gameplay.chronicle.legacies.{Rival, RivalCard}
-import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 /** Shape Empire, the Throne's second step (CR p. 37, Chronicle rulings 6, 9,

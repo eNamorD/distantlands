@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
+import distantlands.gameplay.AskMany
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 object AutumnWindCard extends Denizen(DenizenId("213"), "Autumn Wind", Suit.Beast):

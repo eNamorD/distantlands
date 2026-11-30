@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Protect and Dispossess, the World's third step (CR p. 38). The World

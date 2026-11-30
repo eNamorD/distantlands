@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog}
-import distantlands.gameplay.{ActingTroupeCard, PowerAccess}
+import distantlands.gameplay.{ActingTroupeCard, AskOne, PowerAccess}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution}
-import distantlands.gameplay.powers.{AskOne, SelectedModifier}
+import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
 
 /** Acting Troupe (card 36, adviser-only), a free selected Trade modifier:

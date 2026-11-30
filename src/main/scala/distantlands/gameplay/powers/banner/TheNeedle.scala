@@ -1,11 +1,11 @@
 package distantlands.gameplay.powers.banner
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
   ExecutedTrigger}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object TheNeedleCard extends Legacy(LegacyId("L05"), "The Needle",

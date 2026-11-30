@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powers.banner.CardPowerBanners
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
@@ -107,7 +108,7 @@ case object TerrorSpells extends PaidAction(TerrorSpellsCard.power):
     val found = places(ready, player)
     if !asks(found) then Right(found.flatMap(place => killAt(place, place.most)))
     else PowerAnswers.distribution(pending, decisionId)
-      .toRight(PowerAnswers.missing(decisionId))
+      .toRight(AskOne.missing(decisionId))
       .flatMap(_.filter(_.amount > 0).foldLeft[Either[OathViolation,
           Vector[CoreOperation]]](Right(Vector.empty)) { (done, row) =>
         done.flatMap(ops => found.find(_.ref == row.ref)

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.setup
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powers.action.TempleOfAncestorsCard
 import distantlands.model._
 

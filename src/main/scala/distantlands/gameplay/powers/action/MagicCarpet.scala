@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.powers.{AskOne, PlayerFacts}
+import distantlands.gameplay.AskOne
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object MagicCarpetCard extends Relic(RelicId("R39"), "Magic Carpet", value = 51, defense = 1):

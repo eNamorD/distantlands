@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.gameplay.actions.dice.RollStep
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object GamblingHallCard extends Denizen(DenizenId("93"), "Gambling Hall", Suit.Discord) with SiteOnly:

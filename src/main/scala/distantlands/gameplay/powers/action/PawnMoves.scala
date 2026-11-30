@@ -1,5 +1,6 @@
 package distantlands.gameplay.powers.action
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
@@ -59,7 +60,7 @@ object PawnMoves:
   def chosenSite(pending: PendingTree, decisionId: String)
       : Either[OathViolation, SiteId] = PowerAnswers.one(pending, decisionId)
     .collect { case DecisionOptionRef.Site(site) => site }
-    .toRight(PowerAnswers.missing(decisionId))
+    .toRight(AskOne.missing(decisionId))
 
   /** "{player} placed at {site}.": a pawn a power places does not travel or
     * move. */

@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.powers.AskOne
+import distantlands.gameplay.AskOne
 import distantlands.model._
 
 /** Assign Tasks, the Sun's last step (CR p. 36, Chronicle rulings 1-3). The

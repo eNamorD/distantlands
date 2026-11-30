@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.EffectiveSuit
-import distantlands.gameplay.powers.{AskOne, PowerAnswers, SiteRoom}
+import distantlands.gameplay.{AskOne, EffectiveSuit}
+import distantlands.gameplay.powers.SiteRoom
 import distantlands.model._
 
 object ResettleCard extends Denizen(DenizenId("159"), "Resettle", Suit.Nomad) with SiteOnly:
@@ -106,7 +106,7 @@ case object Resettle extends PaidAction(ResettleCard.power):
           val card = DecisionOptionRef.Denizen(chosen.card).wireId
           Left(OathViolation.InvalidEventOrder(
             s"Resettle cannot move $card to ${site.value}"))
-      case (Some(_), None) => Left(PowerAnswers.missing(siteDecisionId))
+      case (Some(_), None) => Left(AskOne.missing(siteDecisionId))
 
   /** The owner is read before the move; written when the adviser now stands
     * at the chosen site. */

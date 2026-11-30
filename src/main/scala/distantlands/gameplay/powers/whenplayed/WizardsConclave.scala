@@ -1,9 +1,10 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.powerresolver.{Deferred, PowerCtx}
-import distantlands.gameplay.powers.{AskOne, RuledCards}
+import distantlands.gameplay.powers.RuledCards
 import distantlands.model._
 
 object WizardsConclaveCard extends Denizen(DenizenId("208"), "Wizard's Conclave", Suit.Arcane):
