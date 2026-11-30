@@ -94,11 +94,7 @@ private[frontend] object CardFace:
   def render(card: CardDetails): dom.html.Button =
     val node = dom.document.createElement("button").asInstanceOf[dom.html.Button]
     node.`type` = "button"
-    node.className = Vector("card-face", boxClass(card.cardKind),
-      if faceDown(card) && !dormantLegacy(card) then "card-face-down" else "",
-      if faceDown(card) && !card.hidden && !dormantLegacy(card) then
-        "card-face-knowable" else "",
-      if dormantLegacy(card) then "card-face-dormant" else "")
+    node.className = Vector("card-face", boxClass(card.cardKind))
       .filter(_.nonEmpty).mkString(" ")
     if !card.hidden then
       node.style.setProperty("--name-em",
@@ -111,15 +107,19 @@ private[frontend] object CardFace:
     val face = ArtCatalog.cardFace(card.name)
     val back = ArtCatalog.cardBack(card.cardKind)
     if card.hidden then
+      node.classList.add("card-face-down")
       node.appendChild(text("span", "card-back-letter printed", backLetter(card.cardKind)))
       ArtLayer.attach(node, back)
     else if dormantLegacy(card) then
+      node.classList.add("card-face-dormant")
       summary(card).foreach(node.appendChild)
       node.appendChild(text("span", "legacy-dormant", "Dormant"))
       ArtLayer.attach(node, face)
     else if faceDown(card) then
       // Knowable: the back is what shows at rest; the summary is revealed by
       // CSS on hover only, inside the same box, so nothing moves.
+      node.classList.add("card-face-down")
+      node.classList.add("card-face-knowable")
       node.appendChild(text("span", "card-back-letter printed", backLetter(card.cardKind)))
       val pip = element("span", "card-knowable-pip")
       pip.setAttribute("aria-hidden", "true")

@@ -251,7 +251,7 @@ private[frontend] object WorldBoardRenderer:
   private[frontend] def badged(target: dom.Element, keys: Vector[String],
       options: BoardOptions): Unit =
     options.view(keys).flatMap(_.option.badge).foreach { badge =>
-      val chip = text("span", "target-detail-badge", "")
+      val chip = element("span", "target-detail-badge")
       RulesTextRenderer.cost(badge, chip)
       target.appendChild(chip)
     }

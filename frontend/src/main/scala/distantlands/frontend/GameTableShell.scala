@@ -79,7 +79,7 @@ private[frontend] final class GameTableShell(mount: dom.Element,
     strip.setAttribute("aria-label", "Bottom pane")
     val toActions = tab("Actions", "actions")
     val toLog = tab("Log", "log")
-    val count = text("span", "pane-switch-count", "")
+    val count = element("span", "pane-switch-count")
     toLog.appendChild(count)
     strip.appendChild(toActions)
     strip.appendChild(toLog)

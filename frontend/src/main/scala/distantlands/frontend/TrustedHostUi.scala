@@ -129,7 +129,7 @@ private[frontend] object TrustedHostUi:
     menu.setAttribute("role", "listbox")
     menu.setAttribute("aria-label", "Player color")
     menu.setAttribute("hidden", "")
-    val limit = text("span", "add-player-limit", "")
+    val limit = element("span", "add-player-limit")
     adder.appendChild(toggle)
     adder.appendChild(menu)
     adder.appendChild(limit)
@@ -137,8 +137,8 @@ private[frontend] object TrustedHostUi:
 
     def taken: Set[PlayerColor] = rows.map(_.color).toSet
     def options: Vector[dom.html.Button] =
-      val found = menu.querySelectorAll("button")
-      (0 until found.length).toVector.map(found(_).asInstanceOf[dom.html.Button])
+      menu.querySelectorAll("button").toVector
+        .map(_.asInstanceOf[dom.html.Button])
     def closeMenu(): Unit =
       menu.setAttribute("hidden", "")
       toggle.setAttribute("aria-expanded", "false")
