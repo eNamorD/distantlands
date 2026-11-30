@@ -3,7 +3,6 @@ package distantlands.gameplay.powers.economy
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, ModifierMark,
   PrintedPower}
 import distantlands.gameplay.{EffectiveSuit, PowerAccess}
-import distantlands.gameplay.actions.economy.MusterSource
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   OptionRestriction, PowerCtx, Transform}
 import distantlands.model._
@@ -60,7 +59,7 @@ case object VowOfBeastkin extends ContributingPower:
       : Option[OathViolation] = for
     card <- DecisionOptionRef.denizenOrEdificeOf(ref)
     suit <- EffectiveSuit.traded(ctx.catalog, ctx.state, ctx.answered, ref)
-    if MusterSource.matching(ctx.catalog, ctx.state, ctx.actor, suit,
+    if EffectiveSuit.count(ctx.catalog, ctx.state, ctx.actor, suit,
       ctx.answered) == 0
     site <- ctx.state.game.current.pawnSite(ctx.actor)
   yield OathViolation.EconomyCardUnavailable(site, card)

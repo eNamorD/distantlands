@@ -3,6 +3,7 @@ package distantlands.gameplay.chronicle
 import distantlands.gameplay.OathRules
 import distantlands.gameplay.WalkerDiceFixture
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.powers.WalkerPowerCatalog
 import distantlands.gameplay.setup.{ChronicleAccounting, GameStartRules,
   LaterGameFixture}
@@ -49,7 +50,7 @@ class ExploredSiteChronicleSuite extends munit.FunSuite:
       ActionRef.Explore, p1))
     val placed = accepted(rolling.resolveWalker(rolled.state, p1,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Forgotten))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Forgotten))))
     assert(placed.events.contains(WalkerCompleted(ActionRef.Explore)),
       placed.events)
     Outcomes.ready(placed.state)

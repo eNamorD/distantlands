@@ -35,22 +35,10 @@ final case class DealRules(adviserTraders: Vector[PlayerId] = Vector.empty,
         TermKind.Adviser) ++
       Option.when(siteTraders.exists(pair))(TermKind.Site)
 
-  /** The participants `author` may give advisers, in participant order. */
-  def adviserRecipients(author: PlayerId,
+  /** The participants `author` may give terms of `kind`, in participant
+    * order. Sites are given before ruling 19 and the Vow of Wandering
+    * narrow them ([[NegotiationSites.mayReceive]]). */
+  def recipients(kind: TermKind, author: PlayerId,
       participants: Vector[PlayerId]): Vector[PlayerId] =
     participants.filter(recipient => recipient != author &&
-      kinds(author, recipient).contains(TermKind.Adviser))
-
-  /** The participants `author` may give secrets, in participant order. */
-  def secretRecipients(author: PlayerId,
-      participants: Vector[PlayerId]): Vector[PlayerId] =
-    participants.filter(recipient => recipient != author &&
-      kinds(author, recipient).contains(TermKind.Secret))
-
-  /** The participants `author` may give sites, in participant order,
-    * before ruling 19 and the Vow of Wandering narrow them
-    * ([[NegotiationSites.mayReceive]]). */
-  def siteRecipients(author: PlayerId,
-      participants: Vector[PlayerId]): Vector[PlayerId] =
-    participants.filter(recipient => recipient != author &&
-      kinds(author, recipient).contains(TermKind.Site))
+      kinds(author, recipient).contains(kind))

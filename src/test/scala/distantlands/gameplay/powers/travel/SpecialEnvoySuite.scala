@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.travel
 
 import distantlands.gameplay.powers.{NoteText, PowerFixture}
 import distantlands.model._
-import distantlands.testkit.{ActPowerHarness, Look, Outcomes, PhasePowerHarness}
+import distantlands.testkit.{ActPowerHarness, Look, Outcomes, RecordedOps}
 import distantlands.testkit.Outcomes.assertWireRoundTrips
 import distantlands.testkit.Unwrap.accepted
 
@@ -43,7 +43,7 @@ class SpecialEnvoySuite extends munit.FunSuite:
   test("Dragonskin Drum's gain comes before the Act Phase ends"):
     val ready = withRelic(holdingEnvoy, drum)
     val done = accepted(travel(ready, coast, modifiers :+ DragonskinDrum.id))
-    val ops = PhasePowerHarness.ops(done.events)
+    val ops = RecordedOps.all(done.events)
     val gained = ops.indexWhere {
       case Gain.Warbands(player, _, _) => player == actor
       case _ => false

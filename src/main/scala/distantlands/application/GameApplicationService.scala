@@ -90,7 +90,6 @@ final class GameApplicationService(
     campaignDicePort: CampaignDicePort = CampaignDicePort.random,
     roundEndRandomPort: RoundEndRandomPort =
       RoundEndRandomPort.random,
-    eventCodec: GameEventCodec = GameEventCodec.default,
     /** Where every stream of this service begins: `NoGame`, so a stream's
       * first event is `GameStarted`, unless a test seeds a start state. Only
       * tests pass it (`BackendArchitectureSuite`), until a journaled
@@ -100,6 +99,7 @@ final class GameApplicationService(
       * projector the same instance, so both share its memos. */
     walkerPowerCatalog: Option[WalkerPowers] = None
 ):
+  private val eventCodec = GameEventCodec.default
   import GameApplicationError._
   import GameCommand.Issued
   import RepositoryAppendResult._

@@ -85,7 +85,8 @@ object SetupProcedure:
   /** Choose Adviser and Reveal Cards, with Setup's lines. */
   private val adviserSteps = SetupAdviserSteps(TriggeredProcedureRef.Setup)
 
-  private val notes = NoteSet(ProcedureNotes.id(TriggeredProcedureRef.Setup))
+  private val noteId = ProcedureNotes.id(TriggeredProcedureRef.Setup)
+  private val notes = NoteSet(noteId)
   /** "p2 placed their pawn at Ancient City". Setup has no turn yet, so every line
     * names its player. */
   val placedPawn: NoteKey = notes.key("placed-pawn", Vector(
@@ -163,8 +164,7 @@ object SetupProcedure:
     * most a holder draws, each writing nothing past the cards buried. The
     * log names a card only to viewers who know it: the holder. */
   private def teemingBurials: Vector[Operation] =
-    (0 until 3).toVector.map(slot => Note(ProcedureNotes.id(
-      TriggeredProcedureRef.Setup), states =>
+    (0 until 3).toVector.map(slot => Note(noteId, states =>
       val state = states.now
       val teeming = state.game.campaign.foundations.get(FoundationNumber.IV)
         .exists(_.face == FoundationFace.Altered)
@@ -173,17 +173,15 @@ object SetupProcedure:
         if teeming
         card <- state.game.current.commonCards.worldDeck.collect {
           case id: DenizenId => id }.lift(slot)
-        line <- OathsOfLoyalty.buriedLine(ProcedureNotes.id(
-          TriggeredProcedureRef.Setup), holder, card)
+        line <- OathsOfLoyalty.buriedLine(noteId, holder, card)
       yield line))
 
   /** The Public Ambitions row game start dealt, named once and first
     * (implementation ruling R14). Nothing when the row is empty. */
   private def publicRow(ready: ReadyGame): Vector[Operation] =
     val row = ready.game.current.commonCards.publicLegacies
-    Option.when(row.nonEmpty)(Note(ProcedureNotes.id(
-      TriggeredProcedureRef.Setup), _ => Some(dealtPublicLegacies.sourceless(
-        NoteArg.Cards(row))))).toVector
+    Option.when(row.nonEmpty)(Note(noteId, _ =>
+      Some(dealtPublicLegacies.sourceless(NoteArg.Cards(row))))).toVector
 
   /** A later game's Chancellor first keeps one Reliquary relic facedown
     * (CR p. 8, Empire ruling R29). An empty Reliquary asks nothing. The
@@ -201,7 +199,7 @@ object SetupProcedure:
           heading = Some("Take a relic from the Reliquary"),
           confirmVerb = Some("Take"))),
         BuildOps(takeRelic(chancellor)),
-        Note(ProcedureNotes.id(TriggeredProcedureRef.Setup), _ =>
+        Note(noteId, _ =>
           Some(tookRelic.sourceless(NoteArg.Player(chancellor))))))
 
   private def takeRelic(chancellor: PlayerId)
@@ -249,8 +247,7 @@ object SetupProcedure:
       // placed yet.
       Sequence(Vector(
         BuildOps(placePawn(participant.playerId, pawnId)),
-        Note(ProcedureNotes.id(TriggeredProcedureRef.Setup),
-          placedPawnNote(participant.playerId)))),
+        Note(noteId, placedPawnNote(participant.playerId)))),
       // The placer orders the powers that apply to them (catalog batch 13,
       // ruling 4).
       OrderedWindow(participant.playerId, Vector.empty),

@@ -197,25 +197,21 @@ object DecisionQueries:
           "declares duplicate options")
         _ <- require(keys.distinct.size == keys.size, decisionId,
           "declares duplicate sections")
-        _ <- sections.find(_.minRequired < 0) match
-          case Some(section) => reject(decisionId,
-            s"declares section '${section.key}' with a negative minimum")
-          case None => Right(())
-        _ <- sections.find(s => s.maxAllowed.exists(_ < s.minRequired)) match
-          case Some(section) => reject(decisionId,
-            s"declares section '${section.key}' with a maximum below its minimum")
-          case None => Right(())
+        _ <- firstRefused(sections.find(_.minRequired < 0), decisionId)(
+          section => s"declares section '${section.key}' with a negative minimum")
+        _ <- firstRefused(sections.find(s =>
+            s.maxAllowed.exists(_ < s.minRequired)), decisionId)(section =>
+          s"declares section '${section.key}' with a maximum below its minimum")
         _ <- require(
           sections.map(_.minRequired.toLong).sum <= refs.size.toLong,
           decisionId, "declares section minimums no answer can meet")
         _ <- require(sections.map(_.maxAllowed.fold(refs.size.toLong)(_.toLong)).sum >=
           refs.size.toLong, decisionId,
           "declares section maximums no answer can meet")
-        _ <- sections.find(_.minRequired == refs.size) match
-          case Some(section) => reject(decisionId,
+        _ <- firstRefused(sections.find(_.minRequired == refs.size),
+          decisionId)(section =>
             s"declares section '${section.key}' as taking every option, " +
               "leaving nothing to decide")
-          case None => Right(())
         _ <- require(sections.count(_.maxAllowed.forall(_ > 0)) >= 2,
           decisionId, "declares fewer than two sections that can take " +
             "options, leaving nothing to decide")
@@ -238,14 +234,12 @@ object DecisionQueries:
           "declares fewer than two slots")
         _ <- require(refs.distinct.size == refs.size, decisionId,
           "declares duplicate options")
-        _ <- refs.find(DecisionOption.forRef(_).isEmpty) match
-          case Some(ref) => reject(decisionId,
+        _ <- firstRefused(refs.find(DecisionOption.forRef(_).isEmpty),
+          decisionId)(ref =>
             s"declares slot ${label(ref)}, which has no presentable option")
-          case None => Right(())
-        _ <- slots.find(s => s.minimum < 0 || s.minimum > s.maximum) match
-          case Some(s) => reject(decisionId, s"declares slot ${label(s.ref)} " +
-            s"with bounds ${s.minimum}..${s.maximum}")
-          case None => Right(())
+        _ <- firstRefused(slots.find(s => s.minimum < 0 ||
+            s.minimum > s.maximum), decisionId)(s =>
+          s"declares slot ${label(s.ref)} with bounds ${s.minimum}..${s.maximum}")
         _ <- require(minTotal >= 0 && minTotal <= maxTotal &&
           minimums <= maxTotal && minTotal <= maximums, decisionId,
           "declares a total no answer can meet")
@@ -398,11 +392,10 @@ object DecisionQueries:
         "distributes to an option more than once")
       _ <- require(declared.forall(named.contains), decisionId,
         "leaves an option undistributed")
-      _ <- slots.find(s => amounts.find(_.ref == s.ref)
-          .exists(a => a.amount < s.minimum || a.amount > s.maximum)) match
-        case Some(s) => reject(decisionId, s"distributes to ${label(s.ref)} " +
+      _ <- firstRefused(slots.find(s => amounts.find(_.ref == s.ref)
+          .exists(a => a.amount < s.minimum || a.amount > s.maximum)),
+        decisionId)(s => s"distributes to ${label(s.ref)} " +
           s"outside ${s.minimum}..${s.maximum}")
-        case None => Right(())
       _ <- require(sum >= minTotal.toLong && sum <= maxTotal.toLong,
         decisionId,
         if minTotal == maxTotal then
@@ -428,14 +421,12 @@ object DecisionQueries:
       _ <- require(slots.nonEmpty, decisionId, "declares no slot")
       _ <- require(refs.distinct.size == refs.size, decisionId,
         "declares duplicate options")
-      _ <- refs.find(DecisionOption.forRef(_).isEmpty) match
-        case Some(ref) => reject(decisionId,
+      _ <- firstRefused(refs.find(DecisionOption.forRef(_).isEmpty),
+        decisionId)(ref =>
           s"declares slot ${label(ref)}, which has no presentable option")
-        case None => Right(())
-      _ <- slots.find(s => s.minimum < 0 || s.minimum > s.maximum) match
-        case Some(s) => reject(decisionId, s"declares slot ${label(s.ref)} " +
-          s"with bounds ${s.minimum}..${s.maximum}")
-        case None => Right(())
+      _ <- firstRefused(slots.find(s => s.minimum < 0 ||
+          s.minimum > s.maximum), decisionId)(s =>
+        s"declares slot ${label(s.ref)} with bounds ${s.minimum}..${s.maximum}")
       _ <- require(!distinct || slots.size.toLong <= highest - lowest + 1,
         decisionId, "declares more distinct slots than its bounds hold")
       _ <- require(slots.exists(s => s.minimum < s.maximum), decisionId,
@@ -463,11 +454,10 @@ object DecisionQueries:
         "names an option more than once")
       _ <- require(declared.forall(named.contains), decisionId,
         "leaves an option without an amount")
-      _ <- slots.find(s => amounts.find(_.ref == s.ref)
-          .exists(a => a.amount < s.minimum || a.amount > s.maximum)) match
-        case Some(s) => reject(decisionId, s"gives ${label(s.ref)} an amount " +
+      _ <- firstRefused(slots.find(s => amounts.find(_.ref == s.ref)
+          .exists(a => a.amount < s.minimum || a.amount > s.maximum)),
+        decisionId)(s => s"gives ${label(s.ref)} an amount " +
           s"outside ${s.minimum}..${s.maximum}")
-        case None => Right(())
       _ <- require(!distinct ||
           amounts.map(_.amount).distinct.size == amounts.size, decisionId,
         "gives two options the same amount")
@@ -528,30 +518,32 @@ object DecisionQueries:
     for
       _ <- require(placed.forall(declared.contains), decisionId,
         "does not offer a placed option")
-      _ <- placements.map(_.sectionKey).find(!sections.contains(_)) match
-        case Some(key) => reject(decisionId, s"has no section '$key'")
-        case None => Right(())
+      _ <- firstRefused(placements.map(_.sectionKey)
+          .find(!sections.contains(_)), decisionId)(key =>
+        s"has no section '$key'")
       _ <- require(placed.distinct.size == placed.size, decisionId,
         "places an option more than once")
       _ <- require(declared.forall(placed.contains), decisionId,
         "leaves an option unplaced")
       counts = placements.groupBy(_.sectionKey).view.mapValues(_.size).toMap
-      _ <- sections.values.toVector.sortBy(_.key)
-        .find(s => counts.getOrElse(s.key, 0) < s.minRequired) match
-          case Some(section) => reject(decisionId,
-            s"leaves section '${section.key}' below its minimum of " +
-              section.minRequired)
-          case None => Right(())
-      _ <- sections.values.toVector.sortBy(_.key)
-        .find(s => s.maxAllowed.exists(counts.getOrElse(s.key, 0) > _)) match
-          case Some(section) => reject(decisionId,
-            s"puts section '${section.key}' above its maximum of " +
-              section.maxAllowed.get)
-          case None => Right(())
+      _ <- firstRefused(sections.values.toVector.sortBy(_.key).find(s =>
+          counts.getOrElse(s.key, 0) < s.minRequired), decisionId)(
+        section => s"leaves section '${section.key}' below its minimum of " +
+          section.minRequired)
+      _ <- firstRefused(sections.values.toVector.sortBy(_.key).find(s =>
+          s.maxAllowed.exists(counts.getOrElse(s.key, 0) > _)), decisionId)(
+        section => s"puts section '${section.key}' above its maximum of " +
+          section.maxAllowed.get)
     yield ()
 
   private def label(ref: DecisionOptionRef): String =
     s"${ref.kind}/${ref.wireId}"
+
+  /** Refuses with the detail of the first offender `found` names, if any:
+    * `require`'s counterpart for a search. */
+  private def firstRefused[A](found: Option[A], decisionId: String)(
+      detail: A => String): Either[OathViolation, Unit] =
+    found.map(a => reject(decisionId, detail(a))).getOrElse(Right(()))
 
   private def require(condition: Boolean, decisionId: String,
       detail: String): Either[OathViolation, Unit] =

@@ -6,12 +6,13 @@ import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.model._
 import distantlands.testkit.{Look, PhasePowerHarness, Refusals, Table}
 import distantlands.testkit.Unwrap.accepted
+import distantlands.testkit.RecordedOps
 
 class RiverSitePowerSuite extends munit.FunSuite:
   import PowerFixture._
   import RiverFixture._
-  import PhasePowerHarness.{after, answer, awaits, offered, ops, pick,
-    replayed, usableNow, UsedAndAnswered}
+  import PhasePowerHarness.{after, answer, awaits, offered, pick, replayed,
+    usableNow, UsedAndAnswered}
 
   private val source = DecisionOptionRef.Site(ancientCity)
   private def use(ready: ReadyGame) = PhasePowerHarness.use(ready, river,
@@ -71,7 +72,7 @@ class RiverSitePowerSuite extends munit.FunSuite:
     val placed = after(placement.answered)
     assertEquals(Look(placed).player(actor).pawnSite, Some(riverbank))
     assertEquals(Look(placed).supply(actor), Look(ready).supply(actor))
-    val moves = ops(placement.events).collect {
+    val moves = RecordedOps.all(placement.events).collect {
       case move @ Move(Piece.Pawn(_), _, _, _, _) => move }
     assertEquals(moves, Vector(Move(Piece.Pawn(actor),
       PositionedLocation(Location.Site(ancientCity)),

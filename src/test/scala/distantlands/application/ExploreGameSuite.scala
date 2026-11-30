@@ -1,6 +1,7 @@
 package distantlands.application
 
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.cards.BuriedGiantSite
 import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.gameplay.setup.LaterGameFixture
@@ -101,7 +102,7 @@ class ExploreGameSuite extends munit.FunSuite:
       case park if park.decisionId == ExploreProcedure.choiceDecisionId =>
         ChooseOneAnswer(ExploreProcedure.continueOption)
       case park if park.decisionId == ExploreProcedure.endDecisionId =>
-        ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))
+        ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))
     }.after(MenuPlay.start(p1, ActionRef.Explore))
     val loaded = present(accepted(service.load("explore-game")), "the game")
     // The service folds its journal to the state the commands reached.

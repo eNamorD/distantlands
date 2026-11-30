@@ -1,7 +1,7 @@
 package distantlands.gameplay.actions.economy
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{EffectiveSuit, NoteSupport}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.model._
 
@@ -102,7 +102,7 @@ object TradeProcedure:
     if decision != decisionId || !favor then Vector.empty
     else MusterSource.resolve(catalog, ready, actor, ref, answered).toOption
       .flatMap(source => bankShortfall(ready, source.suit,
-        MusterSource.matching(catalog, ready, actor, source.suit, answered)))
+        EffectiveSuit.count(catalog, ready, actor, source.suit, answered)))
       .toVector.map(short =>
         if short.held == 0 then s"${short.suit} bank has none"
         else s"${short.suit} bank only has ${short.held}")

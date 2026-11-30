@@ -3,6 +3,7 @@ package distantlands.gameplay.powers.setup
 import distantlands.gameplay.OathRules
 import distantlands.gameplay.actions.challenge.SchoolOfVinesCard
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite,
   BuriedGiantSite, DeepWoodsSite}
 import distantlands.gameplay.powers.{NoteText, WalkerPowerCatalog}
@@ -56,7 +57,7 @@ class WhenExploredSuite extends munit.FunSuite:
       ActionRef.Explore, p1))
     val placed = accepted(rules.resolveWalker(rolled.state, p1,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))))
     assert(placed.events.contains(WalkerCompleted(ActionRef.Explore)),
       placed.events)
     assertEquals(Look(placed.state).pawn(p1), DeepWoodsSite.id)

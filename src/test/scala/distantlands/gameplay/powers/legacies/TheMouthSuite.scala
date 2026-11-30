@@ -20,6 +20,7 @@ import distantlands.testkit.{CardRefs, Commands, Look, MenuPlay,
 import distantlands.testkit.CardRefs.LegacyRef
 import distantlands.testkit.Table.{p1, p2}
 import distantlands.testkit.Unwrap.{accepted, present}
+import distantlands.testkit.RecordedOps
 
 /** The Mouth (L34): "ACTION: Burn 2 favor to activate a dormant legacy if
   * you meet its goal. You can even activate legacies in the Public
@@ -134,7 +135,7 @@ class TheMouthSuite extends munit.FunSuite:
       TheMouth.capDecisionId, DecisionAnswer.ChooseManyAnswer(
         Vector(legacy(GoldenKeyCard)))))
     val events = done.events ++ capped.events
-    assertEquals(ops(events).count(_.isInstanceOf[Flip]), 1)
+    assertEquals(RecordedOps.all(events).count(_.isInstanceOf[Flip]), 1)
     assertEquals(lines(events).count(_.contains("activated")), 1)
     assertEquals(replayed(ready, events), Right(capped.state))
 

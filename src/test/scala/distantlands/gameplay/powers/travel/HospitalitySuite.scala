@@ -6,7 +6,7 @@ import distantlands.gameplay.powers.action.{BloodPactCard, EldersCard,
   FaeMerchantCard, MessengerCard, SiegeEnginesCard, WolvesCard}
 import distantlands.gameplay.powers.setup.GreatForgeCard
 import distantlands.model._
-import distantlands.testkit.{ActPowerHarness, Look, Outcomes, PhasePowerHarness}
+import distantlands.testkit.{ActPowerHarness, Look, Outcomes, RecordedOps}
 import distantlands.testkit.Outcomes.assertWireRoundTrips
 import distantlands.testkit.Unwrap.accepted
 import distantlands.testkit.{AppendedAutomaticUses, Table}
@@ -48,7 +48,7 @@ class HospitalitySuite extends munit.FunSuite:
     DecisionOptionRef.FavorBank(suit)
 
   private def favorGains(events: Vector[OathEvent]): Vector[Gain.Favor] =
-    PhasePowerHarness.ops(events).collect { case gain: Gain.Favor => gain }
+    RecordedOps.all(events).collect { case gain: Gain.Favor => gain }
 
   test("with two stocked matching banks it asks after the move, shows an " +
       "empty one unavailable, and the chosen bank gives 1 favor"):

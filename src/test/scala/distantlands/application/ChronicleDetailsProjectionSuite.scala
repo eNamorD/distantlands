@@ -2,6 +2,7 @@ package distantlands.application
 
 import distantlands.gameplay.{OathRules, WalkerDiceFixture}
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite,
   BuriedGiantSite, DeepWoodsSite, DesolateShoreSite}
 import distantlands.gameplay.chronicle.ChronicleWalk
@@ -221,7 +222,7 @@ class ChronicleDetailsProjectionSuite extends munit.FunSuite:
       p1))
     val placed = accepted(rules.resolveWalker(rolled.state, p1,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))))
     val explored = distantlands.testkit.Outcomes.ready(placed.state)
     assertEquals(detailsFor(explored, Some(p1)).atlasRecent.map(_.siteId),
       Some(DesolateShoreSite.id.value))

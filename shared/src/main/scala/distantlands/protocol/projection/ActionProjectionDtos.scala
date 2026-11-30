@@ -319,8 +319,7 @@ final case class WalkerWaitingProjection(playerIds: Vector[String],
     deal: Option[NegotiationDealProjection] = None,
     status: Vector[WalkerStatusProjection] = Vector.empty)
 final case class BannerProjection(key: String, face: String,
-    holderPlayerId: Option[String], resources: Int):
-  def banner: String = key
+    holderPlayerId: Option[String], resources: Int)
 /** One row of the Rest table: warbands in the bag from `from` to `to`
   * (`None` is "or more") return `supply`. */
 final case class SupplyBandProjection(from: Int, to: Option[Int], supply: Int)

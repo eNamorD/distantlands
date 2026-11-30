@@ -3,6 +3,7 @@ package distantlands.gameplay.setup.legacies
 import distantlands.gameplay.OathRules
 import distantlands.gameplay.WalkerDiceFixture.scripted
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.cards.{BuriedGiantSite, GoldenValleySite}
 import distantlands.gameplay.powers.WalkerPowerCatalog
 import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
@@ -48,7 +49,7 @@ class WorldCrafterExploreSuite extends munit.FunSuite:
     assertEquals(decide.owner, p2)
     val placed = accepted(explore.resolveWalker(at.state, p2,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Forgotten))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Forgotten))))
     assert(placed.events.contains(WalkerCompleted(ActionRef.Explore)))
     val after = Outcomes.ready(placed.state)
     assertEquals(Look(after).pawn(p1), GoldenValleySite.id)
@@ -58,7 +59,7 @@ class WorldCrafterExploreSuite extends munit.FunSuite:
   test("the explorer may not answer in the holder's place"):
     val (explore, at) = rolled(table(p2))
     assert(explore.resolveWalker(at.state, p1, ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))).isLeft)
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))).isLeft)
 
   test("a holder who explores answers as before, with no World Crafter " +
       "line"):
@@ -74,6 +75,6 @@ class WorldCrafterExploreSuite extends munit.FunSuite:
     assertEquals(EconomyActions.parkedDecision(at.state).owner, p1)
     val placed = accepted(explore.resolveWalker(at.state, p1,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))))
     assert(!lines(at.events ++ placed.events).exists(
       _.startsWith("world-crafter")))

@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.travel
 import distantlands.gameplay.operations.BoilingLakeCard
 import distantlands.gameplay.powers.{NoteText, PowerFixture}
 import distantlands.model._
-import distantlands.testkit.{ActPowerHarness, Look, Outcomes, PhasePowerHarness,
+import distantlands.testkit.{ActPowerHarness, Look, Outcomes, RecordedOps,
   Table}
 import distantlands.testkit.Outcomes.assertWireRoundTrips
 import distantlands.testkit.Unwrap.accepted
@@ -27,7 +27,7 @@ class BoilingLakeSuite extends munit.FunSuite:
     NoteText.said(BoilingLakeTravel.id, BoilingLakeTravel.noteKeys, events)
 
   private def kills(events: Vector[OathEvent]): Vector[Kill] =
-    PhasePowerHarness.ops(events).collect { case kill: Kill => kill }
+    RecordedOps.all(events).collect { case kill: Kill => kill }
 
   test("arriving without ruling the Lake kills 2 of the traveller's board " +
       "warbands, with its line, and the journal replays"):
