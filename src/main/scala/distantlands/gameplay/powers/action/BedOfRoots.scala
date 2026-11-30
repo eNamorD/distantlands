@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
 import distantlands.gameplay.{EffectiveSuit, NoteSupport}
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.{AskOne, PlayerFacts}
 import distantlands.model._
 
 object BedOfRootsCard extends Denizen(DenizenId("212"), "Bed of Roots", Suit.Beast) with SiteOnly:
@@ -39,6 +39,10 @@ case object BedOfRoots extends PaidAction(BedOfRootsCard.power):
   val bare: NoteKey = notes.key("used.none", Vector(NotePart.Arg(0),
     NotePart.Text(" had no faceup adviser.")))
 
+  /** The adviser to bury. */
+  private val burial = AskOne[DenizenState](decisionId, card =>
+    DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id)))
+
   /** The player's faceup denizen advisers, in adviser order. */
   private def candidates(ready: ReadyGame, player: PlayerId)
       : Vector[DenizenState] =
@@ -56,25 +60,20 @@ case object BedOfRoots extends PaidAction(BedOfRootsCard.power):
     Note(this.id, buriedNote(_, player, source), covers = true))))
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
-    Vector(Decide(decisionId, player, DecisionQuery.ChooseOne(
-      candidates(ready, player).map(card => DecisionOption.Denizen(
-        DecisionOptionRef.Denizen(card.id))),
-      heading = Some("Bed of Roots: bury one of your faceup advisers to " +
-        "gain 2 secrets")), passWhenEmpty = true))
+    Vector(burial.ask(player, candidates(ready, player))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Bed of Roots: bury one of your faceup advisers to " +
+          "gain 2 secrets"))).copy(passWhenEmpty = true))
 
   /** No answer means the player had no faceup adviser to offer. */
   private def bury(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    burial.chosen(pending.answered, candidates(ready, player)) match
       case None => Right(Vector.empty)
-      case Some(ref) =>
+      case Some(chosen) =>
+        val suit = EffectiveSuit.of(catalog, ready, chosen.id)
         for
-          chosen <- candidates(ready, player)
-            .find(card => DecisionOptionRef.Denizen(card.id) == ref)
-            .toRight(OathViolation.InvalidEventOrder(
-              s"${ref.wireId} is not a faceup adviser Bed of Roots can bury"))
-          suit = EffectiveSuit.of(catalog, ready, chosen.id)
           _ <- Either.cond(chosen.tokens.favor == 0 || suit.isDefined, (),
             OathViolation.InvalidEventOrder(
               s"no suit is known for ${chosen.id.value}"))

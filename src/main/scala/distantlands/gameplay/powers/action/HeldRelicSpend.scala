@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.{AskOne, PlayerFacts}
 import distantlands.model._
 
 /** A relic the player holds, faceup or facedown, chosen and then spent:
@@ -23,6 +23,10 @@ import distantlands.model._
   */
 final class HeldRelicSpend(decisionId: String, heading: String,
     spend: (ReadyGame, PlayerId, RelicState) => Vector[CoreOperation]):
+  /** The held relic to spend. */
+  private val spending = AskOne[RelicState](decisionId, relic =>
+    DecisionOption.Relic(DecisionOptionRef.Relic(relic.id)))
+
   def steps(player: PlayerId): Vector[Operation] = Vector(
     Branch((live, _) => ask(live, player)),
     BuildOps((live, pending) => spent(live, player, pending), required = true))
@@ -44,18 +48,11 @@ final class HeldRelicSpend(decisionId: String, heading: String,
     PlayerFacts.player(ready, player).toOption.toVector.flatMap(_.relics)
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
-    Vector(Decide(decisionId, player, DecisionQuery.ChooseOne(
-      held(ready, player).map(relic => DecisionOption.Relic(
-        DecisionOptionRef.Relic(relic.id))), heading = Some(heading)),
-      passWhenEmpty = true))
+    Vector(spending.ask(player, held(ready, player))(DecisionQuery.ChooseOne(_,
+      heading = Some(heading))).copy(passWhenEmpty = true))
 
   /** No answer means the search left no relic to offer. */
   private def spent(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
-      case None => Right(Vector.empty)
-      case Some(ref) => held(ready, player)
-        .find(relic => DecisionOptionRef.Relic(relic.id) == ref)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a relic the player holds"))
-        .map(spend(ready, player, _))
+    Right(spending.chosen(pending.answered, held(ready, player)).toVector
+      .flatMap(spend(ready, player, _)))

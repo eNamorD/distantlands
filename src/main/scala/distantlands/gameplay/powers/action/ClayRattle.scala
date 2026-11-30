@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object ClayRattleCard extends Relic(RelicId("R47"), "Clay Rattle", value = 45, defense = 2):
@@ -34,21 +35,17 @@ case object ClayRattle extends PaidAction(ClayRattleCard.power):
 
   def ref(pile: SearchSource): DecisionOptionRef = SearchSource.ref(pile)
 
+  /** The pile to shuffle. */
+  private val shuffling = AskOne[SearchSource](decisionId, SearchSource.option)
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector(
-    Decide(decisionId, player, DecisionQuery.ChooseOne(
-      piles.map(SearchSource.option),
+    shuffling.ask(player, piles)(DecisionQuery.ChooseOne(_,
       heading = Some("Clay Rattle: shuffle a pile"))),
-    Branch((_, pending) => chosen(pending.answered).toVector.map(source =>
-      Shuffle(ShufflePile.Search(source)))),
+    Branch((_, pending) => shuffling.chosen(pending.answered, piles).toVector
+      .map(source => Shuffle(ShufflePile.Search(source)))),
     Note(id, states => for
       card <- PowerSourceRef.of(source)
-      pile <- chosen(states.answered)
+      pile <- shuffling.chosen(states.answered, piles)
     yield shuffled(card, NoteArg.Player(player), NoteArg.Pile(pile))))))
-
-  private def chosen(answered: Vector[Answered]): Option[SearchSource] =
-    answered.collectFirst {
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(picked), _) =>
-        picked
-    }.flatMap(SearchSource.fromRef)

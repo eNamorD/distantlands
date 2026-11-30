@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.powerresolver.{IgnoresOwnLock, QueuedStarts}
-import distantlands.gameplay.powers.{PowerAnswers, SiteRoom}
+import distantlands.gameplay.powers.{AskOne, SiteRoom}
 import distantlands.model._
 
 /** Giant's Path (E09, intact), ACTION: place 1 secret on this card, move it
@@ -32,6 +32,10 @@ case object GiantsPath extends PaidAction(GiantsPathCard.intact.power)
     NotePart.Text("Giant's Path and "), NotePart.Arg(0),
     NotePart.Text(" now stand at "), NotePart.Arg(1), NotePart.Text(".")))
 
+  /** The site to move the Path to. */
+  private val destination = AskOne[SiteId](decisionId, site =>
+    DecisionOption.Site(DecisionOptionRef.Site(site)))
+
   private def pathSite(ready: ReadyGame): Option[SiteId] =
     ready.game.current.edificeSite(GiantsPathCard.id, EdificeSide.Intact)
 
@@ -52,20 +56,20 @@ case object GiantsPath extends PaidAction(GiantsPathCard.intact.power)
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef): Either[OathViolation, Operation] =
     Right(Sequence(Vector[Operation](
-      Branch((live, _) => Vector(Decide(decisionId, player,
-        DecisionQuery.ChooseOne(destinations(catalog, live).map(site =>
-          DecisionOption.Site(DecisionOptionRef.Site(site))),
+      Branch((live, _) => Vector(destination.ask(player,
+        destinations(catalog, live))(DecisionQuery.ChooseOne(_,
           heading = Some(heading))))),
-      BuildOps((live, pending) => moved(live, player, pending),
+      BuildOps((live, pending) => moved(catalog, live, player, pending),
         required = true),
       Note(id, line(_, player), covers = true))))
 
   /** The Path's move to the answered site, then the pawn's placement. */
-  private def moved(ready: ReadyGame, player: PlayerId,
-      pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
+  private def moved(catalog: ExecutableCatalog, ready: ReadyGame,
+      player: PlayerId, pending: PendingTree)
+      : Either[OathViolation, Vector[CoreOperation]] =
     for
-      to <- PowerAnswers.one(pending, decisionId).collect {
-        case DecisionOptionRef.Site(site) => site }.toRight(
+      to <- destination.chosen(pending.answered,
+        destinations(catalog, ready)).toRight(
         OathViolation.InvalidEventOrder("Giant's Path's site is unanswered"))
       from <- pathSite(ready).toRight(OathViolation.InvalidEventOrder(
         "Giant's Path is not on the map"))

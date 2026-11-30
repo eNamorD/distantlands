@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.action
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.BannerRules
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object BookOfRecordsCard extends Relic(RelicId("R19"), "Book of Records", value = 50, defense = 1):
@@ -27,6 +27,9 @@ object BookOfRecordsCard extends Relic(RelicId("R19"), "Book of Records", value 
 case object BookOfRecords extends PaidAction(BookOfRecordsCard.power):
   val decisionId: String = "power.book-of-records.banner"
   val Most: Int = 2
+  /** The banner to take from. */
+  private val taking = AskOne[Banner](decisionId, banner =>
+    DecisionOption.Banner(DecisionOptionRef.Banner(banner)))
   private val notes = NoteSet(id)
   /** "{Red} took {2 favor} from {Blue}'s {People's Favor}." */
   val took: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -63,8 +66,7 @@ case object BookOfRecords extends PaidAction(BookOfRecordsCard.power):
     val found = banners(ready, actor)
     if found.isEmpty then
       Vector(Note(id, _ => PowerSourceRef.of(source).map(nobody(_))))
-    else Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      found.map(banner => DecisionOption.Banner(DecisionOptionRef.Banner(banner))),
+    else Vector(taking.ask(actor, found)(DecisionQuery.ChooseOne(_,
       heading = Some("Book of Records: take from a banner held at your site"))))
 
   private def piece(banner: Banner, amount: Int): Piece = banner match
@@ -75,26 +77,19 @@ case object BookOfRecords extends PaidAction(BookOfRecordsCard.power):
       : Either[OathViolation, Vector[CoreOperation]] =
     val found = banners(ready, actor)
     if found.isEmpty then Right(Vector.empty)
-    else for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
-      banner <- found.find(DecisionOptionRef.Banner(_) == ref)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a banner held at the actor's site"))
-    yield
+    else taking.required(pending.answered, found).map(banner =>
       val amount = math.min(Most, BannerRules.resources(ready.game.current,
         banner))
       if amount == 0 then Vector.empty
       else Vector(Take(piece(banner, amount), actor, Location.OnBanner(banner),
-        Location.PlayArea(actor)))
+        Location.PlayArea(actor))))
 
   /** What the take moved to the actor, from whose banner. No answer means no
     * banner was held at the site, whose line the `Branch` already wrote. */
   private def tookNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    banner <- NoteSupport.answer(states, decisionId).collect {
-      case DecisionOptionRef.Banner(chosen) => chosen }
+    banner <- taking.chosen(states.answered, Banner.all)
     step <- states.previous
     holder <- BannerRules.holder(step._1.game.current, banner)
   yield
