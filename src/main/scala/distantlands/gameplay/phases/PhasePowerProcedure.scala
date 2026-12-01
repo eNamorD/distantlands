@@ -80,8 +80,7 @@ object PhasePowerProcedure:
 
   def check(catalog: ExecutableCatalog, ready: ReadyGame, requester: PlayerId,
       power: PhasePower, source: DecisionOptionRef,
-      restrictions: Vector[PowerUseRestriction] = Vector.empty,
-      starts: QueuedStarts = QueuedStarts.unchecked)
+      restrictions: Vector[PowerUseRestriction], starts: QueuedStarts)
       : Either[OathViolation, PowerSourceRef] =
     val current = ready.game.current
     val active = current.turn.activePlayer

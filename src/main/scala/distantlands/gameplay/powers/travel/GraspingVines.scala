@@ -95,8 +95,7 @@ case object GraspingVines extends ContributingPower:
       case Some(granter) =>
         GraspingVines.step.question(route.player, route.source.value,
           "Grasping Vines: kill 1 warband to travel on?",
-          DecisionOption.Button(PayOrAsk.pay, "Kill 1 warband"),
-          GraspingVines.step.freeLabel) +:
+          DecisionOption.Button(PayOrAsk.pay, "Kill 1 warband")) +:
           TravelRoute.beforeMove(operations, Vector(GraspingVines.step.outcome(
             killed, Vector(Note(id, _ => Some(GraspingVines.spared(
               PowerSourceRef.Card(cardId), NoteArg.Player(granter))))))))

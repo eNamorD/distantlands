@@ -72,5 +72,4 @@ case object ForcedLabor extends ContributingPower:
     if SiteRule.rulingPlayer(ctx.state, site).contains(ruler)
   yield RulerToll.owed(ForcedLabor.step, ctx.state, ctx.actor, ruler,
     operations, site.value,
-    s"Forced Labor: ${RulerToll.paying(ruler)} to search here?",
-    ForcedLabor.step.freeLabel)
+    s"Forced Labor: ${RulerToll.paying(ruler)} to search here?")

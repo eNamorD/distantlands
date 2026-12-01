@@ -253,7 +253,7 @@ object PlanContext:
   */
 final case class PlanUse(catalog: ExecutableCatalog, side: CampaignPlanSide,
     actor: PlayerId, result: Option[CampaignResult], ready: ReadyGame,
-    defender: Option[CampaignDefender] = None):
+    defender: Option[CampaignDefender]):
   /** The player who used the plan; `None` for a bandit defender. A defender
     * is read from the recorded result once the outcome is known, and from
     * the Campaign's setup before it. */

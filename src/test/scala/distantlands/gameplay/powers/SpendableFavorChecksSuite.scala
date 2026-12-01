@@ -28,7 +28,7 @@ class SpendableFavorChecksSuite extends munit.FunSuite:
     assert(!Costs.affordable(ready, p1, Location.SharedBank,
       Cost(favorBurnt = 4)))
     assert(TollRoads.canPay(ready, p1))
-    assert(RulerToll.payOption(ready, p1, SiteRuler.Player(p2))
+    assert(RulerToll.payOption(ready, p1, SiteRuler.Player(p2), 0)
       .isInstanceOf[DecisionOption.Button])
 
   test("the People's Favor counts the bank, for the challenge and for " +
