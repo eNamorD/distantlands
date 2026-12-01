@@ -3,6 +3,7 @@ package distantlands.gameplay.setup
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.operations.TheGrandScepterCard
 import distantlands.model._
+import distantlands.model.DomainValidation.firstDuplicate
 
 /** The card accounting every Chronicle passes (Chronicle steps design, "Exit
   * and extraction"). Game start checks `knownAndUnique` before it deals;
@@ -43,22 +44,25 @@ object ChronicleAccounting:
     }
     first(Vector(
       sites.find(!siteIds(_)).map(id => s"unknown atlas site ${id.value}"),
-      duplicate(sites).map(id => s"duplicate atlas site ${id.value}"),
+      firstDuplicate(sites).map(id => s"duplicate atlas site ${id.value}"),
       edifices.find(!edificeIds(_)).map(id => s"unknown edifice ${id.value}"),
       denizens.find(!denizenIds(_)).map(id => s"unknown denizen ${id.value}"),
-      duplicate(chronicle.worldDeck)
+      firstDuplicate(chronicle.worldDeck)
         .map(id => s"duplicate world-deck denizen ${id.value}"),
       relics.find(!relicIds(_)).map(id => s"unknown relic ${id.value}"),
-      duplicate(chronicle.relicDeck).map(id => s"duplicate relic ${id.value}"),
+      firstDuplicate(chronicle.relicDeck)
+        .map(id => s"duplicate relic ${id.value}"),
       others.headOption.map(id =>
         s"${id.value} is a ${id.kind}, which the Chronicle does not store"),
-      duplicate(denizens).map(id => s"denizen ${id.value} is stored twice"),
-      duplicate(relics).map(id => s"relic ${id.value} is stored twice"),
-      duplicate(edifices).map(id => s"edifice ${id.value} is stored twice"),
+      firstDuplicate(denizens)
+        .map(id => s"denizen ${id.value} is stored twice"),
+      firstDuplicate(relics).map(id => s"relic ${id.value} is stored twice"),
+      firstDuplicate(edifices)
+        .map(id => s"edifice ${id.value} is stored twice"),
       relics.find(_ == TheGrandScepterCard.id)
         .map(_ => "the Grand Scepter is not stored"),
       held.find(!legacyIds(_)).map(id => s"unknown legacy ${id.value}"),
-      duplicate(held).map(id => s"legacy ${id.value} is held twice"),
+      firstDuplicate(held).map(id => s"legacy ${id.value} is held twice"),
       sources.find(!legacyIds(_)).map(id => s"unknown legacy ${id.value}")))
 
   /** `evolved` holds exactly the sites and relics `baseline` holds. The
@@ -86,6 +90,3 @@ object ChronicleAccounting:
   private def first(problems: Vector[Option[String]]): Either[String, Unit] =
     problems.flatten.headOption.toLeft(())
 
-  private def duplicate[A](values: Vector[A]): Option[A] =
-    val seen = scala.collection.mutable.HashSet.empty[A]
-    values.find(value => !seen.add(value))

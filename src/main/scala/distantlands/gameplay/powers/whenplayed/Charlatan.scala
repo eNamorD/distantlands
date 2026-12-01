@@ -50,10 +50,9 @@ case object Charlatan extends WhenPlayedPower:
 
   /** What the burn step took from the banner. */
   private def burnedNote(states: NoteStates): Option[LogNote] =
-    val source = PowerSourceRef.Card(cardId)
     val banner = NoteArg.Banner(Banner.DarkestSecret)
     val burnt = states.previous.fold(0)((before, after) =>
       secretsOn(before) - secretsOn(after))
-    Some(if burnt > 0 then burned(source,
+    Some(if burnt > 0 then burned(cardSource,
       NoteArg.Amount(burnt, NoteUnit.Secret), banner)
-    else none(source, banner))
+    else none(cardSource, banner))

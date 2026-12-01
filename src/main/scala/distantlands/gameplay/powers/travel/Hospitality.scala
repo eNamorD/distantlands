@@ -45,6 +45,9 @@ case object Hospitality extends ContributingPower:
   val heading: String = "Hospitality: gain 1 favor from which bank?"
   val emptyBank: String = "This bank is empty"
 
+  /** Whether `suit`'s bank holds favor. One bank's test, which a shown
+    * option and the gain each ask, so not `FavorBankChoice.stocked`, which
+    * lists the stocked banks. */
   private def stocked(ready: ReadyGame, suit: Suit): Boolean =
     ready.banks.favor.getOrElse(suit, 0) > 0
 

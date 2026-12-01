@@ -48,7 +48,6 @@ case object MartialCulture extends DenizenPlan(MartialCultureCard,
   def sides: Set[CampaignPlanSide] =
     Set(CampaignPlanSide.Attacker, CampaignPlanSide.Defender)
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def plan(context: PlanContext): Option[CampaignPlanOffer] = for
     user <- context.user

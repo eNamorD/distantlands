@@ -1,8 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
-  PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.catalog.{AdviserOnly, Denizen, PrintedPower}
 import distantlands.model._
 
 object TutorCard extends Denizen(DenizenId("69"), "Tutor", Suit.Arcane) with AdviserOnly:
@@ -12,17 +10,6 @@ object TutorCard extends Denizen(DenizenId("69"), "Tutor", Suit.Arcane) with Adv
   val powers: Vector[PrintedPower] = Vector(power)
 
 /** Tutor (card 69, adviser-only), ACTION: place 1 favor and 1 secret on this
-  * card, then gain 1 secret from the shared bank, as Elders does. Its own
-  * line restates the gain in place of the generic Gain line.
+  * card, then gain 1 secret, as Elders does.
   */
-case object Tutor extends PaidAction(TutorCard.power):
-  private val notes = NoteSet(id)
-  val gained: NoteKey = NoteSupport.gainedKey(notes, NoteKey.Used)
-  override def noteKeys: Vector[NoteKey] = notes.declared
-
-  def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
-      source: DecisionOptionRef)
-      : Either[OathViolation, Operation] = Right(Sequence(Vector(
-    Gain.Secrets(player, 1),
-    Note(id, NoteSupport.gainNote(gained, source, player, NoteUnit.Secret,
-      NoteSupport.secrets), covers = true))))
+case object Tutor extends GainsSecret(TutorCard.power)

@@ -49,10 +49,9 @@ case object RelicBreaker extends PaidAction(RelicBreakerCard.power):
   private def buryNote(states: NoteStates, player: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).flatMap(card =>
-      relic.spentRelic(states, player) match
-        case Some((spent, tokens)) => states.previous.map(step =>
-          buried(card, NoteArg.Player(player), NoteArg.Card(spent),
-            NoteArg.Amount(NoteSupport.secrets(step, player) - tokens.secrets,
-              NoteUnit.Secret)))
-        case None => Option.when(relic.emptyHanded(states, player))(
-          bare(card, NoteArg.Player(player))))
+      relic.spentNote(states, player, bare(card, NoteArg.Player(player))) {
+        (spent, tokens, step) => buried(card, NoteArg.Player(player),
+          NoteArg.Card(spent), NoteArg.Amount(
+            NoteSupport.secrets(step, player) - tokens.secrets,
+            NoteUnit.Secret))
+      })

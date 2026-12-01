@@ -169,11 +169,10 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
   private def instead(catalog: ExecutableCatalog,
       use: PlanUse, acting: PlayerId, card: DenizenId)
       : Vector[Operation] =
-    val source = PowerSourceRef.Card(cardId)
     val line = (use.side, use.user) match
       case (CampaignPlanSide.Defender, Some(user)) => WildMounts
-        .swappedOffTurn(source, NoteArg.Player(user), NoteArg.Card(card))
-      case _ => WildMounts.swapped(source, NoteArg.Card(card))
+        .swappedOffTurn(cardSource, NoteArg.Player(user), NoteArg.Card(card))
+      case _ => WildMounts.swapped(cardSource, NoteArg.Card(card))
     Vector(PlanDiscard.denizen(catalog, acting, card,
         use.user.map(_ => DiscardCause(id))),
       Note(id, _ => Some(line)))

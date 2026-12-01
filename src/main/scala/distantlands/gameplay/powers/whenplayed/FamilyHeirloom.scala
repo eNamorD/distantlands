@@ -96,5 +96,5 @@ case object FamilyHeirloom extends WhenPlayedPower:
       relic <- held.relics.lastOption
       keeps <- keeping.chosen(states.answered)
       key = if keeps then kept else returned
-    yield key(PowerSourceRef.Card(cardId), NoteArg.Player(actor),
+    yield key(cardSource, NoteArg.Player(actor),
       NoteArg.Card(relic.id))

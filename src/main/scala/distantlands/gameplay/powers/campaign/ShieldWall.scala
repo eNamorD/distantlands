@@ -61,4 +61,4 @@ case object ShieldWall extends DenizenPlan(ShieldWallCard,
       : Option[LogNote] = for
     step <- states.previous
     if NoteSupport.warbands(step, user) < 0
-  yield ShieldWall.killed(PowerSourceRef.Card(cardId), NoteArg.Player(user))
+  yield ShieldWall.killed(cardSource, NoteArg.Player(user))

@@ -49,7 +49,7 @@ case object Zealots extends DenizenPlan(ZealotsCard, ZealotsCard.power):
         CampaignPlanEffect.Run(Vector(
           ModifyDicePool(CampaignIds.sacrificeWorth, Zealots.Worth)))))
       else offer.copy(warning = Some(OptionReason.Noted(id,
-        Zealots.noEffect(PowerSourceRef.Card(cardId)))))
+        Zealots.noEffect(cardSource))))
     }
 
   /** Whether the defending force is larger than the committed one now. */

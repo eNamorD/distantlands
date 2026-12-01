@@ -46,5 +46,5 @@ case object FearsomeGeneral extends DenizenPlan(FearsomeGeneralCard,
         val swords = AttackScore.addedBy(ready, pending.answered, use.actor,
           _.copy(skullSwords = 2))
         Option.when(swords > 0)(Note(id, _ => Some(FearsomeGeneral.added(
-          PowerSourceRef.Card(cardId), NoteArg.Number(swords))))).toVector
+          cardSource, NoteArg.Number(swords))))).toVector
       }))))

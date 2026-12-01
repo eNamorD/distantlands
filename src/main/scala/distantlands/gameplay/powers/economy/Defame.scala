@@ -2,11 +2,10 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport,
-  OptionKind}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
-import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier}
+import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
 
 object DefameCard extends Denizen(DenizenId("102"), "Defame", Suit.Discord):
@@ -74,9 +73,8 @@ case object Defame extends SelectedModifier:
 
   private def discordSource(catalog: ExecutableCatalog,
       ready: ReadyGame, pending: PendingTree)
-      : Boolean = PowerAnswers.one(pending.answered, TradeProcedure.decisionId)
-    .flatMap(EffectiveSuit.traded(catalog, ready, pending.answered, _))
-    .contains(Suit.Discord)
+      : Boolean = EconomySources.chosenSuit(catalog, ready, pending.answered,
+    TradeProcedure.decisionId).contains(Suit.Discord)
 
   /** The burn from `target`'s board, nothing on Skip. */
   private def burn(actor: PlayerId, target: Option[PlayerId])

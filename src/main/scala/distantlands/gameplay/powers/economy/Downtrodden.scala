@@ -2,10 +2,9 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.EffectiveSuit
 import distantlands.gameplay.actions.economy.MusterProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers, SelectedModifier}
+import distantlands.gameplay.powers.{PlayerFacts, SelectedModifier}
 import distantlands.model._
 
 object DowntroddenCard extends Denizen(DenizenId("81"), "Downtrodden", Suit.Discord):
@@ -45,12 +44,9 @@ case object Downtrodden extends SelectedModifier:
 
   private def bonus(catalog: ExecutableCatalog,
       actor: PlayerId): Operation = BuildOps((ready, pending) =>
-    if suitOf(catalog, ready, pending).exists(Downtrodden.least(ready, _)) then
+    if EconomySources.chosenSuit(catalog, ready, pending.answered,
+        MusterProcedure.decisionId).exists(Downtrodden.least(ready, _))
+    then
       PlayerFacts.forceKind(ready, actor).map(kind => Vector[CoreOperation](
         Gain.Warbands(actor, kind, Downtrodden.Warbands)))
     else Right(Vector.empty))
-
-  private def suitOf(catalog: ExecutableCatalog,
-      ready: ReadyGame, pending: PendingTree): Option[Suit] =
-    PowerAnswers.one(pending.answered, MusterProcedure.decisionId)
-      .flatMap(EffectiveSuit.traded(catalog, ready, pending.answered, _))

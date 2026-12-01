@@ -58,5 +58,5 @@ case object MountedPatrol extends DenizenPlan(MountedPatrolCard,
   override def wrapping: Map[PowerWindow, BattlePlan.Wrap] = Map(
     PowerWindow.CampaignAttackRoll -> ((_, _, children) => Vector(
       MountedPatrol.halve,
-      Note(id, states => Some(MountedPatrol.halved(PowerSourceRef.Card(cardId),
+      Note(id, states => Some(MountedPatrol.halved(cardSource,
         NoteArg.Number(MountedPatrol.pool(states.now)))))) ++ children))

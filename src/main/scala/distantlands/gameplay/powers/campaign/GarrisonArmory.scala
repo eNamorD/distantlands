@@ -51,5 +51,5 @@ case object GarrisonArmory extends DenizenPlan(GarrisonArmoryCard,
         .toVector.flatMap { setup =>
           val force = CampaignBattle.defenderForce(ready, setup)
           Option.when(force > 0)(Note(id, _ => Some(GarrisonArmory.added(
-            PowerSourceRef.Card(cardId), NoteArg.Number(force))))).toVector
+            cardSource, NoteArg.Number(force))))).toVector
         }))))

@@ -65,13 +65,12 @@ case object SearchParty extends WhenPlayedPower:
   def pileRef(region: Region): DecisionOptionRef.Button =
     DecisionOptionRef.Button(region.key)
 
-  private val searchParty: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(Branch((live, pending) =>
       if chosen(pending.answered).isEmpty &&
           Region.all.forall(bottom(live, _).isEmpty) then
-        Vector[Operation](Note(id, _ => Some(none(searchParty))))
+        Vector[Operation](Note(id, _ => Some(none(cardSource))))
       else Vector[Operation](pileQuestion(live, ctx.actor), peeks(ctx.actor),
         Note(id, peekedNote, covers = true), cardQuestion(ctx.actor),
         play(ctx))))
@@ -98,7 +97,7 @@ case object SearchParty extends WhenPlayedPower:
         Peek(actor, card, Location.RegionalDiscard(region))))))
 
   private def peekedNote(states: NoteStates): Option[LogNote] =
-    chosen(states.answered).map(region => used(searchParty,
+    chosen(states.answered).map(region => used(cardSource,
       NoteArg.Pile(SearchSource.RegionalDiscard(region))))
 
   /** The card to play, among the peeked ones, bottom first. */

@@ -81,7 +81,7 @@ case object MasterAtArms extends DenizenPlan(MasterAtArmsCard,
           steps(rolled, hollow)))
 
   private def note(amount: Int): Note = Note(id, _ =>
-    Some(MasterAtArms.rerolled(PowerSourceRef.Card(cardId),
+    Some(MasterAtArms.rerolled(cardSource,
       NoteArg.Number(amount))))
 
   private def steps(rolled: DiceThrow, hollow: Vector[Int])

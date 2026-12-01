@@ -132,7 +132,7 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
     if count == 0 then Vector.empty
     else Vector(CampaignPlanEffect.AddDefenseDice(count),
       CampaignPlanEffect.Run(Vector(Note(id, _ => Some(targeted(
-        PowerSourceRef.Card(cardId), NoteArg.Number(count),
+        cardSource, NoteArg.Number(count),
         NoteArg.Number(count)))))))
 
   private def take(actor: PlayerId, found: SiteRelic): Take =
@@ -189,11 +189,11 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
     step <- states.previous
     kept = NoteSupport.relicsGained(step, actor)
     if kept.nonEmpty
-  yield took(PowerSourceRef.Card(cardId), NoteArg.Cards(kept))
+  yield took(cardSource, NoteArg.Cards(kept))
 
   private def bottomedNote(states: NoteStates): Option[LogNote] = for
     (before, after) <- states.previous
     deck = (ready: ReadyGame) => ready.game.current.commonCards.relicDeck
     put = deck(after).filterNot(deck(before).contains)
     if put.nonEmpty
-  yield bottomed(PowerSourceRef.Card(cardId), NoteArg.Cards(put))
+  yield bottomed(cardSource, NoteArg.Cards(put))

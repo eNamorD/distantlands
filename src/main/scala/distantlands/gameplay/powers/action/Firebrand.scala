@@ -2,6 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
+import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 
 object FirebrandCard extends Denizen(DenizenId("233"), "Firebrand", Suit.Hearth):
@@ -59,8 +60,8 @@ case object Firebrand extends PaidAction(FirebrandCard.power):
 
   /** The choices, in order: each stocked bank, then the burn (`None`). */
   private def options(ready: ReadyGame): Vector[Option[Suit]] =
-    Suit.all.filter(suit => ready.banks.favor.getOrElse(suit, 0) > 0)
-      .map(Some(_)) ++ Option.when(favorOn(ready) > 0)(None)
+    FavorBankChoice.stocked(ready).map(Some(_)) ++
+      Option.when(favorOn(ready) > 0)(None)
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
     val found = options(ready)

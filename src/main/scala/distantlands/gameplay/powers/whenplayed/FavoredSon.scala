@@ -40,7 +40,6 @@ case object FavoredSon extends WhenPlayedPower:
   val none: NoteKey = notes.key("none", Vector(NotePart.Text("The "),
     NotePart.Arg(0), NotePart.Text(" did not move.")))
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
   private val banner = NoteArg.Banner(Banner.PeoplesFavor)
 
   def effect(ctx: PowerCtx): Vector[Operation] =

@@ -98,7 +98,7 @@ case object PeaceEnvoy extends DenizenPlan(PeaceEnvoyCard,
 
   override def restrictions: Map[PowerWindow, Vector[OptionRestriction]] =
     val sole = SolePlan.restrictions(cardRef, sides,
-      PowerSourceRef.Card(cardId), PeaceEnvoy.notWithOthers,
+      cardSource, PeaceEnvoy.notWithOthers,
       PeaceEnvoy.noOthers)
     val window = PowerWindow.CampaignDefenderBattlePlans
     sole.updated(window, sole.getOrElse(window, Vector.empty) :+ settled)
@@ -110,11 +110,10 @@ case object PeaceEnvoy extends DenizenPlan(PeaceEnvoyCard,
 
   /** The victory's line. A defender is named. */
   private def victory(use: PlanUse): Note = Note(id, _ => {
-    val source = PowerSourceRef.Card(cardId)
     use.side match
-      case CampaignPlanSide.Attacker => Some(PeaceEnvoy.won(source))
+      case CampaignPlanSide.Attacker => Some(PeaceEnvoy.won(cardSource))
       case CampaignPlanSide.Defender => use.user.map(user =>
-        PeaceEnvoy.wonOffTurn(source, NoteArg.Player(user)))
+        PeaceEnvoy.wonOffTurn(cardSource, NoteArg.Player(user)))
   })
 
   /** The losses, killing no warband. No kill from a board is left. After a
@@ -141,7 +140,7 @@ case object PeaceEnvoy extends DenizenPlan(PeaceEnvoyCard,
     (ctx, _) => Option.when(attackerChose(ctx))(
       OathViolation.CampaignUnavailable("Peace Envoy decided the battle")),
     (ctx, _) => Option.when(attackerChose(ctx))(
-      PeaceEnvoy.decided(PowerSourceRef.Card(cardId))))
+      PeaceEnvoy.decided(cardSource)))
 
   private def attackerChose(ctx: PowerCtx): Boolean = CampaignAnswers.picks(
     ctx.answered, CampaignIds.attackerPlan)
@@ -200,11 +199,10 @@ case object PeaceEnvoy extends DenizenPlan(PeaceEnvoyCard,
   private def giftNote(side: CampaignPlanSide, user: PlayerId,
       enemy: PlayerId): Note = Note(id, states => states.previous
     .map(NoteSupport.favor(_, enemy)).filter(_ > 0).map { count =>
-      val source = PowerSourceRef.Card(cardId)
       val amount = NoteArg.Amount(count, NoteUnit.Favor)
       NoteSupport.toBank(states, enemy)(side match
         case CampaignPlanSide.Attacker =>
-          PeaceEnvoy.gave(source, amount, NoteArg.Player(enemy))
-        case CampaignPlanSide.Defender => PeaceEnvoy.gaveOffTurn(source,
+          PeaceEnvoy.gave(cardSource, amount, NoteArg.Player(enemy))
+        case CampaignPlanSide.Defender => PeaceEnvoy.gaveOffTurn(cardSource,
           NoteArg.Player(user), amount, NoteArg.Player(enemy)))
     })

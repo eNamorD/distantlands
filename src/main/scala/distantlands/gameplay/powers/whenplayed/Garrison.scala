@@ -87,7 +87,7 @@ case object Garrison extends WhenPlayedPower:
       BuildOps((ready, _) => gain(ready, ctx.actor)),
       Branch((ready, _) =>
         if barred(ready, ctx.actor) then Vector(Note(id, _ =>
-          Some(VowOfWandering.forbidden(PowerSourceRef.Card(cardId)))))
+          Some(VowOfWandering.forbidden(cardSource))))
         else ask(ready, ctx.actor)),
       BuildOps((ready, pending) =>
         if barred(ready, ctx.actor) then Right(Vector.empty)

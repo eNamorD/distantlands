@@ -50,10 +50,9 @@ case object ArcaneBrokers extends PaidAction(ArcaneBrokersCard.power):
   private def discardNote(states: NoteStates, player: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).flatMap(card =>
-      relic.spentRelic(states, player) match
-        case Some((spent, tokens)) => states.previous.map(step =>
-          discarded(card, NoteArg.Player(player), NoteArg.Card(spent),
-            NoteArg.Amount(NoteSupport.secrets(step, player) - tokens.secrets,
-              NoteUnit.Secret)))
-        case None => Option.when(relic.emptyHanded(states, player))(
-          bare(card, NoteArg.Player(player))))
+      relic.spentNote(states, player, bare(card, NoteArg.Player(player))) {
+        (spent, tokens, step) => discarded(card, NoteArg.Player(player),
+          NoteArg.Card(spent), NoteArg.Amount(
+            NoteSupport.secrets(step, player) - tokens.secrets,
+            NoteUnit.Secret))
+      })

@@ -19,6 +19,9 @@ trait WhenPlayedPower extends ContributingPower:
   def cardId: DenizenId
   def effect(ctx: PowerCtx): Vector[Operation]
 
+  /** The card, as the source its log lines name. */
+  final def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
+
 
   /** Fires on its card's faceup play, unless the card went to the world
     * deck before the hook: Family Wagon buried it on arrival, so it was

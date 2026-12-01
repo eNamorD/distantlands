@@ -83,7 +83,7 @@ case object Glamor extends DenizenPlan(GlamorCard, GlamorCard.power):
   private def dice(count: Int): Vector[CampaignPlanEffect] = Vector(
     CampaignPlanEffect.AddDefenseDice(count),
     CampaignPlanEffect.Run(Vector(Note(id, _ => Some(targeted(
-      PowerSourceRef.Card(cardId), NoteArg.Number(count),
+      cardSource, NoteArg.Number(count),
       NoteArg.Number(count)))))))
 
   private val takeAt: PlanUse => Vector[Operation] = use =>
@@ -125,5 +125,5 @@ case object Glamor extends DenizenPlan(GlamorCard, GlamorCard.power):
     (before, after) <- states.previous
     lost = secretsOf(before, defender) - secretsOf(after, defender)
     if lost > 0
-  yield took(PowerSourceRef.Card(cardId), NoteArg.Amount(lost,
+  yield took(cardSource, NoteArg.Amount(lost,
     NoteUnit.Secret), NoteArg.Player(defender))

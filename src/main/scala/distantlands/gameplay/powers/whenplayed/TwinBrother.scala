@@ -99,5 +99,5 @@ case object TwinBrother extends WhenPlayedPower:
       .find(_.advisers.exists(_.id == target)).map(_.player)
     if after.game.current.player(actor)
       .exists(_.advisers.exists(_.id == target))
-  yield swapped(PowerSourceRef.Card(cardId), NoteArg.Player(actor),
+  yield swapped(cardSource, NoteArg.Player(actor),
     NoteArg.Player(owner), NoteArg.Card(target))

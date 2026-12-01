@@ -32,11 +32,10 @@ case object ReliquaryRaid extends WhenPlayedPower:
   notes.borrow(ReliquaryDraws.empty)
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  private def card: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(Branch((live, _) =>
       val stocked = live.game.campaign.reliquaryInPlay.nonEmpty
-      ReliquaryDraws.steps(id, ctx.actor, card) ++
-        (if stocked then Vector(Note(id, _ => Some(took(card))))
+      ReliquaryDraws.steps(id, ctx.actor, cardSource) ++
+        (if stocked then Vector(Note(id, _ => Some(took(cardSource))))
           else Vector.empty)))

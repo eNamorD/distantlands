@@ -60,7 +60,6 @@ case object CallForHelp extends WhenPlayedPower:
 
   val cardId: DenizenId = CallForHelpCard.id
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(

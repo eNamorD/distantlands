@@ -45,4 +45,4 @@ case object Lancers extends DenizenPlan(LancersCard,
       AttackScore.rescore(use.actor),
       Note(id, states => Option.when(
         CampaignBattle.attackFacesOf(states.now).nonEmpty)(
-        Lancers.doubled(PowerSourceRef.Card(cardId)))))))
+        Lancers.doubled(cardSource))))))

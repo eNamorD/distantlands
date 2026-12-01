@@ -1,10 +1,8 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.EffectiveSuit
 import distantlands.gameplay.powerresolver.{Contribution, OperationRewrite,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 /** The shape of the Muster and Trade modifiers that waive the Supply payment
@@ -41,12 +39,7 @@ private[economy] object SuitSupplyWaiver:
       free: (ExecutableCatalog, ReadyGame, PlayerId, Vector[Answered], Suit)
         => Boolean)
       : Operation = BuildOps((ready, pending) => Right(
-    if suitOf(ready, pending, decisionId, catalog)
+    if EconomySources.chosenSuit(catalog, ready, pending.answered, decisionId)
       .exists(free(catalog, ready, pay.player, pending.answered, _))
     then Vector.empty
     else Vector[CoreOperation](pay)))
-
-  private def suitOf(ready: ReadyGame, pending: PendingTree,
-      decisionId: String, catalog: ExecutableCatalog): Option[Suit] =
-    PowerAnswers.one(pending.answered, decisionId)
-      .flatMap(EffectiveSuit.traded(catalog, ready, pending.answered, _))

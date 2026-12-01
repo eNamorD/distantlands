@@ -68,7 +68,6 @@ case object Blackmail extends WhenPlayedPower:
   override def narratedDecisions: Set[String] =
     Set(relicDecisionId, answerDecisionId)
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(

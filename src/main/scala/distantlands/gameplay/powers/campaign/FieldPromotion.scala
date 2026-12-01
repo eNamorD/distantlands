@@ -47,5 +47,5 @@ case object FieldPromotion extends DenizenPlan(FieldPromotionCard,
           Vector[CoreOperation](Gain.Warbands(user, kind,
             FieldPromotion.Warbands)))),
         Note(id, NoteSupport.gainedNote(FieldPromotion.gained,
-          PowerSourceRef.Card(cardId), user, NoteUnit.Warband,
+          cardSource, user, NoteUnit.Warband,
           NoteSupport.warbands))))))

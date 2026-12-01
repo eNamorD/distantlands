@@ -43,7 +43,6 @@ case object Dissent extends WhenPlayedPower:
 
   val cardId: DenizenId = DissentCard.id
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(Branch((live, _) => placeAll(ctx.catalog, live)))

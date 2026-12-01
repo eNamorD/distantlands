@@ -50,7 +50,6 @@ case object TrueOath extends WhenPlayedPower:
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   /** The other Beast cards `actor` rules. */
   private def others(catalog: ExecutableCatalog,

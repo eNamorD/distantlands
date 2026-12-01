@@ -1,7 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.NoteSupport
+import distantlands.catalog.{PrintedPower, Relic}
 import distantlands.model._
 
 object DemonTailCard extends Relic(RelicId("R46"), "Demon Tail", value = 69, defense = 1):
@@ -10,19 +9,5 @@ object DemonTailCard extends Relic(RelicId("R46"), "Demon Tail", value = 69, def
     text = "**ACTION:** Gain 2 Supply.")
   val powers: Vector[PrintedPower] = Vector(power)
 
-/** Demon Tail (relic R46), ACTION: burn 3 favor, then gain 2 Supply, up to
-  * the track's maximum. Its own line reads the Supply the track allowed, as
-  * Wayside Inn's does.
-  */
-case object DemonTail extends PaidAction(DemonTailCard.power):
-  val Supply: Int = 2
-  private val notes = NoteSet(id)
-  val gained: NoteKey = NoteSupport.gainedKey(notes, NoteKey.Used)
-  override def noteKeys: Vector[NoteKey] = notes.declared
-
-  def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
-      source: DecisionOptionRef)
-      : Either[OathViolation, Operation] = Right(Sequence(Vector(
-    GainSupply(player, Supply),
-    Note(id, NoteSupport.gainNote(gained, source, player, NoteUnit.Supply,
-      NoteSupport.supply)))))
+/** Demon Tail (relic R46), ACTION: burn 3 favor, then gain 2 Supply. */
+case object DemonTail extends GainsSupply(DemonTailCard.power, supply = 2)

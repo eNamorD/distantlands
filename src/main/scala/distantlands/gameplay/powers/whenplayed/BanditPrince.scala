@@ -96,10 +96,10 @@ case object BanditPrince extends WhenPlayedPower:
       val fits = sites.filter(bandits(live, _) <= banked)
       def ref(site: SiteId) = DecisionOptionRef.Site(site)
       if sites.isEmpty then Vector(Note(id, _ =>
-        Some(none(PowerSourceRef.Card(cardId)))))
+        Some(none(cardSource))))
       else if VowOfWanderingRule.holds(live, ctx.actor) then
         Vector(Note(id, _ =>
-          Some(VowOfWandering.forbidden(PowerSourceRef.Card(cardId)))))
+          Some(VowOfWandering.forbidden(cardSource))))
       else if fits.isEmpty then Vector.empty
       else
         // A site whose bandits alone outnumber the bank is shown unavailable.
@@ -135,5 +135,5 @@ case object BanditPrince extends WhenPlayedPower:
     kind <- PlayerFacts.forceKind(after, actor).toOption
     count = after.game.current.warbandsAt(site, kind)
     if count > 0 && bandits(before, site) > 0
-  yield replaced(PowerSourceRef.Card(cardId), NoteArg.Number(count),
+  yield replaced(cardSource, NoteArg.Number(count),
     NoteArg.Site(site), NoteArg.Player(actor))

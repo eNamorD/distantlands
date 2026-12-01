@@ -44,15 +44,14 @@ abstract class CitizenshipWhenPlayed(val cardId: DenizenId, val id: PowerId,
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
 
-  private def card: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     val actor = ctx.actor
     Vector(Branch((live, _) =>
       if !Imperials.role(live, actor).contains(Role.Exile) then
-        Vector(Note(id, _ => Some(notExile(card))))
+        Vector(Note(id, _ => Some(notExile(cardSource))))
       else if condition.exists(needed => !needed.meets(live, actor)) then
-        unmet.toVector.map(key => Note(id, _ => Some(key(card))))
+        unmet.toVector.map(key => Note(id, _ => Some(key(cardSource))))
       else ask(live, actor)))
 
   /** The Exile's answer: `true` to become a Citizen, offered first, shown
@@ -73,10 +72,10 @@ abstract class CitizenshipWhenPlayed(val cardId: DenizenId, val id: PowerId,
         heading = Some(s"$name: you may become a Citizen"))),
       Branch((_, pending) =>
         if answer.chosen(pending.answered).contains(true) then
-          (if takesRelic then ReliquaryDraws.steps(id, actor, card)
+          (if takesRelic then ReliquaryDraws.steps(id, actor, cardSource)
             else Vector.empty) ++ Vector(Citizenship.become(actor),
-            Note(id, roleNotes.became(_, actor, card)))
-        else Vector(Note(id, _ => Some(declined(card))))))
+            Note(id, roleNotes.became(_, actor, cardSource)))
+        else Vector(Note(id, _ => Some(declined(cardSource))))))
 
 object CitizenshipWhenPlayed:
   /** A card's condition beyond being an Exile, and the line when it is not

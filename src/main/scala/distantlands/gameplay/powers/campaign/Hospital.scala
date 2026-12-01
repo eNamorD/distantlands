@@ -145,5 +145,5 @@ case object Hospital extends DenizenPlan(HospitalCard, HospitalCard.power):
     count = after.game.current.warbandsAt(site, kind) -
       before.game.current.warbandsAt(site, kind)
     if count > 0
-  yield Hospital.placed(PowerSourceRef.Card(cardId), NoteArg.Number(count),
+  yield Hospital.placed(cardSource, NoteArg.Number(count),
     NoteArg.Player(user), NoteArg.Site(site))

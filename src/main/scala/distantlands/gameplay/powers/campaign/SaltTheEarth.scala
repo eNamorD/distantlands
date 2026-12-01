@@ -112,5 +112,5 @@ case object SaltTheEarth extends DenizenPlan(SaltTheEarthCard,
     gone = SaltTheEarth.cardsAt(before, site)
       .filterNot(SaltTheEarth.cardsAt(after, site).contains)
     if gone.nonEmpty
-  yield SaltTheEarth.buried(PowerSourceRef.Card(cardId), NoteArg.Cards(gone),
+  yield SaltTheEarth.buried(cardSource, NoteArg.Cards(gone),
     NoteArg.Site(site))

@@ -98,7 +98,7 @@ case object ArcaneArmor extends DenizenPlan(ArcaneArmorCard,
       .filter(_ > 0).toVector.flatMap(count => Vector[Operation](
         SetDieFaces(CampaignIds.defensePool,
           Vector.fill(count)(DefenseDieFace.TwoShields)),
-        Note(id, _ => Some(set(PowerSourceRef.Card(cardId),
+        Note(id, _ => Some(set(cardSource,
           NoteArg.Number(count)))))))
 
   /** The dice the defense pool holds. */

@@ -53,17 +53,16 @@ case object WarTortoise extends DenizenPlan(WarTortoiseCard,
 
   /** The card its lines name. `BattlePlan.source` is the rule source, so
     * this takes another name. */
-  private def lineSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   override def later: Map[PowerWindow, PlanUse => Vector[Operation]] = Map(
     PowerWindow.CampaignAttackResult -> (use =>
       if use.side != CampaignPlanSide.Defender then Vector.empty
       else Vector(AttackScore.rescore(use.actor),
         Note(id, states => Option.when(AttackScore.skullRolled(states.now))(
-          WarTortoise.attack(lineSource))))),
+          WarTortoise.attack(cardSource))))),
     PowerWindow.CampaignDefenseResult -> (use =>
       if use.side != CampaignPlanSide.Attacker then Vector.empty
       else Vector(DefenseScore.rescore(use.actor),
         Note(id, states => Option.when(DefenseScore.faces(states.now)
           .contains(DefenseDieFace.TwoShields))(
-          WarTortoise.defense(lineSource))))))
+          WarTortoise.defense(cardSource))))))
