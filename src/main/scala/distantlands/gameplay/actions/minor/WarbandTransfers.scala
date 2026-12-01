@@ -1,6 +1,6 @@
 package distantlands.gameplay.actions.minor
 
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.{ImperialLaws, ProcedureNotes}
 import distantlands.model._
 import distantlands.model.OathViolation._
@@ -17,6 +17,14 @@ object WarbandTransfers:
   val confirmDecisionId: String = "minor.transfer-confirm"
   val give: DecisionOptionRef.Button = DecisionOptionRef.Button("give")
   val take: DecisionOptionRef.Button = DecisionOptionRef.Button("take")
+  /** The other Imperial player the warbands move with. */
+  private val partnering = AskOne(partnerDecisionId, OptionKind.player)
+  /** The way the warbands move, `give` or `take`, each option reshaped by
+    * `shown`; the reading does not depend on it. */
+  private def transferWay(shown: (DecisionOptionRef.Button, DecisionOption)
+      => DecisionOption = (_, option) => option) = AskOne(directionDecisionId,
+    OptionKind.buttons((give, give, "Give warbands"),
+      (take, take, "Take warbands")).shownAs(shown))
 
   private val notes = NoteSet(ProcedureNotes.id(ActionRef.TransferWarbands))
   /** "Gave 3 warbands to {Blue}". */
@@ -72,17 +80,14 @@ object WarbandTransfers:
 
   private def tree(ready: ReadyGame, actor: PlayerId): Operation =
     Sequence(Vector(
-      Decide(partnerDecisionId, actor, DecisionQuery.ChooseOne(
-        partners(ready, actor).map(other =>
-          DecisionOption.Player(DecisionOptionRef.Player(other))),
-        heading = Some("Transfer warbands with")),
-        presentation = DecisionPresentation.Panel),
+      partnering.ask(actor, partners(ready, actor))(DecisionQuery.ChooseOne(_,
+        heading = Some("Transfer warbands with")))
+        .copy(presentation = DecisionPresentation.Panel),
       Branch((live, pending) => partner(pending.answered).toVector.map(
-        other => Decide(directionDecisionId, actor, DecisionQuery.ChooseOne(
-          Vector(way(live, actor, other, give, "Give warbands"),
-            way(live, actor, other, take, "Take warbands")),
-          heading = Some("Transfer warbands")),
-          presentation = DecisionPresentation.Panel))),
+        other => transferWay(way(live, actor, other))
+          .ask(actor, Vector(give, take))(DecisionQuery.ChooseOne(_,
+            heading = Some("Transfer warbands")))
+          .copy(presentation = DecisionPresentation.Panel))),
       Branch((live, pending) => (for
         other <- partner(pending.answered)
         picked <- direction(pending.answered)
@@ -129,9 +134,8 @@ object WarbandTransfers:
         Vector(ConsentAsk(other, Vector(ImperialLaws.warbandTransfers))),
         Vector(key)))
 
-  private def way(ready: ReadyGame, actor: PlayerId, other: PlayerId,
-      ref: DecisionOptionRef.Button, label: String): DecisionOption =
-    val option = DecisionOption.Button(ref, label)
+  private def way(ready: ReadyGame, actor: PlayerId, other: PlayerId)(
+      ref: DecisionOptionRef.Button, option: DecisionOption): DecisionOption =
     if available(ready, actor, other, ref) > 0 then option
     else DecisionOption.Unavailable(option, OptionReason.Written(
       if ref == give then "No warbands on your board"
@@ -153,10 +157,7 @@ object WarbandTransfers:
       if ref == give then theirs else mine)
 
   private def partner(answered: Vector[Answered]): Option[PlayerId] =
-    answered.collectFirst {
-      case Answered(`partnerDecisionId`, DecisionAnswer.ChooseOneAnswer(
-          DecisionOptionRef.Player(other)), _) => other
-    }
+    partnering.chosen(answered)
 
   private def amount(answered: Vector[Answered]): Option[Int] =
     answered.collectFirst {
@@ -165,11 +166,7 @@ object WarbandTransfers:
     }
 
   private def direction(answered: Vector[Answered])
-      : Option[DecisionOptionRef.Button] = answered.collectFirst {
-    case Answered(`directionDecisionId`, DecisionAnswer.ChooseOneAnswer(
-        picked: DecisionOptionRef.Button), _) if picked == give ||
-        picked == take => picked
-  }
+      : Option[DecisionOptionRef.Button] = transferWay().chosen(answered)
 
   /** How many warbands moved, read off the actor's board, and whom with. */
   private def transferredNote(actor: PlayerId)(states: NoteStates)

@@ -1,7 +1,7 @@
 package distantlands.gameplay.phases.wake
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.setup.SetupAdviserSteps
@@ -37,9 +37,8 @@ object QuestFirstWakeProcedure:
   def revealDecisionId(player: PlayerId): String =
     s"${placeDecisionId(player)}.reveal"
   /** The site `player` places their pawn at. */
-  private def placing(player: PlayerId) = LookupOne[SiteId](
-    placeDecisionId(player), site =>
-      DecisionOption.Site(DecisionOptionRef.Site(site)))
+  private def placing(player: PlayerId) =
+    AskOne(placeDecisionId(player), OptionKind.site)
 
   private val procedure = TriggeredProcedureRef.QuestFirstWake
   private val noteId = ProcedureNotes.id(procedure)
@@ -72,7 +71,7 @@ object QuestFirstWakeProcedure:
         placing(actor).ask(actor, sites)(DecisionQuery.ChooseOne(_,
           heading = Some("Place your pawn at any site"),
           confirmVerb = Some("Place your pawn at"))),
-        BuildOps((_, pending) => placing(actor).chosen(pending.answered, sites)
+        BuildOps((_, pending) => placing(actor).chosen(pending.answered)
           .toRight(OathViolation.InvalidEventOrder(
             s"no placement is recorded for ${placeDecisionId(actor)}"))
           .map(at => Vector(Move(Piece.Pawn(actor),

@@ -1,7 +1,7 @@
 package distantlands.gameplay.actions.minor
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.{ImperialLaws, ProcedureNotes,
   VowOfWanderingRule}
 import distantlands.model._
@@ -27,6 +27,14 @@ object MinorActionProcedures:
   val amountDecisionId: String = "minor.warbands-amount"
   val toSite: DecisionOptionRef.Button = DecisionOptionRef.Button("to-site")
   val toBoard: DecisionOptionRef.Button = DecisionOptionRef.Button("to-board")
+  /** The facedown relic to reveal. */
+  private val revealing = AskOne(relicDecisionId, OptionKind.relic)
+  /** The way the warbands move, `toSite` or `toBoard`, each option reshaped
+    * by `shown`; the reading does not depend on it. */
+  private def direction(shown: (DecisionOptionRef.Button, DecisionOption)
+      => DecisionOption = (_, option) => option) = AskOne(directionDecisionId,
+    OptionKind.buttons((toSite, toSite, "To your site"),
+      (toBoard, toBoard, "To your board")).shownAs(shown))
 
   /** One set per procedure, because each is held to its own declared keys.
     * `NoteSet` is read through a `def`, so these are plain `val`s. */
@@ -116,16 +124,12 @@ object MinorActionProcedures:
   /** The relic to reveal, then its reveal. */
   private def revealTree(ready: ReadyGame, actor: PlayerId): Operation =
     Sequence(Vector(
-      Decide(relicDecisionId, actor, DecisionQuery.ChooseOne(
-        facedownRelics(ready, actor).map(id =>
-          DecisionOption.Relic(DecisionOptionRef.Relic(id))),
-        heading = Some("Choose a relic to reveal")),
-        presentation = DecisionPresentation.Panel),
-      BuildOps((_, pending) => Right(pending.answered.collectFirst {
-        case Answered(`relicDecisionId`, DecisionAnswer.ChooseOneAnswer(
-            DecisionOptionRef.Relic(id)), _) =>
-          Reveal(id, Location.PlayArea(actor))
-      }.toVector), required = true),
+      revealing.ask(actor, facedownRelics(ready, actor))(
+        DecisionQuery.ChooseOne(_, heading = Some("Choose a relic to reveal")))
+        .copy(presentation = DecisionPresentation.Panel),
+      BuildOps((_, pending) => Right(revealing.chosen(pending.answered)
+        .map(id => Reveal(id, Location.PlayArea(actor))).toVector),
+        required = true),
       // After the reveal, so `previous` is the step that turned the relic:
       // a reveal a power removed turns nothing and writes no line, as the
       // rule this replaced posted none without a recorded `Reveal`. This
@@ -137,10 +141,7 @@ object MinorActionProcedures:
   private def revealedNote(actor: PlayerId)(states: NoteStates)
       : Option[LogNote] = for
     (before, after) <- states.previous
-    relic <- states.answered.collectFirst {
-      case Answered(`relicDecisionId`, DecisionAnswer.ChooseOneAnswer(
-          DecisionOptionRef.Relic(id)), _) => id
-    }
+    relic <- revealing.chosen(states.answered)
     if faceup(after, actor, relic) && !faceup(before, actor, relic)
   yield revealed.sourceless(NoteArg.Card(relic))
 
@@ -153,11 +154,9 @@ object MinorActionProcedures:
   /** The way, then how many, then the move. */
   private def moveTree(ready: ReadyGame, actor: PlayerId): Operation =
     Sequence(Vector(
-      Decide(directionDecisionId, actor, DecisionQuery.ChooseOne(
-        Vector(way(ready, actor, toSite, "To your site"),
-          way(ready, actor, toBoard, "To your board")),
-        heading = Some("Move warbands")),
-        presentation = DecisionPresentation.Panel),
+      direction(way(ready, actor)).ask(actor, Vector(toSite, toBoard))(
+        DecisionQuery.ChooseOne(_, heading = Some("Move warbands")))
+        .copy(presentation = DecisionPresentation.Panel),
       Branch((live, pending) => chosenWay(pending.answered).toVector
         .flatMap(picked => most(live, actor, picked).toOption.toVector
           .map(max => Decide(amountDecisionId, actor,
@@ -190,9 +189,8 @@ object MinorActionProcedures:
   yield (if way == toSite then movedToSite else movedFromSite)
     .sourceless(NoteArg.Number(moved), NoteArg.Site(site))
 
-  private def way(ready: ReadyGame, actor: PlayerId,
-      ref: DecisionOptionRef.Button, label: String): DecisionOption =
-    val option = DecisionOption.Button(ref, label)
+  private def way(ready: ReadyGame, actor: PlayerId)(
+      ref: DecisionOptionRef.Button, option: DecisionOption): DecisionOption =
     most(ready, actor, ref).fold(
       reason => DecisionOption.Unavailable(option,
         OptionReason.Written(reason)),
@@ -225,11 +223,7 @@ object MinorActionProcedures:
             Vector(eyeKey(actor))))
 
   private def chosenWay(answered: Vector[Answered])
-      : Option[DecisionOptionRef.Button] = answered.collectFirst {
-    case Answered(`directionDecisionId`,
-        DecisionAnswer.ChooseOneAnswer(picked), _)
-        if picked == toSite || picked == toBoard => picked
-  }.collect { case button: DecisionOptionRef.Button => button }
+      : Option[DecisionOptionRef.Button] = direction().chosen(answered)
 
   /** The most warbands that may move `way`, or why none may. To the site,
     * the actor must rule it, hold warbands on the board and not be bound by

@@ -1,7 +1,7 @@
 package distantlands.gameplay.oathkeeper
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.model._
 
@@ -25,8 +25,7 @@ import distantlands.model._
 object OathkeeperProcedure:
   val recipientDecisionId: String = "oathkeeper.recipient"
   /** The leader who takes the title. */
-  private val recipient = LookupOne[PlayerId](recipientDecisionId, player =>
-    DecisionOption.Player(DecisionOptionRef.Player(player)))
+  private val recipient = AskOne(recipientDecisionId, OptionKind.player)
 
   private val notes =
     NoteSet(ProcedureNotes.id(TriggeredProcedureRef.Oathkeeper))
@@ -56,7 +55,7 @@ object OathkeeperProcedure:
           heading = Some("Choose the Oathkeeper"))),
         // Nothing is asked between the question and this read, so the
         // latest recipient answer is the last answer.
-        BuildOps((_, pending) => recipient.latest(pending.answered, candidates)
+        BuildOps((_, pending) => recipient.latest(pending.answered)
           .map(chosen => Vector[CoreOperation](SetOathkeeper(Some(chosen))))
           .toRight(OathViolation.InvalidEventOrder(
             "no Oathkeeper recipient answer is recorded"))),
