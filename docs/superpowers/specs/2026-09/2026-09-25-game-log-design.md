@@ -570,7 +570,9 @@ lighter treatment, with no separator character.
 
 The current turn headline sticks to the pane's top edge while its lines
 scroll under it, so the reader always knows whose turn the visible lines
-belong to.
+belong to. Round headlines stick in the pane too, so the Chronicle Phase
+headline, which falls under no turn, covers the last turn's headline
+(changed 2026-12-01: the last turn's name stayed stuck over the Chronicle).
 
 The pane sticks to the bottom: when the reader is within a few pixels of the
 end and new entries arrive, it stays at the end. When the reader has scrolled

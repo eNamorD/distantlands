@@ -961,7 +961,8 @@ procedures, state-based changes and headlines stand outside any band, and the
 "Since you last looked" rule splits a band in two. Three reading aids sit on
 that list.
 The current turn's headline sticks to the pane's top edge on the Pane fill,
-so the lines under it scroll beneath their turn. Where the reader left off,
+so the lines under it scroll beneath their turn. Round headlines stick too,
+so the Chronicle Phase headline, which has no turn, covers the last turn's. Where the reader left off,
 "Since you last looked" is a Brass Label rule across the list, its lines in
 Brass Line. While the reader is scrolled up, a Control-face "New" chip
 rides the list's bottom edge; like the stuck headline it sits past the
