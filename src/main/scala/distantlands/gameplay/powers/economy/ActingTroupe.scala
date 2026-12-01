@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog}
-import distantlands.gameplay.{ActingTroupeCard, LookupOne, PowerAccess}
+import distantlands.gameplay.{ActingTroupeCard, AskOne, OptionKind,
+  PowerAccess}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution}
 import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
@@ -37,8 +38,9 @@ case object ActingTroupe extends SelectedModifier, AsksOnSelection:
   override def narratedDecisions: Set[String] =
     Set(ActingTroupeCard.suitDecision)
   /** The suit the Troupe acts as. */
-  private val acting = LookupOne[Suit](ActingTroupeCard.suitDecision, suit =>
-    DecisionOption.Button(ActingTroupeCard.button(suit), suit.toString))
+  private val acting = AskOne(ActingTroupeCard.suitDecision,
+    OptionKind.buttons(ActingTroupeCard.suits.map(suit =>
+      (suit, ActingTroupeCard.button(suit), suit.toString))*))
 
   /** Only as its user's faceup adviser, never from a site. */
   override def selectable(ready: ReadyGame, actor: PlayerId): Boolean =
@@ -53,7 +55,7 @@ case object ActingTroupe extends SelectedModifier, AsksOnSelection:
 
   private def actedNote(states: NoteStates): Option[LogNote] =
     val troupe = NoteArg.Card(cardId)
-    acting.chosen(states.answered, ActingTroupeCard.suits).collect {
+    acting.chosen(states.answered).collect {
       case Suit.Beast => actedBeast(PowerSourceRef.Card(cardId), troupe)
       case Suit.Order => actedOrder(PowerSourceRef.Card(cardId), troupe)
     }

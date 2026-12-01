@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
-import distantlands.gameplay.{LookupOne, RevealedVisions, TurnOrder}
+import distantlands.gameplay.{AskOne, OptionKind, RevealedVisions,
+  TurnOrder}
 import distantlands.gameplay.actions.PlacementLimit
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
@@ -121,15 +122,14 @@ case object FalseProphetClaim extends ExecutedTrigger:
     // In turn order from the current player, who chooses (rule 15.3).
     val ordered = TurnOrder.from(batch.now, current)
       .filter(claimants.contains)
-    val claimant = LookupOne[PlayerId](chooserId, player =>
-      DecisionOption.Player(DecisionOptionRef.Player(player)))
+    val claimant = AskOne(chooserId, OptionKind.player)
     val choose = Option.when(ordered.size > 1)(claimant.ask(current, ordered)(
       DecisionQuery.ChooseOne(_,
         heading = Some("False Prophet: choose who plays the Vision"))))
       .toVector
     def player(pending: PendingTree): Option[PlayerId] =
       if ordered.size == 1 then ordered.headOption
-      else claimant.chosen(pending.answered, ordered)
+      else claimant.chosen(pending.answered)
     val play = Branch((now, pending) => player(pending).toVector.map(
       claimant => CardPlayProcedure.unchecked(batch.catalog, now, claimant,
         vision, CardPlayProcedure.Origin.DiscardPile(pile),

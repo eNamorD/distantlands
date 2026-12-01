@@ -2,7 +2,8 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport,
+  OptionKind}
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
 import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier}
@@ -38,10 +39,8 @@ case object Defame extends SelectedModifier:
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("skip")
   val Burned: Int = 1
   /** The player to burn from, or `None` to skip. */
-  private val burnFrom = LookupOne[Option[PlayerId]](decisionId, {
-    case Some(player) => DecisionOption.Player(DecisionOptionRef.Player(player))
-    case None => DecisionOption.Button(skip, "Skip")
-  })
+  private val burnFrom =
+    AskOne(decisionId, OptionKind.player.orButton(skip, "Skip"))
   private val notes = NoteSet(id)
   /** "Burned {1 favor} from {Blue}'s board." */
   val burned: NoteKey = notes.key("burned", Vector(NotePart.Text("Burned "),
@@ -69,9 +68,9 @@ case object Defame extends SelectedModifier:
       Vector(
         burnFrom.ask(actor, choices)(DecisionQuery.ChooseOne(_,
           heading = Some("Defame: burn 1 favor from a player's board"))),
-        BuildOps((_, pending) => burnFrom.required(pending.answered, choices)
+        BuildOps((_, pending) => burnFrom.required(pending.answered)
           .map(burn(actor, _))),
-        Note(id, burnedNote(choices))))
+        Note(id, burnedNote)))
 
   private def discordSource(catalog: ExecutableCatalog,
       ready: ReadyGame, pending: PendingTree)
@@ -86,9 +85,8 @@ case object Defame extends SelectedModifier:
       Some(actor)))
 
   /** The favor the burn's step took from the chosen board. */
-  private def burnedNote(choices: Vector[Option[PlayerId]])(
-      states: NoteStates): Option[LogNote] = for
-    target <- burnFrom.chosen(states.answered, choices).flatten
+  private def burnedNote(states: NoteStates): Option[LogNote] = for
+    target <- burnFrom.chosen(states.answered).flatten
     step <- states.previous
     amount = -NoteSupport.favor(step, target)
     if amount > 0

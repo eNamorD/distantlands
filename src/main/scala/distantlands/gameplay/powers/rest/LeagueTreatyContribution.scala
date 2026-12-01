@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.rest
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.{LookupOne, CardRule}
+import distantlands.gameplay.{AskOne, CardRule, OptionKind}
 import distantlands.gameplay.powers.CatalogResolution
 import distantlands.gameplay.powerresolver._
 import distantlands.model._
@@ -48,16 +48,13 @@ case object LeagueTreatyContribution extends ContributingPower:
       card: DenizenId): String = stem(ready, rester, site, card) + "-distribution"
 
   /** The bank to send the region's favor to, or `None` to decline. */
-  private def sending(decision: String) = LookupOne[Option[Suit]](decision, {
-    case Some(suit) =>
-      DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))
-    case None =>
-      DecisionOption.Button(DecisionOptionRef.Button(Decline), "Decline")
-  })
+  private def sending(decision: String) = AskOne(decision,
+    OptionKind.favorBank.orButton(DecisionOptionRef.Button(Decline),
+      "Decline"))
   private val banks: Vector[Option[Suit]] = Suit.all.map(Some(_)) :+ None
 
   private def chosenBank(answered: Vector[Answered], decision: String)
-      : Option[Suit] = sending(decision).chosen(answered, banks).flatten
+      : Option[Suit] = sending(decision).chosen(answered).flatten
 
   private def amounts(pending: PendingTree, decision: String)
       : Either[OathViolation, Map[Suit, Int]] = pending.answered.collectFirst {

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower, SiteOnly}
-import distantlands.gameplay.{LookupMany, PowerAccess}
+import distantlands.gameplay.{AskMany, OptionKind, PowerAccess}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.actions.VowOfWanderingRule
@@ -35,8 +35,7 @@ case object Garrison extends WhenPlayedPower:
     PowerAccess.ruledSites(ready, actor).toVector.sortBy(_.value)
 
   /** The sites that each receive a warband. */
-  private val receiving = LookupMany[SiteId](decisionId, site =>
-    DecisionOption.Site(DecisionOptionRef.Site(site)))
+  private val receiving = AskMany(decisionId, OptionKind.site)
 
   private def gain(ready: ReadyGame, actor: PlayerId)
       : Either[OathViolation, Vector[CoreOperation]] =
@@ -64,16 +63,14 @@ case object Garrison extends WhenPlayedPower:
       chosen <-
         if held >= sites.size then Right(sites)
         else if held == 0 then Right(Vector.empty[SiteId])
-        else answered(pending, sites)
+        else answered(pending)
     yield chosen.map(site => Move(Piece.Warbands(kind, 1),
       PositionedLocation(Location.PlayArea(actor)),
       PositionedLocation(Location.Site(site))))
 
-  /** The sites answered, among `sites`, the ruled sites the question
-    * offered: nothing has changed since. */
-  private def answered(pending: PendingTree, sites: Vector[SiteId])
+  private def answered(pending: PendingTree)
       : Either[OathViolation, Vector[SiteId]] =
-    receiving.chosen(pending.answered, sites).toRight(
+    receiving.chosen(pending.answered).toRight(
       OathViolation.InvalidEventOrder("no Garrison site choice is recorded"))
 
   private val notes = NoteSet(id)

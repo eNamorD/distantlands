@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.search
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powerresolver.AsksOnSelection
 import distantlands.model._
 
@@ -43,14 +43,12 @@ case object Bracken extends SearchDiscards, AsksOnSelection:
   val top: DecisionOptionRef.Button = DecisionOptionRef.Button("top")
   val bottom: DecisionOptionRef.Button = DecisionOptionRef.Button("bottom")
   /** The region whose discard pile takes the discards. */
-  private val pile = LookupOne[Region](pileDecision, region =>
-    DecisionOption.Button(pileRef(region),
-      SearchSource.name(SearchSource.RegionalDiscard(region))))
+  private val pile = AskOne(pileDecision, OptionKind.buttons(
+    Region.all.map(region => (region, pileRef(region),
+      SearchSource.name(SearchSource.RegionalDiscard(region))))*))
   /** The end of the pile they go to. */
-  private val position = LookupOne[StackPosition](positionDecision, {
-    case StackPosition.Top => DecisionOption.Button(top, "Top")
-    case _ => DecisionOption.Button(bottom, "Bottom")
-  })
+  private val position = AskOne(positionDecision, OptionKind.buttons(
+    (StackPosition.Top, top, "Top"), (StackPosition.Bottom, bottom, "Bottom")))
   private val ends: Vector[StackPosition] =
     Vector(StackPosition.Top, StackPosition.Bottom)
 
@@ -81,8 +79,8 @@ case object Bracken extends SearchDiscards, AsksOnSelection:
   /** The pile and the end the answers chose. */
   private def destination(answered: Vector[Answered])
       : Option[(Region, StackPosition)] = for
-    region <- pile.latest(answered, Region.all)
-    end <- position.latest(answered, ends)
+    region <- pile.latest(answered)
+    end <- position.latest(answered)
   yield (region, end)
 
   def redirected(ready: ReadyGame, answered: Vector[Answered],
@@ -98,8 +96,8 @@ case object Bracken extends SearchDiscards, AsksOnSelection:
 
   private def sentNote(states: NoteStates): Option[LogNote] =
     for
-      region <- pile.chosen(states.answered, Region.all)
-      end <- position.chosen(states.answered, ends)
+      region <- pile.chosen(states.answered)
+      end <- position.chosen(states.answered)
       key = if end == StackPosition.Top then discardsTop else discardsBottom
     yield key(PowerSourceRef.Card(cardId),
       NoteArg.Pile(SearchSource.RegionalDiscard(region)))

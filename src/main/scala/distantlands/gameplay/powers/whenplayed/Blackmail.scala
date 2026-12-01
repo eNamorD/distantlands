@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.action.PawnMoves
 import distantlands.gameplay.powers.targeting.LostTongue
@@ -58,11 +58,11 @@ case object Blackmail extends WhenPlayedPower:
   private val lostTongue = LostTongue
 
   /** The relic to take. */
-  private val demand = LookupOne[Target](relicDecisionId, _.option)
+  private val demand = AskOne(relicDecisionId,
+    OptionKind.relic.or(OptionKind.relicSlot))
   /** The holder's answer: `true` gives the favor. Give is offered first. */
-  private val paying = LookupOne[Boolean](answerDecisionId, pays =>
-    if pays then DecisionOption.Button(pay, s"Give $Price favor")
-    else DecisionOption.Button(handOver, "Hand over the relic"))
+  private val paying = AskOne(answerDecisionId, OptionKind.yesNo(pay,
+    s"Give $Price favor", handOver, "Hand over the relic"))
   private val answers: Vector[Boolean] = Vector(true, false)
 
   override def narratedDecisions: Set[String] =
@@ -80,11 +80,12 @@ case object Blackmail extends WhenPlayedPower:
   /** One relic the actor may choose: its holder, its slot and its state. */
   private final case class Target(owner: PlayerId, slot: Int,
       relic: RelicState):
-    def option: DecisionOption = relic.orientation match
-      case Orientation.FaceUp =>
-        DecisionOption.Relic(DecisionOptionRef.Relic(relic.id))
-      case Orientation.FaceDown =>
-        DecisionOption.RelicSlot(DecisionOptionRef.RelicSlot(owner, slot))
+    /** The relic by its id faceup, by its slot facedown. */
+    def key: Either[RelicId, DecisionOptionRef.RelicSlot] =
+      relic.orientation match
+        case Orientation.FaceUp => Left(relic.id)
+        case Orientation.FaceDown =>
+          Right(DecisionOptionRef.RelicSlot(owner, slot))
 
   /** The relics of the other players at the actor's site that Lost Tongue
     * leaves takeable, in seat then relic order. */
@@ -100,16 +101,14 @@ case object Blackmail extends WhenPlayedPower:
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     targets(catalog, ready, actor) match
       case Vector() => Vector(Note(id, _ => Some(none(cardSource))))
-      case found => Vector(demand.ask(actor, found)(DecisionQuery.ChooseOne(_,
-        heading = Some(
+      case found => Vector(demand.ask(actor, found.map(_.key))(
+        DecisionQuery.ChooseOne(_, heading = Some(
           "Blackmail: choose a relic held by a player at your site"))))
 
-  /** Nothing changes before the settlement, so the targets are those the
-    * relic question offered. */
   private def chosen(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
-      : Option[Target] =
-    demand.chosen(pending.answered, targets(catalog, ready, actor))
+      : Option[Target] = demand.chosen(pending.answered)
+    .flatMap(key => targets(catalog, ready, actor).find(_.key == key))
 
   /** The holder's question, when they hold the price. */
   private def askHolder(catalog: ExecutableCatalog,
@@ -127,7 +126,7 @@ case object Blackmail extends WhenPlayedPower:
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Vector[Operation] =
     chosen(catalog, ready, actor, pending).toVector.flatMap { target =>
-      if paying.chosen(pending.answered, answers).contains(true) then Vector(
+      if paying.chosen(pending.answered).contains(true) then Vector(
         BuildOps((_, _) => Right(Vector(Give(Piece.Favor(Price), target.owner,
           Location.PlayArea(target.owner), Location.PlayArea(actor))))),
         Note(id, paidNote(_, actor, target)))

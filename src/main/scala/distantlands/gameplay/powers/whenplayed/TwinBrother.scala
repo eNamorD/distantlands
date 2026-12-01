@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, EffectiveSuit}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.model._
 
@@ -45,11 +45,8 @@ case object TwinBrother extends WhenPlayedPower:
   private final case class Candidate(owner: PlayerId, card: DenizenId)
 
   /** The adviser to swap with, or `None` to keep Twin Brother. */
-  private val swapping = LookupOne[Option[Candidate]](decisionId, {
-    case Some(candidate) =>
-      DecisionOption.Denizen(DecisionOptionRef.Denizen(candidate.card))
-    case None => DecisionOption.Button(keep, "Keep Twin Brother")
-  })
+  private val swapping =
+    AskOne(decisionId, OptionKind.denizen.orButton(keep, "Keep Twin Brother"))
 
   val cardId: DenizenId = TwinBrotherCard.id
 
@@ -60,18 +57,14 @@ case object TwinBrother extends WhenPlayedPower:
     Vector(Branch((live, _) =>
       val found = candidates(ctx.catalog, live, actor)
       if found.isEmpty then Vector.empty
-      else
-        val choices = found.map(Some(_)) :+ None
-        def chosen(answered: Vector[Answered]): Option[Option[Candidate]] =
-          swapping.chosen(answered, choices)
-        Vector(
-          swapping.ask(actor, choices)(DecisionQuery.ChooseOne(_,
+      else Vector(
+        swapping.ask(actor, found.map(each => Some(each.card)) :+ None)(
+          DecisionQuery.ChooseOne(_,
             heading = Some("Twin Brother: swap it for another player's " +
               "faceup nomad adviser?"))),
-          BuildOps((_, pending) => swap(actor, chosen(pending.answered)),
-            required = true),
-          Note(id, states =>
-            swappedNote(actor, chosen(states.answered).flatten)(states)))))
+        BuildOps((ready, pending) => swap(ctx.catalog, ready, actor, pending),
+          required = true),
+        Note(id, swappedNote(actor)))))
 
   private def candidates(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Candidate] =
@@ -82,22 +75,25 @@ case object TwinBrother extends WhenPlayedPower:
       if EffectiveSuit.of(catalog, ready, card).contains(Suit.Nomad)
     yield Candidate(held.player, card)
 
-  /** The swap with the chosen adviser, nothing when Twin Brother is kept.
-    * Nothing has changed since the question, so the adviser is where it
-    * was offered. */
-  private def swap(actor: PlayerId, chosen: Option[Option[Candidate]])
-      : Either[OathViolation, Vector[CoreOperation]] = chosen match
-    case Some(None) => Right(Vector.empty)
-    case Some(Some(target)) => Right(Vector(Swap(cardId,
-      PositionedLocation(Location.PlayArea(actor)), target.card,
-      PositionedLocation(Location.PlayArea(target.owner)))))
-    case None => Left(OathViolation.InvalidEventOrder(
-      "no Twin Brother choice is recorded"))
+  private def swap(catalog: ExecutableCatalog,
+      ready: ReadyGame, actor: PlayerId, pending: PendingTree)
+      : Either[OathViolation, Vector[CoreOperation]] =
+    swapping.chosen(pending.answered) match
+      case Some(None) => Right(Vector.empty)
+      case Some(Some(target)) =>
+        candidates(catalog, ready, actor).find(_.card == target)
+          .toRight(OathViolation
+          .InvalidEventOrder(s"${target.value} is not a nomad adviser Twin " +
+            "Brother can swap with")).map(chosen => Vector(Swap(cardId,
+          PositionedLocation(Location.PlayArea(actor)), chosen.card,
+          PositionedLocation(Location.PlayArea(chosen.owner)))))
+      case None => Left(OathViolation.InvalidEventOrder(
+        "no Twin Brother choice is recorded"))
 
   /** Written only when the actor now holds the chosen card. */
-  private def swappedNote(actor: PlayerId, chosen: Option[Candidate])(
-      states: NoteStates): Option[LogNote] = for
-    target <- chosen.map(_.card)
+  private def swappedNote(actor: PlayerId)(states: NoteStates)
+      : Option[LogNote] = for
+    target <- swapping.chosen(states.answered).flatten
     (before, after) <- states.previous
     owner <- before.game.current.players
       .find(_.advisers.exists(_.id == target)).map(_.player)

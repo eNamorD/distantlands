@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.RuledCards
 import distantlands.gameplay.powers.cardplay.FavorBankChoice
@@ -42,8 +42,7 @@ case object FabledFeast extends WhenPlayedPower:
     NotePart.Text(" ruled no Hearth card.")))
 
   /** The bank to take from. */
-  private val bank = LookupOne[Suit](decisionId, suit =>
-    DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+  private val bank = AskOne(decisionId, OptionKind.favorBank)
 
   /** The question, when two or more banks hold favor. */
   private def ask(actor: PlayerId, banks: Vector[Suit], count: Int)
@@ -52,14 +51,16 @@ case object FabledFeast extends WhenPlayedPower:
     else Vector(bank.ask(actor, banks)(DecisionQuery.ChooseOne(_,
       heading = Some(s"Fabled Feast: take $count favor from one bank"))))
 
-  /** The gain from the only stocked bank, or from the bank answered. The
-    * banks are as the question found them: nothing has changed since. */
+  /** The gain from the only stocked bank, or from the bank answered. */
   private def take(ready: ReadyGame, actor: PlayerId, pending: PendingTree,
       count: Int): Either[OathViolation, Vector[CoreOperation]] =
     val banks = FavorBankChoice.stocked(ready)
     val taken = banks match
       case Vector(only) => Right(only)
-      case _ => bank.required(pending.answered, banks)
+      case _ => bank.required(pending.answered).flatMap(suit =>
+        Either.cond(banks.contains(suit), suit, OathViolation.InvalidEventOrder(
+          s"${DecisionOptionRef.FavorBank(suit).wireId} is not a bank that " +
+            "holds favor")))
     taken.map(suit => Vector(Gain.Favor(actor, suit, count)))
 
   val cardId: DenizenId = FabledFeastCard.id

@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.{ProcedureNotes, VisionRules}
 import distantlands.gameplay.powers.OathkeeperGoalChoice
 import distantlands.model._
@@ -14,8 +14,7 @@ object SwearOath:
   val goalDecisionId: String = "chronicle.swear-oath.goal"
   /** Which Vision won, when the winner met several at once. */
   val visionDecisionId: String = "chronicle.swear-oath.vision"
-  private val vision = LookupOne[VisionId](visionDecisionId, id =>
-    DecisionOption.Vision(DecisionOptionRef.Vision(id)))
+  private val vision = AskOne(visionDecisionId, OptionKind.vision)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
   private val notes = NoteSet(noteId)
@@ -33,9 +32,9 @@ object SwearOath:
         Vector(
           goal.ask(holder, OathkeeperGoal.all)(DecisionQuery.ChooseOne(_,
             heading = Some("Swear an Oath"))),
-          BuildOps((live, pending) => goal.required(pending.answered,
-            OathkeeperGoal.all).flatMap(OathkeeperGoalChoice.setTo(live, _,
-              Set.empty)), required = true)))),
+          BuildOps((live, pending) => goal.required(pending.answered)
+            .flatMap(OathkeeperGoalChoice.setTo(live, _, Set.empty)),
+            required = true)))),
     Note(noteId, states => for
       (before, after) <- states.previous
       if before.game.campaign.oathkeeperGoal !=
@@ -55,7 +54,7 @@ object SwearOath:
       case several => Vector(
         vision.ask(winner, several)(DecisionQuery.ChooseOne(_,
           heading = Some("Swear an Oath: which Vision won?"))),
-        BuildOps((live, pending) => vision.required(pending.answered, several)
+        BuildOps((live, pending) => vision.required(pending.answered)
           .map(swearing(live, _)), required = true))
 
   private def swear(state: ReadyGame, vision: VisionId): Vector[Operation] =
