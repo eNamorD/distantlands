@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -39,8 +39,7 @@ case object WhisperingLeaves extends PaidAction(WhisperingLeavesCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player who places favor on it. */
-  private val target = LookupOne[PlayerId](decisionId, player =>
-    DecisionOption.Player(DecisionOptionRef.Player(player)))
+  private val target = AskOne(decisionId, OptionKind.player)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
@@ -63,7 +62,10 @@ case object WhisperingLeaves extends PaidAction(WhisperingLeavesCard.power):
   private def give(ready: ReadyGame, actor: PlayerId, leaves: DenizenId,
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
     for
-      target <- this.target.required(pending.answered, targets(ready, actor))
+      chosen <- this.target.required(pending.answered)
+      target <- Either.cond(targets(ready, actor).contains(chosen), chosen,
+        OathViolation.InvalidEventOrder(s"${DecisionOptionRef.Player(chosen)
+          .wireId} is not a player at the actor's site"))
       state <- PlayerFacts.player(ready, target)
     yield
       val amount = math.min(Placed, state.board.favor)
@@ -79,9 +81,7 @@ case object WhisperingLeaves extends PaidAction(WhisperingLeavesCard.power):
   private def placedNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    // Every player now, a superset of the players offered.
-    target <- this.target.chosen(states.answered,
-      states.now.game.current.players.map(_.player))
+    target <- this.target.chosen(states.answered)
   yield
     val amount = -states.previous.fold(0)(NoteSupport.favor(_, target))
     if amount > 0 then placed(card, NoteArg.Player(target),

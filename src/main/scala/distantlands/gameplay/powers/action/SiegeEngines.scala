@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -51,8 +51,7 @@ case object SiegeEngines extends PaidAction(SiegeEnginesCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The site whose warbands to kill. */
-  private val siege = LookupOne[SiteId](decisionId, site =>
-    DecisionOption.Site(DecisionOptionRef.Site(site)))
+  private val siege = AskOne(decisionId, OptionKind.site)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
@@ -73,7 +72,10 @@ case object SiegeEngines extends PaidAction(SiegeEnginesCard.power):
 
   private def kill(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
-    site <- siege.required(pending.answered, sites(ready, actor))
+    chosen <- siege.required(pending.answered)
+    site <- Either.cond(sites(ready, actor).contains(chosen), chosen,
+      OathViolation.InvalidEventOrder(s"${DecisionOptionRef.Site(chosen)
+        .wireId} is not a site in the actor's region"))
   yield forces(ready, site) match
     case Some(SiteForces.Occupied(kind, count)) => Vector(Kill(
       Piece.Warbands(kind, math.min(Kills, count)),
@@ -84,8 +86,7 @@ case object SiegeEngines extends PaidAction(SiegeEnginesCard.power):
   private def killNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    // Every site in play, a superset of the sites offered.
-    site <- siege.chosen(states.answered, states.now.game.current.map.inPlay)
+    site <- siege.chosen(states.answered)
     step <- states.previous
     note <- forces(step._1, site) match
       case Some(SiteForces.Occupied(kind, before)) =>

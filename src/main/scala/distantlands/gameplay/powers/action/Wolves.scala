@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -32,17 +32,14 @@ case object Wolves extends PaidAction(WolvesCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player whose board loses a warband. */
-  private val prey = LookupOne[PlayerId](decisionId, player =>
-    DecisionOption.Player(DecisionOptionRef.Player(player)))
-
-  private def players(ready: ReadyGame): Vector[PlayerId] =
-    ready.game.current.players.map(_.player)
+  private val prey = AskOne(decisionId, OptionKind.player)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    prey.ask(player, players(ready))(DecisionQuery.ChooseOne(_,
-      heading = Some("Wolves: kill one warband on a player board"))),
+    prey.ask(player, ready.game.current.players.map(_.player))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Wolves: kill one warband on a player board"))),
     BuildOps((live, pending) => kill(live, pending)),
     Note(id, killNote(_, source)))))
 
@@ -50,7 +47,7 @@ case object Wolves extends PaidAction(WolvesCard.power):
   private def killNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    target <- prey.chosen(states.answered, players(states.now))
+    target <- prey.chosen(states.answered)
     step <- states.previous
     lost = -NoteSupport.warbands(step, target)
   yield
@@ -59,7 +56,8 @@ case object Wolves extends PaidAction(WolvesCard.power):
 
   private def kill(ready: ReadyGame, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
-    board <- prey.required(pending.answered, players(ready))
-    kind <- PlayerFacts.forceKind(ready, board)
+    chosen <- prey.required(pending.answered)
+    board <- PlayerFacts.player(ready, chosen)
+    kind <- PlayerFacts.forceKind(ready, board.player)
   yield Vector(Kill(Piece.Warbands(kind, 1),
-    PositionedLocation(Location.PlayArea(board))))
+    PositionedLocation(Location.PlayArea(board.player))))

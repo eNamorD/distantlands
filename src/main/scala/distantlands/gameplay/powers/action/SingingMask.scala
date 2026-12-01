@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
@@ -56,17 +56,21 @@ case object SingingMask extends PaidAction(SingingMaskCard.power):
   override def narratedDecisions: Set[String] =
     Set(cardDecisionId, directionDecisionId, amountDecisionId)
 
-  /** A card at the pawn's site, with its suit. */
-  private val picking = LookupOne[(SiteDenizenState, Suit)](cardDecisionId,
-    (card, _) => siteCards.option(card))
+  /** A card at the pawn's site: a denizen or a ruined edifice. */
+  private val picking =
+    AskOne(cardDecisionId, OptionKind.denizen.or(OptionKind.edifice))
   /** The way favor moves for `suit`: `true` onto the People's Favor, which
     * is offered first. */
-  private def direction(suit: Suit) = LookupOne[Boolean](directionDecisionId,
-    ontoBanner =>
-      if ontoBanner then
-        DecisionOption.Button(toBanner, "Move favor to the People's Favor")
-      else DecisionOption.Button(toBank, s"Move favor to the $suit bank"))
+  private def direction(suit: Suit) = AskOne(directionDecisionId,
+    OptionKind.yesNo(toBanner, "Move favor to the People's Favor",
+      toBank, s"Move favor to the $suit bank"))
   private val ways: Vector[Boolean] = Vector(true, false)
+
+  /** The card as the card question offers it. */
+  private def picked(card: SiteDenizenState): Either[DenizenId, EdificeId] =
+    card match
+      case denizen: DenizenState => Left(denizen.id)
+      case edifice: EdificeState => Right(edifice.id)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
@@ -95,16 +99,18 @@ case object SingingMask extends PaidAction(SingingMaskCard.power):
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     cards(catalog, ready, actor) match
       case Vector() => Vector.empty
-      case found => Vector(picking.ask(actor, found)(
+      case found => Vector(picking.ask(actor, found.map(_._1).map(picked))(
         DecisionQuery.ChooseOne(_,
           heading = Some("Singing Mask: choose a card at your site"))))
 
   /** The chosen card's suit. */
   private def suitChosen(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
-      pending: PendingTree): Option[Suit] =
-    picking.chosen(pending.answered, cards(catalog, ready, actor))
-      .map((_, suit) => suit)
+      pending: PendingTree): Option[Suit] = for
+    answer <- picking.chosen(pending.answered)
+    (_, suit) <- cards(catalog, ready, actor)
+      .find((card, _) => picked(card) == answer)
+  yield suit
 
   /** The ways favor can move for `suit`, toward the People's Favor first:
     * `true` onto it. */
@@ -127,7 +133,7 @@ case object SingingMask extends PaidAction(SingingMaskCard.power):
     suitChosen(catalog, ready, actor, pending).flatMap(suit =>
       directions(ready, suit) match
         case Vector(only) => Some(suit -> only)
-        case Vector(_, _) => direction(suit).chosen(pending.answered, ways)
+        case Vector(_, _) => direction(suit).chosen(pending.answered)
           .map(suit -> _)
         case _ => None)
 

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.AdviserFace
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
@@ -92,20 +92,22 @@ case object PiedPiper extends PaidAction(PiedPiperCard.power)
       : Vector[PlayerState] =
     ready.game.current.players.filter(_.player != actor)
 
-  /** The player Pied Piper moves to, offered by their seat. */
-  private val receiving = LookupOne[PlayerState](decisionId, receiver =>
-    DecisionOption.Player(DecisionOptionRef.Player(receiver.player)))
+  /** The player Pied Piper moves to. */
+  private val receiving = AskOne(decisionId, OptionKind.player)
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
-    Vector(receiving.ask(actor, receivers(ready, actor))(
+    Vector(receiving.ask(actor, receivers(ready, actor).map(_.player))(
       DecisionQuery.ChooseOne(_, heading =
         Some("Pied Piper: move it to another player's advisers"))))
 
   private def lead(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
     for
-      receiver <- receiving.required(pending.answered,
-        receivers(ready, actor))
+      chosen <- receiving.required(pending.answered)
+      receiver <- receivers(ready, actor).find(_.player == chosen)
+        .toRight(OathViolation.InvalidEventOrder(
+          s"${DecisionOptionRef.Player(chosen).wireId} is not a player " +
+            "Pied Piper can move to"))
     yield
       val give = Give(Piece.Card(PiedPiperCard.id), actor,
         Location.PlayArea(actor), Location.PlayArea(receiver.player),
@@ -117,11 +119,9 @@ case object PiedPiper extends PaidAction(PiedPiperCard.power)
 
   private def ledNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
-    // Every player now, a superset of the receivers offered.
     for
       card <- PowerSourceRef.of(source)
-      receiver <- receiving.chosen(states.answered,
-        states.now.game.current.players).map(_.player)
+      receiver <- receiving.chosen(states.answered)
     yield
       val amount = states.previous.fold(0)(NoteSupport.favor(_, actor))
       if amount > 0 then NoteSupport.toBank(states, actor)(moved(card,

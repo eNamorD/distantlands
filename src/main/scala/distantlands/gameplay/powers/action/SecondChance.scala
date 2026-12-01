@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{LookupOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport,
+  OptionKind}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -49,8 +50,7 @@ case object SecondChance extends PaidAction(SecondChanceCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player whose warband to kill. */
-  private val target = LookupOne[PlayerId](decisionId, player =>
-    DecisionOption.Player(DecisionOptionRef.Player(player)))
+  private val target = AskOne(decisionId, OptionKind.player)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
@@ -80,9 +80,7 @@ case object SecondChance extends PaidAction(SecondChanceCard.power):
     * then the gain as its own step, then the line; with none, the line. */
   private def strike(ready: ReadyGame, actor: PlayerId,
       source: DecisionOptionRef, pending: PendingTree): Vector[Operation] =
-    // Every player, a superset of the candidates offered.
-    this.target.chosen(pending.answered,
-        ready.game.current.players.map(_.player)).toVector.flatMap { target =>
+    this.target.chosen(pending.answered).toVector.flatMap { target =>
       val held = PlayerFacts.player(ready, target)
         .fold(_ => 0, _.board.warbands)
       if held == 0 then Vector(Note(this.id, _ => PowerSourceRef.of(source)
