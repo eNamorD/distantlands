@@ -1,10 +1,10 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object PopulistCard extends Legacy(LegacyId("L16"), "Populist",
@@ -34,6 +34,12 @@ case object Populist extends ContributingPower:
     s"setup.legacy.populist.${player.value}"
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
   val divide: DecisionOptionRef.Button = DecisionOptionRef.Button("divide")
+
+  /** `holder`'s answer: `true` to divide, the Divide button worded by
+    * `label`. Decline is offered first. */
+  private def division(holder: PlayerId, label: String) = AskOne(
+    decisionId(holder), OptionKind.yesNo(divide, label, decline, "Decline"))
+  private val answers: Vector[Boolean] = Vector(false, true)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.Setup)
   private val notes = NoteSet(noteId)
@@ -77,14 +83,13 @@ case object Populist extends ContributingPower:
   private def step: Operation = Branch((state, _) =>
     SetupLegacyRules.populist(state).toVector.flatMap { holder =>
       val (each, rest) = shares(state.banks.favor)
+      val asking = division(holder,
+        s"Divide evenly: $each favor a bank, $rest for you")
       Vector(
-        Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(Vector(
-          DecisionOption.Button(decline, "Decline"),
-          DecisionOption.Button(divide,
-            s"Divide evenly: $each favor a bank, $rest for you")),
+        asking.ask(holder, answers)(DecisionQuery.ChooseOne(_,
           heading = Some("Populist: you may divide the banks' favor evenly"))),
         Branch((live, pending) =>
-          if !PowerAnswers.one(pending, decisionId(holder)).contains(divide)
+          if !asking.chosen(pending.answered).contains(true)
           then Vector.empty
           else dividing(holder, shares(live.banks.favor)._2)))
     })

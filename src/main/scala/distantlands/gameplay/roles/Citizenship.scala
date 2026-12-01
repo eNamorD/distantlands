@@ -1,5 +1,6 @@
 package distantlands.gameplay.roles
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
 import distantlands.gameplay.phases.rest.RestEntry
 import distantlands.gameplay.powerresolver.Deferred
@@ -153,6 +154,6 @@ object Citizenship:
           Right(RoleChanges.Kept(0, Map(site -> available)))
         case Vector((_, _)) => Right(RoleChanges.Kept(available, Map.empty))
         case _ => PowerAnswers.distribution(pending, replaceDecisionId(actor))
-          .toRight(PowerAnswers.missing(replaceDecisionId(actor)))
+          .toRight(AskOne.missing(replaceDecisionId(actor)))
           .flatMap(kept(actor, _))
     }

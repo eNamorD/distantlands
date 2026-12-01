@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.model._
 
@@ -44,6 +44,10 @@ case object TwinBrother extends WhenPlayedPower:
 
   private final case class Candidate(owner: PlayerId, card: DenizenId)
 
+  /** The adviser to swap with, or `None` to keep Twin Brother. */
+  private val swapping =
+    AskOne(decisionId, OptionKind.denizen.orButton(keep, "Keep Twin Brother"))
+
   val cardId: DenizenId = TwinBrotherCard.id
 
   override def narratedDecisions: Set[String] = Set(decisionId)
@@ -54,11 +58,10 @@ case object TwinBrother extends WhenPlayedPower:
       val found = candidates(ctx.catalog, live, actor)
       if found.isEmpty then Vector.empty
       else Vector(
-        Decide(decisionId, actor, DecisionQuery.ChooseOne(
-          found.map(c => DecisionOption.Denizen(DecisionOptionRef.Denizen(c.card))) :+
-            DecisionOption.Button(keep, "Keep Twin Brother"),
-          heading = Some("Twin Brother: swap it for another player's faceup " +
-            "nomad adviser?"))),
+        swapping.ask(actor, found.map(each => Some(each.card)) :+ None)(
+          DecisionQuery.ChooseOne(_,
+            heading = Some("Twin Brother: swap it for another player's " +
+              "faceup nomad adviser?"))),
         BuildOps((ready, pending) => swap(ctx.catalog, ready, actor, pending),
           required = true),
         Note(id, swappedNote(actor)))))
@@ -75,27 +78,22 @@ case object TwinBrother extends WhenPlayedPower:
   private def swap(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    pending.answered.collectFirst {
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(ref), _) => ref
-    } match
-      case Some(`keep`) => Right(Vector.empty)
-      case Some(DecisionOptionRef.Denizen(target)) =>
+    swapping.chosen(pending.answered) match
+      case Some(None) => Right(Vector.empty)
+      case Some(Some(target)) =>
         candidates(catalog, ready, actor).find(_.card == target)
           .toRight(OathViolation
           .InvalidEventOrder(s"${target.value} is not a nomad adviser Twin " +
             "Brother can swap with")).map(chosen => Vector(Swap(cardId,
           PositionedLocation(Location.PlayArea(actor)), chosen.card,
           PositionedLocation(Location.PlayArea(chosen.owner)))))
-      case Some(other) => Left(OathViolation.InvalidEventOrder(
-        s"${other.wireId} is not a Twin Brother choice"))
       case None => Left(OathViolation.InvalidEventOrder(
         "no Twin Brother choice is recorded"))
 
   /** Written only when the actor now holds the chosen card. */
   private def swappedNote(actor: PlayerId)(states: NoteStates)
       : Option[LogNote] = for
-    case DecisionOptionRef.Denizen(target) <-
-      NoteSupport.answer(states, decisionId)
+    target <- swapping.chosen(states.answered).flatten
     (before, after) <- states.previous
     owner <- before.game.current.players
       .find(_.advisers.exists(_.id == target)).map(_.player)

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object MemoryOfHomeCard extends Denizen(DenizenId("49"), "Memory of Home", Suit.Hearth):
@@ -29,6 +29,9 @@ case object MemoryOfHome extends PaidAction(MemoryOfHomeCard.power):
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
 
+  /** The bank to empty, chosen by its suit. */
+  private val bank = AskOne(decisionId, OptionKind.favorBank)
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
@@ -46,9 +49,7 @@ case object MemoryOfHome extends PaidAction(MemoryOfHomeCard.power):
     case Vector() =>
       Vector(Note(id, _ => PowerSourceRef.of(source).map(empty(_))))
     case Vector(_) => Vector.empty
-    case several => Vector(Decide(decisionId, player, DecisionQuery.ChooseOne(
-      several.map(suit =>
-        DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))),
+    case several => Vector(bank.ask(player, several)(DecisionQuery.ChooseOne(_,
       heading = Some("Memory of Home: move all of a bank's favor to the " +
         "Hearth bank"))))
 
@@ -56,8 +57,7 @@ case object MemoryOfHome extends PaidAction(MemoryOfHomeCard.power):
   private def chosen(ready: ReadyGame, pending: PendingTree): Option[Suit] =
     stocked(ready) match
       case Vector(only) => Some(only)
-      case _ => PowerAnswers.one(pending, decisionId).collect {
-        case DecisionOptionRef.FavorBank(suit) => suit }
+      case _ => bank.chosen(pending.answered)
 
   private def gather(ready: ReadyGame, pending: PendingTree)
       : Vector[CoreOperation] = chosen(ready, pending).toVector.map(suit =>

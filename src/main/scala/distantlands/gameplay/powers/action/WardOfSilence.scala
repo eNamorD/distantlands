@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.operations.Costs
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.PowerAnswers
@@ -77,22 +77,24 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
       : Vector[Operation] =
     val found = PawnMoves.othersAtSite(ready, actor)
     if !found.exists(faceUp(_) > 0) then Vector.empty
-    else Vector(Decide(targetDecisionId, actor, DecisionQuery.ChooseOne(
-      found.map(option), heading = Some(
+    else Vector(warding(ready).ask(actor, found.map(_.player))(
+      DecisionQuery.ChooseOne(_, heading = Some(
         "Ward of Silence: flip secrets of a player at your site"))))
 
-  private def option(target: PlayerState): DecisionOption =
-    val shown = DecisionOption.Player(DecisionOptionRef.Player(target.player))
-    if faceUp(target) > 0 then shown
-    else DecisionOption.Unavailable(shown,
-      OptionReason.Written(noFaceupSecrets))
+  /** The player whose secrets to flip, shown unavailable in `ready` while
+    * they have no faceup secret. */
+  private def warding(ready: ReadyGame) = AskOne(targetDecisionId,
+    OptionKind.player.shownAs((target, shown) =>
+      if ready.game.current.player(target).exists(faceUp(_) > 0) then shown
+      else DecisionOption.Unavailable(shown,
+        OptionReason.Written(noFaceupSecrets))))
 
   /** The answered target, while it has a faceup secret. */
   private def chosen(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Option[PlayerState] =
-    PowerAnswers.one(pending, targetDecisionId).flatMap(ref =>
+    warding(ready).chosen(pending.answered).flatMap(target =>
       PawnMoves.othersAtSite(ready, actor).find(p =>
-        DecisionOptionRef.Player(p.player) == ref && faceUp(p) > 0))
+        p.player == target && faceUp(p) > 0))
 
   /** The most X can be: the smaller of the two faceup counts. */
   private def most(ready: ReadyGame, actor: PlayerId, target: PlayerState)
@@ -110,9 +112,9 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
   private def ward(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
     target <- chosen(ready, actor, pending)
-      .toRight(PowerAnswers.missing(targetDecisionId))
+      .toRight(AskOne.missing(targetDecisionId))
     amount <- PowerAnswers.amount(pending, amountDecisionId)
-      .toRight(PowerAnswers.missing(amountDecisionId))
+      .toRight(AskOne.missing(amountDecisionId))
     _ <- Either.cond(amount >= 1 && amount <= most(ready, actor, target), (),
       OathViolation.InvalidEventOrder(
         s"Ward of Silence cannot flip $amount secrets"))
@@ -128,8 +130,7 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
   private def flippedNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    target <- NoteSupport.answer(states, targetDecisionId).collect {
-      case DecisionOptionRef.Player(player) => player }
+    target <- warding(states.now).chosen(states.answered)
     step <- states.previous
     count = faceDown(step._2, target) - faceDown(step._1, target)
     if count > 0

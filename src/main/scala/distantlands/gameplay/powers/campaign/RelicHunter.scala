@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskMany, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.actions.cardplay.CardSlots
 import distantlands.gameplay.powers.PowerAnswers
@@ -52,6 +52,8 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
   /** Which taken relics go to the bottom of the relic deck. */
   val bottomDecisionId: String =
     CampaignProcedure.decisionPrefix + "relic-hunter.bottom"
+  /** The targeted relics, by slot, to put on the bottom. */
+  private val bottoming = AskMany(bottomDecisionId, OptionKind.siteRelicSlot)
   val heading: String = "Relic Hunter: target which facedown relics, for " +
     "a defense die each?"
   val bottomHeading: String = "Relic Hunter: put which taken relics on the " +
@@ -163,9 +165,8 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
             Location.Site(found.site))))),
         Branch((_, pending) => targetedSlots(pending) match
           case Vector() => Vector.empty
-          case slots => Vector(Decide(bottomDecisionId, use.actor,
-            DecisionQuery.ChooseMany(0, slots.size,
-              slots.map(DecisionOption.SiteRelicSlot(_)),
+          case slots => Vector(bottoming.ask(use.actor, slots)(
+            DecisionQuery.ChooseMany(0, slots.size, _,
               heading = Some(bottomHeading))))),
         BuildOps((ready, pending) => Right(takes(ready, use.actor, pending))),
         Note(id, tookNote(use.actor), covers = true),
@@ -175,8 +176,7 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
     * on the bottom of the relic deck. */
   private def takes(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Vector[CoreOperation] =
-    val bottom = PowerAnswers.many(pending, bottomDecisionId).toVector
-      .flatten.toSet
+    val bottom = bottoming.chosen(pending.answered).toVector.flatten.toSet
     targetedRelics(ready, pending).flatMap(found =>
       Vector[CoreOperation](take(actor, found)) ++
         Option.when(bottom(found.ref))(Move(Piece.Card(found.relic),

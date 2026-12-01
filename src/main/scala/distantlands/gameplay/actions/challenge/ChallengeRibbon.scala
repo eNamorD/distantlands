@@ -1,5 +1,6 @@
 package distantlands.gameplay.actions.challenge
 
+import distantlands.gameplay.{AskMany, OptionKind}
 import distantlands.gameplay.actions.BannerRules
 import distantlands.model._
 
@@ -22,6 +23,10 @@ import distantlands.model._
   */
 private[gameplay] object ChallengeRibbon:
   private[challenge] val siteDecisionId = "challenge.ribbon-site"
+  /** The tied sites that each take one of the last secrets. The `Repeat`
+    * asks it at most once: the pass that asks it places every secret left,
+    * so the first answer is the only one. */
+  private val tiedSites = AskMany(siteDecisionId, OptionKind.site)
 
   private val secretBanner = PositionedLocation(
     Location.OnBanner(Banner.DarkestSecret))
@@ -93,19 +98,14 @@ private[gameplay] object ChallengeRibbon:
     else Vector(
       // No window on this Decide: the enclosing `ChallengeRibbon` sequence
       // already gathered it, and a second gather would apply a power twice.
-      Decide(siteDecisionId, actor, DecisionQuery.ChooseMany(remaining, remaining,
-        tied.map(id => DecisionOption.Site(DecisionOptionRef.Site(id))),
+      tiedSites.ask(actor, tied)(DecisionQuery.ChooseMany(remaining,
+        remaining, _,
         Some(s"Place $remaining secrets on tied least-stocked sites"),
         confirm = Some(CountedConfirm("Place secrets on", "site", "sites")))),
-      BuildOps((_, pending) => chosen(pending).map(_.map(place))))
+      BuildOps((_, pending) => tiedSites.chosen(pending.answered)
+        .toRight(OathViolation.InvalidEventOrder(
+          "the Challenge ribbon has no answered site choice"))
+        .map(_.sortBy(_.value).map(place))))
 
   private def place(site: SiteId): CoreOperation = Move(Piece.Secrets(1),
     secretBanner, PositionedLocation(Location.Site(site)))
-
-  private def chosen(pending: PendingTree): Either[OathViolation, Vector[SiteId]] =
-    pending.answered.findLast(_.decisionId == siteDecisionId).map(_.answer) match
-      case Some(DecisionAnswer.ChooseManyAnswer(refs)) => Right(refs.collect {
-        case DecisionOptionRef.Site(id) => id
-      }.sortBy(_.value))
-      case _ => Left(OathViolation.InvalidEventOrder(
-        "the Challenge ribbon has no answered site choice"))

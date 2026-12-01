@@ -1,8 +1,8 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.{ExecutableCatalog, FoundationCards}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Shape Foundation, the Beacon's third step (CR p. 39): "You may flip one
@@ -56,10 +56,10 @@ object ShapeFoundation:
         altered(state) match
           case Vector() => Vector.empty
           case faces =>
-            val restoration = choice(catalog, state)
+            val restoration = AskOne(decisionId, shownIn(catalog, state))
             val choices = None +: faces.map(Some(_))
             def chosen(answered: Vector[Answered]): Option[FoundationNumber] =
-              restoration.chosen(answered, choices).flatten
+              restoration.chosen(answered).flatten
             Vector(
               restoration.ask(holder, choices)(DecisionQuery.ChooseOne(_,
                 heading = Some(heading))),
@@ -84,23 +84,22 @@ object ShapeFoundation:
       .flatMap(_.alterationSources.toVector.sortBy(_.value))
       .filter(active)
 
-  /** The foundation to restore, or `None` to keep every face, each face
-    * shown as `state` holds it. */
-  private def choice(catalog: ExecutableCatalog, state: ReadyGame)
-      : AskOne[Option[FoundationNumber]] = AskOne(decisionId, {
-    case Some(number) => option(catalog, state, number)
-    case None => DecisionOption.Button(keep, keepLabel)
-  })
+  /** The foundation to restore, or `None` to keep every face. */
+  private val restorable: OptionKind[Option[FoundationNumber]] =
+    OptionKind.buttons(FoundationNumber.all.map(number => (number,
+      restore(number), s"Restore Foundation $number to ${normalName(number)}"))
+      *).orButton(keep, keepLabel)
 
-  private def option(catalog: ExecutableCatalog, state: ReadyGame,
-      number: FoundationNumber): DecisionOption =
-    val shown = DecisionOption.Button(restore(number),
-      s"Restore Foundation $number to ${normalName(number)}")
-    activeSourcesOf(state, number) match
-      case Vector() => shown
-      case legacies => DecisionOption.Unavailable(shown, OptionReason.Written(
-        "An active legacy alters it: " + legacies.map(legacy =>
-          catalog.legacy(legacy).fold(legacy.value)(_.name)).mkString(", ")))
+  /** [[restorable]], each face shown as `state` holds it: unavailable,
+    * naming the legacies, while an active legacy alters it. */
+  private def shownIn(catalog: ExecutableCatalog, state: ReadyGame)
+      : OptionKind[Option[FoundationNumber]] = restorable.shownAs(
+    (value, shown) => value.map(activeSourcesOf(state, _)) match
+      case Some(legacies) if legacies.nonEmpty => DecisionOption.Unavailable(
+        shown, OptionReason.Written("An active legacy alters it: " +
+          legacies.map(legacy => catalog.legacy(legacy).fold(legacy.value)(
+            _.name)).mkString(", ")))
+      case _ => shown)
 
   /** The restore, while the face is still altered and no active legacy
     * holds it. */

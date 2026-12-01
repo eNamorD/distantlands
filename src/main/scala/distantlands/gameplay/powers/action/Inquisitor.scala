@@ -1,9 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.{CardPlay, VisionRules}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object InquisitorCard extends Denizen(DenizenId("38"), "Inquisitor", Suit.Arcane):
@@ -80,6 +79,12 @@ case object Inquisitor extends PaidAction(InquisitorCard.power):
     def ref: DecisionOptionRef.AdviserSlot =
       DecisionOptionRef.AdviserSlot(owner, slot)
 
+  /** The slot of the facedown Vision to guess. */
+  private val suspect = AskOne(visionDecisionId, OptionKind.adviserSlot)
+  /** The Vision guessed. */
+  private val guessing = AskOne(guessDecisionId, OptionKind.buttons(
+    visions.map((vision, name) => (vision, guess(vision), name))*))
+
   /** The facedown Visions held by players whose pawn is at the player's
     * site, the player's own included, in seat then adviser order. */
   private def targets(ready: ReadyGame, actor: PlayerId): Vector[Target] =
@@ -94,37 +99,31 @@ case object Inquisitor extends PaidAction(InquisitorCard.power):
   private def askVision(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     targets(ready, actor) match
       case Vector() => Vector.empty
-      case found => Vector(Decide(visionDecisionId, actor,
-        DecisionQuery.ChooseOne(found.map(target =>
-          DecisionOption.AdviserSlot(target.ref)),
+      case found => Vector(suspect.ask(actor, found.map(_.ref))(
+        DecisionQuery.ChooseOne(_,
           heading = Some("Inquisitor: choose a facedown Vision held by a " +
             "player at your site"))))
 
   /** Asked once a Vision is chosen. */
   private def askGuess(actor: PlayerId, pending: PendingTree)
       : Vector[Operation] =
-    if PowerAnswers.one(pending, visionDecisionId).isEmpty then Vector.empty
-    else Vector(Decide(guessDecisionId, actor, DecisionQuery.ChooseOne(
-      visions.map((vision, name) => DecisionOption.Button(guess(vision), name)),
+    if suspect.chosen(pending.answered).isEmpty then Vector.empty
+    else Vector(guessing.ask(actor, visions.map(_._1))(
+      DecisionQuery.ChooseOne(_,
       heading = Some("Inquisitor: guess the Vision's name"))))
 
   /** A right guess discards the Vision; a wrong one runs nothing. No Vision
     * answer means there was none to guess. */
   private def discard(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, visionDecisionId) match
+    suspect.chosen(pending.answered) match
       case None => Right(Vector.empty)
       case Some(ref) =>
         for
           target <- targets(ready, actor).find(_.ref == ref)
             .toRight(OathViolation.InvalidEventOrder(
               s"${ref.wireId} is not a facedown Vision Inquisitor can guess"))
-          answer <- PowerAnswers.one(pending, guessDecisionId)
-            .toRight(PowerAnswers.missing(guessDecisionId))
-          guessed <- visions.collectFirst {
-            case (vision, _) if guess(vision) == answer => vision }
-            .toRight(OathViolation.InvalidEventOrder(
-              s"${answer.wireId} names no Vision"))
+          guessed <- guessing.required(pending.answered)
           region <- ready.game.current.pawnSite(actor)
             .flatMap(ready.game.current.map.regionOf).map(CardPlay.nextRegion)
             .toRight(OathViolation.PawnSiteMissing(actor))
@@ -138,14 +137,11 @@ case object Inquisitor extends PaidAction(InquisitorCard.power):
     * held the guessed Vision before the step and not after it. */
   private def guessedNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = PowerSourceRef.of(source).map(card =>
-    (NoteSupport.answer(states, visionDecisionId),
-        NoteSupport.answer(states, guessDecisionId)) match
-      case (Some(DecisionOptionRef.AdviserSlot(owner, _)), Some(answer)) =>
-        visions.collectFirst { case (vision, _) if guess(vision) == answer =>
-          if discarded(states, owner, vision) then
-            right(vision)(card, NoteArg.Card(vision), NoteArg.Player(owner))
-          else wrong(vision)(card, NoteArg.Player(owner))
-        }.getOrElse(nothing(card))
+    (suspect.chosen(states.answered), guessing.chosen(states.answered)) match
+      case (Some(DecisionOptionRef.AdviserSlot(owner, _)), Some(vision)) =>
+        if discarded(states, owner, vision) then
+          right(vision)(card, NoteArg.Card(vision), NoteArg.Player(owner))
+        else wrong(vision)(card, NoteArg.Player(owner))
       case _ => nothing(card))
 
   private def discarded(states: NoteStates, owner: PlayerId,

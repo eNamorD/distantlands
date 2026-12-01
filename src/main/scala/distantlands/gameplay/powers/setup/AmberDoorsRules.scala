@@ -2,9 +2,10 @@ package distantlands.gameplay.powers.setup
 
 import distantlands.catalog.{Edifice, EdificeFace, ExecutableCatalog,
   Locked, PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.chronicle.ChronicleTasks
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
-import distantlands.gameplay.powers.{LegacyDraws, PowerAnswers}
+import distantlands.gameplay.powers.LegacyDraws
 import distantlands.gameplay.powers.legacies.LegacyActivation
 import distantlands.model._
 
@@ -100,7 +101,7 @@ case object LostDoors extends DoorsRule:
   private def discardOf(actor: PlayerId,
       chosen: PendingTree => Option[LegacyId]): Vector[Operation] = Vector(
     BuildOps((ready, pending) => for
-      legacy <- chosen(pending).toRight(PowerAnswers.missing(
+      legacy <- chosen(pending).toRight(AskOne.missing(
         "a Lost Doors discard"))
       lineage <- lineageOf(ready, actor)
     yield Vector(Move(Piece.Card(legacy),
@@ -134,6 +135,12 @@ case object AmberDoors extends DoorsRule:
     decision("activate", placer)
   val keep: DecisionOptionRef.Button = DecisionOptionRef.Button("keep")
   val discard: DecisionOptionRef.Button = DecisionOptionRef.Button("discard")
+  /** Whether to discard every legacy and draw: `true` uses the Doors. Keep
+    * is offered first. */
+  private def using(decisionId: String) = AskOne(decisionId,
+    OptionKind.yesNo(discard, "Discard them and draw 2", keep,
+      "Keep your legacies"))
+  private val answers: Vector[Boolean] = Vector(false, true)
 
   private val notes = NoteSet(id)
   /** "p2 discarded their legacies." */
@@ -155,14 +162,12 @@ case object AmberDoors extends DoorsRule:
 
   protected def steps(catalog: ExecutableCatalog, actor: PlayerId,
       placer: Option[PlayerId]): Vector[Operation] =
-    val use = useDecisionId(placer)
+    val use = using(useDecisionId(placer))
     val activate = activateDecisionId(placer)
     def used(pending: PendingTree): Boolean =
-      PowerAnswers.one(pending, use).contains(discard)
+      use.chosen(pending.answered).contains(true)
     Vector(
-      Decide(use, actor, DecisionQuery.ChooseOne(Vector(
-        DecisionOption.Button(keep, "Keep your legacies"),
-        DecisionOption.Button(discard, "Discard them and draw 2")),
+      use.ask(actor, answers)(DecisionQuery.ChooseOne(_,
         heading = Some("Amber Doors: you may discard all your legacies " +
           "to draw 2 and activate one"))),
       Branch((live, pending) =>
@@ -207,7 +212,7 @@ case object AmberDoors extends DoorsRule:
       : Vector[Operation] = Vector(
     BuildOps((ready, pending) => for
       legacy <- chosen(pending.answered).filter(drawn.contains)
-        .toRight(PowerAnswers.missing("an Amber Doors activation"))
+        .toRight(AskOne.missing("an Amber Doors activation"))
       lineage <- lineageOf(ready, actor)
     yield LegacyActivation.operations(catalog, ready, actor, lineage, legacy,
       Location.Hand(actor)) ++ drawn.filterNot(_ == legacy).map(other =>

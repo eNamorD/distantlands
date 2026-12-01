@@ -2,6 +2,7 @@ package distantlands.gameplay.phases.wake
 
 import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.setup.SetupAdviserSteps
@@ -36,6 +37,9 @@ object QuestFirstWakeProcedure:
     s"${placeDecisionId(player)}.discard"
   def revealDecisionId(player: PlayerId): String =
     s"${placeDecisionId(player)}.reveal"
+  /** The site `player` places their pawn at. */
+  private def placing(player: PlayerId) =
+    AskOne(placeDecisionId(player), OptionKind.site)
 
   private val procedure = TriggeredProcedureRef.QuestFirstWake
   private val noteId = ProcedureNotes.id(procedure)
@@ -62,15 +66,16 @@ object QuestFirstWakeProcedure:
     yield
       val hand = state.game.current.temporaryHands
         .getOrElse(actor, Vector.empty).collect { case id: DenizenId => id }
-      val decisionId = placeDecisionId(actor)
+      val sites = state.game.current.map.inPlay
       Sequence(Vector(
-        Decide(decisionId, actor, DecisionQuery.ChooseOne(
-          state.game.current.map.inPlay.map(site =>
-            DecisionOption.Site(DecisionOptionRef.Site(site))),
+        placing(actor).ask(actor, sites)(DecisionQuery.ChooseOne(_,
           heading = Some("Place your pawn at any site"),
           confirmVerb = Some("Place your pawn at"))),
-        BuildOps((_, pending) => site(pending, decisionId).map(at => Vector(
-          Move(Piece.Pawn(actor), PositionedLocation(Location.PlayArea(actor)),
+        BuildOps((_, pending) => placing(actor).chosen(pending.answered)
+          .toRight(OathViolation.InvalidEventOrder(
+            s"no placement is recorded for ${placeDecisionId(actor)}"))
+          .map(at => Vector(Move(Piece.Pawn(actor),
+            PositionedLocation(Location.PlayArea(actor)),
             PositionedLocation(Location.Site(at))))), required = true),
         Note(noteId, states => states.now.game.current.pawnSite(actor).map(at =>
           placedPawn.sourceless(NoteArg.Player(actor), NoteArg.Site(at)))),
@@ -78,11 +83,3 @@ object QuestFirstWakeProcedure:
         SecretSociety.excessStep(actor, discardDecisionId(actor),
           procedure),
         adviserSteps.reveal(catalog, actor, revealDecisionId(actor))))
-
-  private def site(pending: PendingTree, decisionId: String)
-      : Either[OathViolation, SiteId] =
-    pending.answered.find(_.decisionId == decisionId).map(_.answer) match
-      case Some(DecisionAnswer.ChooseOneAnswer(DecisionOptionRef.Site(at))) =>
-        Right(at)
-      case _ => Left(OathViolation.InvalidEventOrder(
-        s"no placement is recorded for $decisionId"))

@@ -2,9 +2,9 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
 
@@ -35,6 +35,8 @@ object GoldenKeyCard extends Legacy(LegacyId("L12"), "Golden Key",
   */
 case object GoldenKey extends PaidAction(GoldenKeyCard.power):
   val decisionId: String = "power.golden-key.relic"
+  /** The Reliquary relic to take. */
+  private val taking = AskOne(decisionId, OptionKind.relic)
   private val notes = NoteSet(id)
   /** "{p3} took a relic from the Reliquary with {Golden Key}". */
   val took: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -64,22 +66,21 @@ case object GoldenKey extends PaidAction(GoldenKeyCard.power):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Branch((live, _) => Vector(Decide(decisionId, player,
-      DecisionQuery.ChooseOne(live.game.campaign.reliquaryInPlay.map(relic =>
-        DecisionOption.Relic(DecisionOptionRef.Relic(relic))),
+    Branch((live, _) => Vector(taking.ask(player,
+      live.game.campaign.reliquaryInPlay)(DecisionQuery.ChooseOne(_,
         heading = Some("Golden Key: take a relic from the Reliquary"),
         confirmVerb = Some("Take"))))),
     BuildOps((live, pending) => take(live, player, pending), required = true),
     Note(id, _ => Some(took.sourceless(NoteArg.Player(player),
       NoteArg.Card(GoldenKeyCard.id)))))))
 
+  /** The chosen relic, while it is still in the Reliquary. */
   private def take(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId).collect {
-      case DecisionOptionRef.Relic(relic)
-          if ready.game.campaign.reliquaryInPlay.contains(relic) =>
-        Vector[CoreOperation](Move(Piece.Card(relic),
-          PositionedLocation(Location.Reliquary),
-          PositionedLocation(Location.PlayArea(player)),
-          resultingOrientation = Some(Orientation.FaceDown)))
-    }.toRight(PowerAnswers.missing(decisionId))
+    taking.required(pending.answered)
+      .filterOrElse(ready.game.campaign.reliquaryInPlay.contains,
+        AskOne.missing(decisionId))
+      .map(relic => Vector[CoreOperation](Move(Piece.Card(relic),
+        PositionedLocation(Location.Reliquary),
+        PositionedLocation(Location.PlayArea(player)),
+        resultingOrientation = Some(Orientation.FaceDown))))

@@ -1,6 +1,7 @@
 package distantlands.gameplay.actions.campaign
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.operations.Costs
 import distantlands.model._
 
@@ -193,12 +194,13 @@ final class CampaignPlanApplication(catalog: ExecutableCatalog,
             "the plan needs a warband in the defender's force to sacrifice"))
           case Vector(only) => Vector(kill(ready, player, only))
           case several => Vector(
-            Decide(CampaignIds.planSacrifice, player, DecisionQuery.ChooseOne(
-              several.collect { case Location.Site(site) =>
-                DecisionOption.Site(DecisionOptionRef.Site(site)): DecisionOption },
-              heading = Some("Choose the site to sacrifice a warband from"),
-              confirmVerb = Some("Sacrifice from"))),
-            BuildOps((state, pending) => PlanAnswers.site(pending)
+            PlanAnswers.sacrificeSite.ask(player,
+              several.collect { case Location.Site(site) => site })(
+              DecisionQuery.ChooseOne(_,
+                heading = Some("Choose the site to sacrifice a warband from"),
+                confirmVerb = Some("Sacrifice from"))),
+            BuildOps((state, pending) => PlanAnswers.sacrificeSite
+              .latest(pending.answered)
               .toRight(OathViolation.InvalidEventOrder(
                 "no site is chosen for the plan's sacrifice"))
               .flatMap(site => killOps(state, player, Location.Site(site)))))
@@ -237,9 +239,8 @@ final class CampaignPlanApplication(catalog: ExecutableCatalog,
       ModifyDicePool(CampaignIds.defensePool, count)
     case CampaignPlanEffect.Run(operations) => Sequence(operations)
 
-/** Reads of the choices a plan's own decisions recorded. */
+/** The decisions a plan asks of its own. */
 private[campaign] object PlanAnswers:
-  def site(pending: PendingTree): Option[SiteId] = pending.answered.reverse
-    .collectFirst:
-      case Answered(CampaignIds.planSacrifice,
-          DecisionAnswer.ChooseOneAnswer(DecisionOptionRef.Site(site)), _) => site
+  /** The site a defender's plan sacrifices a warband from. */
+  val sacrificeSite: AskOne[SiteId] =
+    AskOne(CampaignIds.planSacrifice, OptionKind.site)

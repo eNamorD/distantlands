@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{ModifierPicks, PowerCtx}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object SearchPartyCard extends Denizen(DenizenId("240"), "Search Party",
@@ -76,16 +76,19 @@ case object SearchParty extends WhenPlayedPower:
         Note(id, peekedNote, covers = true), cardQuestion(ctx.actor),
         play(ctx))))
 
+  /** A region, offered as the button of its discard pile. */
+  private val pileButton: OptionKind[Region] = OptionKind.buttons(
+    Region.all.map(region => (region, pileRef(region),
+      SearchSource.name(SearchSource.RegionalDiscard(region)).capitalize))*)
+  /** The region whose discard pile is peeked at. */
+  private val pile = AskOne(pileDecisionId, pileButton)
+
   /** The three piles, an empty one unavailable. */
   private def pileQuestion(ready: ReadyGame, actor: PlayerId): Decide =
-    Decide(pileDecisionId, actor, DecisionQuery.ChooseOne(
-      Region.all.map { region =>
-        val button = DecisionOption.Button(pileRef(region),
-          SearchSource.name(SearchSource.RegionalDiscard(region)).capitalize)
-        if bottom(ready, region).isEmpty then
-          DecisionOption.Unavailable(button, OptionReason.Written(emptyPile))
-        else button
-      },
+    AskOne(pileDecisionId, pileButton.shownAs((region, button) =>
+      if bottom(ready, region).isEmpty then
+        DecisionOption.Unavailable(button, OptionReason.Written(emptyPile))
+      else button)).ask(actor, Region.all)(DecisionQuery.ChooseOne(_,
       heading = Some("Search Party: peek at the bottom of a discard pile")))
 
   /** A peek at each card at the bottom of the chosen pile. */
@@ -101,8 +104,7 @@ case object SearchParty extends WhenPlayedPower:
   /** The card to play, among the peeked ones, bottom first. */
   private def cardQuestion(actor: PlayerId): Operation =
     Branch((now, pending) => chosen(pending.answered).toVector.map(region =>
-      Decide(cardDecisionId, actor, DecisionQuery.ChooseOne(
-        bottom(now, region).map(option),
+      playing.ask(actor, bottom(now, region))(DecisionQuery.ChooseOne(_,
         heading = Some("Search Party: choose a card to play")))))
 
   /** The picked card's play from its pile. Once it has been played, the
@@ -110,28 +112,23 @@ case object SearchParty extends WhenPlayedPower:
   private def play(ctx: PowerCtx): Operation = Branch((now, pending) =>
     (for
       region <- chosen(pending.answered)
-      card <- PowerAnswers.last(pending.answered, cardDecisionId)
-        .flatMap(worldCard)
+      card <- playing.latest(pending.answered)
     yield CardPlayProcedure.unchecked(ctx.catalog, now, ctx.actor, card,
       CardPlayProcedure.Origin.DiscardPile(region),
       ModifierPicks.cards(pending.answered), byPower = Some(id))).toVector)
 
   private def chosen(answered: Vector[Answered]): Option[Region] =
-    PowerAnswers.last(answered, pileDecisionId)
-      .flatMap(ref => Region.all.find(pileRef(_) == ref))
+    pile.latest(answered)
 
   /** The pile's bottom cards, bottom first. A pile is stored top last. */
   private def bottom(ready: ReadyGame, region: Region): Vector[WorldCardId] =
     ready.game.current.commonCards.discard(region).take(Peeked)
 
-  private def option(card: WorldCardId): DecisionOption = card match
-    case denizen: DenizenId =>
-      DecisionOption.Denizen(DecisionOptionRef.Denizen(denizen))
-    case vision: VisionId =>
-      DecisionOption.Vision(DecisionOptionRef.Vision(vision))
-
-  private def worldCard(ref: DecisionOptionRef): Option[WorldCardId] =
-    ref match
-      case DecisionOptionRef.Denizen(denizen) => Some(denizen)
-      case DecisionOptionRef.Vision(vision) => Some(vision)
-      case _ => None
+  /** A card at the bottom of a pile: a denizen or a Vision. */
+  private val worldCard: OptionKind[WorldCardId] =
+    OptionKind.denizen.or(OptionKind.vision).as(_.merge, {
+      case denizen: DenizenId => Left(denizen)
+      case vision: VisionId => Right(vision)
+    })
+  /** The peeked card to play. */
+  private val playing = AskOne(cardDecisionId, worldCard)

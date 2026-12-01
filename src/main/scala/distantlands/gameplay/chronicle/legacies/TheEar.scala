@@ -2,10 +2,10 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ReliquaryAndRelics
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.AskOne
 import distantlands.gameplay.powers.legacies.TheEarAction
 import distantlands.model._
 
@@ -41,8 +41,8 @@ case object TheEar extends ContributingPower:
 
   def decisionId(player: PlayerId): String =
     s"chronicle.throne.legacy.the-ear.${player.value}"
-  private def placing(holder: PlayerId) = AskOne[RelicId](decisionId(holder),
-    relic => DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
+  private def placing(holder: PlayerId) =
+    AskOne(decisionId(holder), OptionKind.relic)
 
   private val noteId =
     ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
@@ -92,7 +92,8 @@ case object TheEar extends ContributingPower:
     val relics = state.game.current.setAsideRelics
     val relic = relics match
       case Vector(only) => Some(only)
-      case _ => placing(holder).latest(pending.answered, relics)
+      case _ => placing(holder).latest(pending.answered)
+        .filter(relics.contains)
     (for
       chosen <- relic
       site <- ReliquaryAndRelics.emptySlots(catalog, state).headOption

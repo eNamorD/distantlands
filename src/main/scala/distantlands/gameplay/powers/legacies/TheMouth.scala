@@ -2,11 +2,11 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.chronicle.{ChronicleTasks, LegacyGoals,
   ResolveLegacies}
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
 
@@ -52,6 +52,8 @@ object TheMouthCard extends Legacy(LegacyId("L34"), "The Mouth",
   */
 case object TheMouth extends PaidAction(TheMouthCard.power):
   val decisionId: String = "power.the-mouth.legacy"
+  /** The legacy to activate. */
+  private val activating = AskOne(decisionId, OptionKind.legacy)
   /** The cap's question. One id for every holder, since only the walk's
     * actor answers it, so the power can narrate it by its exact id. */
   val capDecisionId: String = "power.the-mouth.cap"
@@ -104,9 +106,8 @@ case object TheMouth extends PaidAction(TheMouthCard.power):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Branch((live, pending) => Vector(Decide(decisionId, player,
-      DecisionQuery.ChooseOne(offered(catalog, live, player, pending)
-        .map(legacy => DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy))),
+    Branch((live, pending) => Vector(activating.ask(player,
+      offered(catalog, live, player, pending))(DecisionQuery.ChooseOne(_,
         heading = Some("The Mouth: activate a legacy whose goal you meet"),
         confirmVerb = Some("Activate"))))),
     BuildOps((live, pending) => activation(catalog, live, player, pending),
@@ -119,8 +120,7 @@ case object TheMouth extends PaidAction(TheMouthCard.power):
     ResolveLegacies.cap(player, capDecisionId, id, capped))))
 
   private def chosen(answered: Vector[Answered]): Option[LegacyId] =
-    PowerAnswers.last(answered, decisionId).collect {
-      case DecisionOptionRef.Legacy(legacy) => legacy }
+    activating.latest(answered)
 
   /** The live targets, and the answered legacy once it is active. */
   private def offered(catalog: ExecutableCatalog, ready: ReadyGame,
@@ -135,7 +135,7 @@ case object TheMouth extends PaidAction(TheMouthCard.power):
       : Either[OathViolation, Vector[CoreOperation]] = for
     legacy <- chosen(pending.answered)
       .filter(targets(catalog, ready, player).contains)
-      .toRight(PowerAnswers.missing(decisionId))
+      .toRight(AskOne.missing(decisionId))
     lineage <- ChronicleTasks.lineageOf(ready, player).toRight(
       OathViolation.InvalidEventOrder(s"${player.value} has no lineage"))
   yield

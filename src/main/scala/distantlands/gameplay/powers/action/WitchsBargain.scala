@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{NoteSupport, SpendableFavor}
+import distantlands.gameplay.{AskOne, NoteSupport, SpendableFavor}
 import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
 import distantlands.model._
 
@@ -130,7 +130,7 @@ case object WitchsBargain extends PaidAction(WitchsBargainCard.power):
       case Some(choice) if choice == giveSecret || choice == giveFavor =>
         for
           other <- partner(pending.answered)
-            .toRight(PowerAnswers.missing(playerDecisionId))
+            .toRight(AskOne.missing(playerDecisionId))
           mine <- PlayerFacts.player(ready, actor)
           theirs <- PlayerFacts.player(ready, other)
         yield

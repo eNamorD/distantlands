@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower, SiteOnly}
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{AskMany, OptionKind, PowerAccess}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.actions.VowOfWanderingRule
@@ -34,6 +34,9 @@ case object Garrison extends WhenPlayedPower:
   private def ruled(ready: ReadyGame, actor: PlayerId): Vector[SiteId] =
     PowerAccess.ruledSites(ready, actor).toVector.sortBy(_.value)
 
+  /** The sites that each receive a warband. */
+  private val receiving = AskMany(decisionId, OptionKind.site)
+
   private def gain(ready: ReadyGame, actor: PlayerId)
       : Either[OathViolation, Vector[CoreOperation]] =
     val count = ruled(ready, actor).size
@@ -46,8 +49,8 @@ case object Garrison extends WhenPlayedPower:
     val held = PlayerFacts.player(ready, actor).map(_.board.warbands)
       .getOrElse(0)
     if held == 0 || held >= sites.size then Vector.empty
-    else Vector(Decide(decisionId, actor, DecisionQuery.ChooseMany(held, held,
-      sites.map(site => DecisionOption.Site(DecisionOptionRef.Site(site))),
+    else Vector(receiving.ask(actor, sites)(DecisionQuery.ChooseMany(held,
+      held, _,
       heading = Some("Garrison: choose the sites that each receive a warband"),
       confirm = Some(CountedConfirm("Place warbands at", "site", "sites")))))
 
@@ -67,11 +70,8 @@ case object Garrison extends WhenPlayedPower:
 
   private def answered(pending: PendingTree)
       : Either[OathViolation, Vector[SiteId]] =
-    pending.answered.collectFirst {
-      case Answered(`decisionId`, DecisionAnswer.ChooseManyAnswer(chosen), _) =>
-        chosen.collect { case DecisionOptionRef.Site(site) => site }
-    }.toRight(OathViolation.InvalidEventOrder(
-      "no Garrison site choice is recorded"))
+    receiving.chosen(pending.answered).toRight(
+      OathViolation.InvalidEventOrder("no Garrison site choice is recorded"))
 
   private val notes = NoteSet(id)
   notes.borrow(VowOfWandering.forbidden)

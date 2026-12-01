@@ -1,6 +1,7 @@
 package distantlands.gameplay.actions.travel
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.{ProcedureNotes, TravelRules}
 import distantlands.gameplay.walker.{ModifierChoice, WalkerPowers}
 import distantlands.model._
@@ -44,6 +45,8 @@ import distantlands.model._
   */
 object TravelProcedure:
   val destinationDecisionId: String = "travel.destination"
+  /** The site the pawn travels to. */
+  private val travelTo = AskOne(destinationDecisionId, OptionKind.site)
   private val heading = "Choose a Travel destination"
   private val startLabel = "Start Travel"
 
@@ -140,15 +143,12 @@ object TravelProcedure:
 
   private def picked(catalog: ExecutableCatalog, state: ReadyGame,
       actor: PlayerId, source: SiteId): Operation =
-    val pick = Decide(destinationDecisionId, actor, DecisionQuery.ChooseOne(
-      state.game.current.map.inPlay.filter(_ != source).map(site =>
-        DecisionOption.Site(DecisionOptionRef.Site(site))),
-      heading = Some(heading), confirmVerb = Some("Travel to")))
-    val chosen = Branch((_, pending) => pending.answered.collectFirst {
-      case Answered(`destinationDecisionId`,
-          DecisionAnswer.ChooseOneAnswer(DecisionOptionRef.Site(site)), _) =>
-        site
-    }.toVector.map(route(catalog, actor, source, _)))
+    val pick = travelTo.ask(actor,
+      state.game.current.map.inPlay.filter(_ != source))(
+      DecisionQuery.ChooseOne(_, heading = Some(heading),
+        confirmVerb = Some("Travel to")))
+    val chosen = Branch((_, pending) => travelTo.chosen(pending.answered)
+      .toVector.map(route(catalog, actor, source, _)))
     Sequence(Vector(pick, chosen))
 
   /** The route to `destination`, priced on the state it is reached in. The

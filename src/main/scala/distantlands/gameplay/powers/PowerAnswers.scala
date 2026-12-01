@@ -57,6 +57,3 @@ object PowerAnswers:
   def distribution(pending: PendingTree, decision: String)
       : Option[Vector[DistributeAmount]] = pending.answered.collectFirst:
     case Answered(`decision`, DecisionAnswer.DistributeAnswer(rows), _) => rows
-
-  def missing(decision: String): OathViolation = OathViolation
-    .InvalidEventOrder(s"no answer is recorded for $decision")

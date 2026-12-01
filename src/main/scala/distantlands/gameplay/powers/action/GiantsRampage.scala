@@ -2,8 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Edifice, EdificeFace, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object GiantsPathCard extends Edifice(EdificeId("E09"), Suit.Nomad):
@@ -54,6 +53,9 @@ case object GiantsRampage extends PaidAction(GiantsPathCard.ruined.power):
   val nothing: NoteKey = notes.key("used.none", Vector(
     NotePart.Text("No denizen could be buried.")))
 
+  /** The faceup denizen to bury. */
+  private val burial = AskOne(decisionId, OptionKind.denizen)
+
   def rampageSite(ready: ReadyGame): Option[SiteId] =
     ready.game.current.edificeSite(edifice, EdificeSide.Ruined)
 
@@ -68,22 +70,22 @@ case object GiantsRampage extends PaidAction(GiantsPathCard.ruined.power):
   /** The line, read from the answer and where the pawn now stands. */
   private def line(states: NoteStates, player: PlayerId): Option[LogNote] =
     val card = PowerSourceRef.Card(edifice)
-    NoteSupport.answer(states, decisionId) match
-      case Some(DecisionOptionRef.Denizen(buried)) =>
+    burial.chosen(states.answered) match
+      case Some(buried) =>
         states.now.game.current.pawnSite(player).map(site =>
           rampaged(card, NoteArg.Card(buried), NoteArg.Site(site),
             NoteArg.Player(player)))
-      case _ => Some(nothing(card))
+      case None => Some(nothing(card))
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Branch((live, _) => Vector(Decide(decisionId, player,
-      DecisionQuery.ChooseOne(denizens(live).map((_, card) =>
-        DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id))),
-        heading = Some(heading)), passWhenEmpty = true))),
+    Branch((live, _) => Vector(burial.ask(player,
+      denizens(live).map((_, card) => card.id))(
+      DecisionQuery.ChooseOne(_, heading = Some(heading)))
+      .copy(passWhenEmpty = true))),
     BuildOps((live, pending) => rampage(catalog, live, player, pending),
       required = true),
     Note(id, line(_, player), covers = true))))
@@ -93,18 +95,17 @@ case object GiantsRampage extends PaidAction(GiantsPathCard.ruined.power):
   private def rampage(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId,
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId)
+    burial.chosen(pending.answered)
       .fold[Either[OathViolation, Vector[CoreOperation]]](Right(Vector.empty))(
         bury(catalog, ready, player, _))
 
   private def bury(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId,
-      ref: DecisionOptionRef): Either[OathViolation, Vector[CoreOperation]] =
+      chosen: DenizenId): Either[OathViolation, Vector[CoreOperation]] =
     for
-      found <- denizens(ready).find((_, card) =>
-        DecisionOptionRef.Denizen(card.id) == ref).toRight(
+      found <- denizens(ready).find((_, card) => card.id == chosen).toRight(
         OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a denizen at a site"))
+          s"${chosen.value} is not a denizen at a site"))
       (site, card) = found
       suit <- catalog.suitOf(card.id).toRight(
         OathViolation.UnknownWorldCard(card.id))

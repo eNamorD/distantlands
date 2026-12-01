@@ -2,13 +2,12 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.TurnOrder
+import distantlands.gameplay.{AskOne, OptionKind, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LineageScoring, RuinedTempleWin}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 object ChroniclerCard extends Legacy(LegacyId("L02"), "Chronicler",
@@ -46,10 +45,8 @@ case object Chronicler extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** The holder's answer: `true` to declare. Decline is offered first. */
-  private def declaring(holder: PlayerId) = AskOne[Boolean](decisionId(holder),
-    declares =>
-      if declares then DecisionOption.Button(declare, "Declare")
-      else DecisionOption.Button(decline, "Decline"))
+  private def declaring(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.yesNo(declare, "Declare", decline, "Decline"))
   private val answers: Vector[Boolean] = Vector(false, true)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleSun)
@@ -75,7 +72,7 @@ case object Chronicler extends ContributingPower:
           heading = Some("Chronicler: you may declare that all players " +
             "score their legacies now"))),
         Branch((_, pending) =>
-          if declaring(holder).chosen(pending.answered, answers).contains(true)
+          if declaring(holder).chosen(pending.answered).contains(true)
           then Vector(Note(noteId, _ => Some(declared.sourceless(
               NoteArg.Player(holder), NoteArg.Card(ChroniclerCard.id)))),
             scoring(catalog))

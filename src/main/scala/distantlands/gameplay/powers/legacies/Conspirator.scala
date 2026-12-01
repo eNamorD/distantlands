@@ -2,6 +2,7 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks}
 import distantlands.gameplay.powerresolver.PhasePower
 import distantlands.gameplay.powers.PowerAnswers
@@ -76,8 +77,8 @@ case object ConspiratorPrediction extends PhasePower:
         confirmVerb = Some("Write down"))),
       BuildOps((_, pending) => for
         round <- PowerAnswers.amount(pending, roundDecisionId)
-          .toRight(PowerAnswers.missing(roundDecisionId))
-        forecast <- winner.required(pending.answered, seated)
+          .toRight(AskOne.missing(roundDecisionId))
+        forecast <- winner.required(pending.answered)
       yield Vector(WritePrediction(player, round, forecast)), required = true),
       Note(id, _ => Some(wrote.sourceless(NoteArg.Player(player),
         NoteArg.Card(ConspiratorCard.id)))),

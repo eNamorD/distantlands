@@ -1,7 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.model._
 
 /** Taking a relic from a site, as Barbed Net and Skeleton Key do.
@@ -41,6 +40,9 @@ final class SiteRelicTake(power: PowerId, decisionId: String, heading: String,
   /** The relic choice, which the take's line names. */
   def narrated: Set[String] = Set(decisionId)
 
+  /** A relic at the site to take. */
+  private val taking = AskOne(decisionId, OptionKind.relic)
+
   def steps(player: PlayerId, source: DecisionOptionRef): Vector[Operation] =
     Vector[Operation](
       BuildOps((live, _) => Right(here(live, player).toVector.flatMap(
@@ -71,19 +73,17 @@ final class SiteRelicTake(power: PowerId, decisionId: String, heading: String,
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     here(ready, actor).filter(_._2.nonEmpty).toVector.map((_, relics) =>
-      Decide(decisionId, actor, DecisionQuery.ChooseOne(
-        relics.map(relic => DecisionOption.Relic(DecisionOptionRef.Relic(relic))),
+      taking.ask(actor, relics)(DecisionQuery.ChooseOne(_,
         heading = Some(heading))))
 
   private def take(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = here(ready, actor) match
     case Some((site, relics)) if relics.nonEmpty =>
       for
-        ref <- PowerAnswers.one(pending, decisionId)
-          .toRight(PowerAnswers.missing(decisionId))
-        relic <- relics.find(DecisionOptionRef.Relic(_) == ref)
-          .toRight(OathViolation.InvalidEventOrder(
-            s"${ref.wireId} is not a relic at the actor's site"))
+        chosen <- taking.required(pending.answered)
+        relic <- Either.cond(relics.contains(chosen), chosen,
+          OathViolation.InvalidEventOrder(s"${DecisionOptionRef.Relic(chosen)
+            .wireId} is not a relic at the actor's site"))
       yield Vector[CoreOperation](Move(Piece.Card(relic),
         PositionedLocation(Location.Site(site)),
         PositionedLocation(Location.PlayArea(actor)),

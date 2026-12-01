@@ -1,11 +1,11 @@
 package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.CardRule
+import distantlands.gameplay.{AskOne, CardRule, OptionKind}
 import distantlands.gameplay.operations.SupplyStrip
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   FoldPhase, PowerCtx, Transform}
-import distantlands.gameplay.powers.{CatalogResolution, PowerAnswers, RulerToll}
+import distantlands.gameplay.powers.{CatalogResolution, RulerToll}
 import distantlands.model._
 
 object WayStationCard extends Denizen(DenizenId("169"), "Way Station", Suit.Nomad) with SiteOnly:
@@ -90,22 +90,23 @@ case object WayStation extends ContributingPower:
     else if !board.exists(_.favor >= WayStation.favorOwed(operations, traveller) +
         WayStation.Favor) then operations
     else
-      val options = Vector(
-        Option.when(board.exists(_.supply.supply >= supply))(
-          DecisionOption.Button(WayStation.supplyOption,
-            s"Spend $supply Supply")),
-        Some(DecisionOption.Button(WayStation.favorOption, ruler match
+      // `true` pays the favor; Supply, when affordable, is offered first.
+      val paying = AskOne(WayStation.decisionId, OptionKind.yesNo(
+        WayStation.favorOption, ruler match
           case SiteRuler.Player(owner) => s"Give 1 favor to ${owner.value}"
-          case _ => "Burn 1 favor"))).flatten
+          case _ => "Burn 1 favor",
+        WayStation.supplyOption, s"Spend $supply Supply"))
+      val answers = Option.when(board.exists(_.supply.supply >= supply))(
+        false).toVector :+ true
       Vector[Operation](
-        Decide(WayStation.decisionId, traveller, DecisionQuery.ChooseOne(
-          options, heading = Some("Way Station: spend no Supply?")),
-          presentation = DecisionPresentation.Panel)) ++
+        paying.ask(traveller, answers)(DecisionQuery.ChooseOne(_,
+          heading = Some("Way Station: spend no Supply?")))
+          .copy(presentation = DecisionPresentation.Panel)) ++
         TravelRoute.beforeMove(stripped, Vector(
           Branch((_, pending) =>
-            PowerAnswers.one(pending, WayStation.decisionId) match
-              case Some(WayStation.favorOption) => Vector(
+            paying.chosen(pending.answered) match
+              case Some(true) => Vector(
                 RulerToll.payment(traveller, ruler),
                 Note(id, RulerToll.note(cardId, traveller, ruler)))
-              case Some(_) => payment
+              case Some(false) => payment
               case None => Vector.empty)))

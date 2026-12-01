@@ -1,11 +1,12 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
+import distantlands.gameplay.{AskMany, AskOne, OptionKind}
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes, VisionRules}
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.{AdviserLimit, PowerAnswers}
+import distantlands.gameplay.powers.AdviserLimit
 import distantlands.model._
 
 object SecretSocietyCard extends Legacy(LegacyId("L28"), "Secret Society",
@@ -35,6 +36,10 @@ case object SecretSociety extends ContributingPower:
   def decisionId(player: PlayerId): String =
     s"setup.legacy.secret-society.${player.value}"
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
+
+  /** A Vision to take, or `None` to decline. */
+  private def taking(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.vision.orButton(decline, "Decline"))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.Setup)
   private val notes = NoteSet(noteId)
@@ -83,28 +88,27 @@ case object SecretSociety extends ContributingPower:
         val lineId = ProcedureNotes.id(procedure)
         val line = if procedure == TriggeredProcedureRef.Setup then discarded
           else wakeDiscarded
+        // The advisers to discard, by slot.
+        val asking = AskMany(id, OptionKind.adviserSlot)
+        // The cards the answer names, by slot of `held`.
+        def chosen(answered: Vector[Answered]): Vector[CardId] =
+          asking.chosen(answered).toVector.flatten.collect {
+            case DecisionOptionRef.AdviserSlot(_, slot)
+                if held.isDefinedAt(slot) => held(slot)
+          }
         Vector(
-          Decide(id, player, DecisionQuery.ChooseMany(excess, excess,
-            held.indices.toVector.map(slot => DecisionOption.AdviserSlot(
-              DecisionOptionRef.AdviserSlot(player, slot))),
-            heading = Some("Secret Society: discard your excess advisers"),
-            confirm = Some(CountedConfirm("Discard", "adviser", "advisers")))),
+          asking.ask(player, held.indices.toVector.map(slot =>
+            DecisionOptionRef.AdviserSlot(player, slot)))(
+            DecisionQuery.ChooseMany(excess, excess, _,
+              heading = Some("Secret Society: discard your excess advisers"),
+              confirm = Some(CountedConfirm("Discard", "adviser",
+                "advisers")))),
           BuildOps((live, pending) => discards(live, player, held,
-            chosen(pending.answered, id, held)), required = true),
-          Note(lineId, states => Option(chosen(states.answered, id, held))
+            chosen(pending.answered)), required = true),
+          Note(lineId, states => Option(chosen(states.answered))
             .filter(_.nonEmpty).map(cards => line.sourceless(
               NoteArg.Player(player), NoteArg.Cards(cards),
               NoteArg.Card(SecretSocietyCard.id))))))
-
-  /** The cards the discard answer names, by slot of `held`. */
-  private def chosen(answered: Vector[Answered], id: String,
-      held: Vector[CardId]): Vector[CardId] =
-    answered.collectFirst {
-      case Answered(`id`, DecisionAnswer.ChooseManyAnswer(refs), _) => refs
-    }.toVector.flatten.collect {
-      case DecisionOptionRef.AdviserSlot(_, slot) if held.isDefinedAt(slot) =>
-        held(slot)
-    }
 
   private def discards(ready: ReadyGame, player: PlayerId,
       held: Vector[CardId], cards: Vector[CardId])
@@ -133,25 +137,25 @@ case object SecretSociety extends ContributingPower:
     SetupLegacyRules.secretSociety(state).toVector.flatMap { holder =>
       takeable(state) match
         case Vector() => Vector.empty
-        case visions => Vector(
-          Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(
-            DecisionOption.Button(decline, "Decline") +: visions.map(id =>
-              DecisionOption.Vision(DecisionOptionRef.Vision(id))),
-            heading = Some(
-              "Secret Society: you may take a Vision as a facedown adviser"),
-            confirmVerb = Some("Take"))),
-          Branch((_, pending) =>
-            PowerAnswers.one(pending, decisionId(holder)).toVector.collect {
-              case DecisionOptionRef.Vision(vision) => vision
-            }.flatMap(vision => Vector(
-              BuildOps((_, _) => Right(Vector(
-                Move(Piece.Card(vision),
-                  PositionedLocation(Location.Deck(CardDeck.World)),
-                  PositionedLocation(Location.PlayArea(holder)),
-                  resultingOrientation = Some(Orientation.FaceDown)),
-                AdvanceVisionsDrawn)), required = true),
-              Shuffle(ShufflePile.VisionPackets),
-              OathsOfLoyalty.rememberBurials,
-              Note(noteId, _ => Some(tookVision.sourceless(
-                NoteArg.Player(holder), NoteArg.Card(SecretSocietyCard.id))))))))
+        case visions =>
+          val choices = None +: visions.map(Some(_))
+          Vector(
+            taking(holder).ask(holder, choices)(DecisionQuery.ChooseOne(_,
+              heading = Some("Secret Society: you may take a Vision as a " +
+                "facedown adviser"),
+              confirmVerb = Some("Take"))),
+            Branch((_, pending) =>
+              taking(holder).chosen(pending.answered).flatten
+                .toVector.flatMap(vision => Vector(
+                  BuildOps((_, _) => Right(Vector(
+                    Move(Piece.Card(vision),
+                      PositionedLocation(Location.Deck(CardDeck.World)),
+                      PositionedLocation(Location.PlayArea(holder)),
+                      resultingOrientation = Some(Orientation.FaceDown)),
+                    AdvanceVisionsDrawn)), required = true),
+                  Shuffle(ShufflePile.VisionPackets),
+                  OathsOfLoyalty.rememberBurials,
+                  Note(noteId, _ => Some(tookVision.sourceless(
+                    NoteArg.Player(holder),
+                    NoteArg.Card(SecretSocietyCard.id))))))))
     })

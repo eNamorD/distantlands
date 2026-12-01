@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object ScryerCard extends Denizen(DenizenId("19"), "Scryer", Suit.Discord):
@@ -43,11 +44,14 @@ case object Scryer extends PaidAction(ScryerCard.power):
   def ref(region: Region): DecisionOptionRef.Button =
     DecisionOptionRef.Button(region.key)
 
+  /** The region whose discard pile to peek at. */
+  private val pile = AskOne(pileDecisionId, OptionKind.buttons(
+    piles.map(region => (region, ref(region), name(region).capitalize))*))
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Decide(pileDecisionId, player, DecisionQuery.ChooseOne(piles.map(region =>
-      DecisionOption.Button(ref(region), name(region).capitalize)),
+    pile.ask(player, piles)(DecisionQuery.ChooseOne(_,
       heading = Some("Scryer: peek at a discard pile"))),
     BuildOps((live, pending) => Right(chosen(pending.answered).toVector
       .flatMap(region => topFirst(live, region).map(card =>
@@ -78,7 +82,4 @@ case object Scryer extends PaidAction(ScryerCard.power):
     ready.game.current.commonCards.discard(region).reverse
 
   private def chosen(answered: Vector[Answered]): Option[Region] =
-    answered.collectFirst {
-      case Answered(`pileDecisionId`, DecisionAnswer.ChooseOneAnswer(picked),
-          _) => picked
-    }.flatMap(picked => piles.find(ref(_) == picked))
+    pile.chosen(answered)

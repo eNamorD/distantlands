@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport}
 import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
 import distantlands.model._
 
@@ -58,7 +58,7 @@ case object BloodPact extends PaidAction(BloodPactCard.power):
     if pairs(ready, player) == 0 then Right(Vector.empty)
     else for
       count <- PowerAnswers.amount(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
+        .toRight(AskOne.missing(decisionId))
       kind <- PlayerFacts.forceKind(ready, player)
     yield
       if count == 0 then Vector.empty

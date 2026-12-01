@@ -1,9 +1,9 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskMany, OptionKind}
 import distantlands.gameplay.chronicle.legacies.TheEar
 import distantlands.gameplay.operations.TheGrandScepterCard
-import distantlands.gameplay.powers.AskMany
 import distantlands.model._
 
 /** The Throne's hidden relics, Stock Reliquary and Scatter Relics (CR
@@ -12,8 +12,7 @@ import distantlands.model._
 object ReliquaryAndRelics:
   val discardDecisionId: String = "chronicle.stock-reliquary.discard"
   val reliquaryLimit: Int = 5
-  private val discard = AskMany[RelicId](discardDecisionId, id =>
-    DecisionOption.Relic(DecisionOptionRef.Relic(id)))
+  private val discard = AskMany(discardDecisionId, OptionKind.relic)
 
   private val scepter = TheGrandScepterCard.id
 
@@ -73,7 +72,7 @@ object ReliquaryAndRelics:
       discard.ask(holder, reliquary)(DecisionQuery.ChooseMany(excess, excess,
         _, heading = Some("Discard relics from the Reliquary"),
         confirm = Some(CountedConfirm("Discard", "relic", "relics")))),
-      BuildOps((_, pending) => discard.required(pending.answered, reliquary)
+      BuildOps((_, pending) => discard.required(pending.answered)
         .map(_.map(id => Move(Piece.Card(id),
           PositionedLocation(Location.Reliquary),
           PositionedLocation(Location.SetAsideRelics)))), required = true))

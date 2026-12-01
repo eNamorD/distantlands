@@ -1,6 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.IronHand
 import distantlands.gameplay.powers.PowerAnswers
@@ -133,7 +134,7 @@ object LineageScoring:
               if amount > 0 => player -> amount
         }))
         case None => Vector(ChronicleTasks.failing(
-          PowerAnswers.missing(giftsDecisionId)))))
+          AskOne.missing(giftsDecisionId)))))
 
   /** The winner's `total` less 2 per gift, recorded with each gift, then
     * one line per gift and, after any gift, the points kept. A winner who

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.rest
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.CardRule
+import distantlands.gameplay.{AskOne, CardRule, OptionKind}
 import distantlands.gameplay.powers.CatalogResolution
 import distantlands.gameplay.powerresolver._
 import distantlands.model._
@@ -47,10 +47,14 @@ case object LeagueTreatyContribution extends ContributingPower:
   def distributionDecisionId(ready: ReadyGame, rester: PlayerId, site: SiteId,
       card: DenizenId): String = stem(ready, rester, site, card) + "-distribution"
 
-  private def chosenBank(pending: PendingTree, decision: String): Option[Suit] =
-    pending.answered.collectFirst:
-      case Answered(`decision`, DecisionAnswer.ChooseOneAnswer(
-        DecisionOptionRef.FavorBank(suit)), _) => suit
+  /** The bank to send the region's favor to, or `None` to decline. */
+  private def sending(decision: String) = AskOne(decision,
+    OptionKind.favorBank.orButton(DecisionOptionRef.Button(Decline),
+      "Decline"))
+  private val banks: Vector[Option[Suit]] = Suit.all.map(Some(_)) :+ None
+
+  private def chosenBank(answered: Vector[Answered], decision: String)
+      : Option[Suit] = sending(decision).chosen(answered).flatten
 
   private def amounts(pending: PendingTree, decision: String)
       : Either[OathViolation, Map[Suit, Int]] = pending.answered.collectFirst {
@@ -108,16 +112,13 @@ case object LeagueTreatyContribution extends ContributingPower:
     val destination = destinationDecisionId(ready, rester, treaty.site, cardId)
     val distribution = distributionDecisionId(ready, rester, treaty.site, cardId)
     Vector(
-      Decide(destination, treaty.ruler, DecisionQuery.ChooseOne(
-        Suit.all.map(suit => DecisionOption.FavorBank(
-          DecisionOptionRef.FavorBank(suit))) :+
-          DecisionOption.Button(DecisionOptionRef.Button(Decline), "Decline"),
+      sending(destination).ask(treaty.ruler, banks)(DecisionQuery.ChooseOne(_,
         heading = Some("League Treaty: send this region's favor to one bank"))),
-      Branch((_, pending) => chosenBank(pending, destination)
+      Branch((_, pending) => chosenBank(pending.answered, destination)
         .filter(bank => treaty.suits.exists(_ != bank))
         .map(bank => Decide(distribution, treaty.ruler, query(treaty, bank)))
         .toVector),
-      BuildOps((_, pending) => chosenBank(pending, destination) match {
+      BuildOps((_, pending) => chosenBank(pending.answered, destination) match {
         case Some(bank) if treaty.suits.exists(_ != bank) =>
           amounts(pending, distribution).map(moves(treaty, bank, _))
         case _ => Right(Vector.empty)
@@ -127,9 +128,7 @@ case object LeagueTreatyContribution extends ContributingPower:
   /** What the moves' step sent to the chosen bank. */
   private def sentNote(ruler: PlayerId, destination: String)(
       states: NoteStates): Option[LogNote] = for
-    bank <- states.answered.collectFirst {
-      case Answered(`destination`, DecisionAnswer.ChooseOneAnswer(
-        DecisionOptionRef.FavorBank(suit)), _) => suit }
+    bank <- chosenBank(states.answered, destination)
     step <- states.previous
     moved = step._2.banks.favor.getOrElse(bank, 0) -
       step._1.banks.favor.getOrElse(bank, 0)

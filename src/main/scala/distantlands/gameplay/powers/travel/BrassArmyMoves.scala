@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.travel
 
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
   ExecutedTrigger}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.campaign.BrassArmyCard
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{AskOne, OptionKind, PowerAccess}
 import distantlands.model._
 
 /** Brass Army (relic R25)'s restriction: "Whenever your pawn moves (travel
@@ -30,6 +29,11 @@ case object BrassArmyMoves extends ExecutedTrigger:
     DecisionOptionRef.Button("brass-army.bury")
   val flip: DecisionOptionRef.Button =
     DecisionOptionRef.Button("brass-army.flip")
+  /** Whether to flip a secret: `true` flips one, `false` buries the relic.
+    * Bury is offered first. */
+  private val flipping = AskOne(decisionId, OptionKind.yesNo(flip,
+    "Flip a secret facedown", bury, "Bury Brass Army"))
+  private val answers: Vector[Boolean] = Vector(false, true)
 
   private val notes = NoteSet(id)
   /** "Buried after a pawn move." */
@@ -55,15 +59,13 @@ case object BrassArmyMoves extends ExecutedTrigger:
         .fold(0)(_.board.faceUpSecrets)
       if faceUp == 0 then Sequence(buryIt(batch.actor, holder))
       else Sequence(question(holder), Branch((_, pending) =>
-        if PowerAnswers.one(pending, decisionId).contains(flip) then
+        if flipping.chosen(pending.answered).contains(true) then
           flipOne(batch.actor, holder)
         else buryIt(batch.actor, holder)))
     }
 
-  private def question(holder: PlayerId): Decide = Decide(decisionId,
-    holder, DecisionQuery.ChooseOne(Vector(
-      DecisionOption.Button(bury, "Bury Brass Army"),
-      DecisionOption.Button(flip, "Flip a secret facedown")),
+  private def question(holder: PlayerId): Decide =
+    flipping.ask(holder, answers)(DecisionQuery.ChooseOne(_,
       heading = Some("Brass Army: your pawn moved")))
 
   private def buryIt(actor: PlayerId, holder: PlayerId): Vector[Operation] =

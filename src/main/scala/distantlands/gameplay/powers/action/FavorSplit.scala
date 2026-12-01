@@ -1,5 +1,6 @@
 package distantlands.gameplay.powers.action
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
@@ -46,6 +47,6 @@ private[powers] final class FavorSplit(decisionId: String,
     else if !choosing(banks, amount) then
       Right(banks.map { case (suit, stock) => suit -> math.min(stock, amount) })
     else PowerAnswers.distribution(pending, decisionId)
-      .toRight(PowerAnswers.missing(decisionId)).map(_.collect {
+      .toRight(AskOne.missing(decisionId)).map(_.collect {
         case DistributeAmount(DecisionOptionRef.FavorBank(suit), n) if n > 0 =>
           suit -> n })

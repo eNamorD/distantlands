@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers, SiteRoom}
+import distantlands.gameplay.{AskOne, OptionKind}
+import distantlands.gameplay.powers.{PlayerFacts, SiteRoom}
 import distantlands.model._
 
 object HomesteadersCard extends Denizen(DenizenId("127"), "Homesteaders", Suit.Hearth):
@@ -44,6 +44,9 @@ case object Homesteaders extends PaidAction(HomesteadersCard.power):
       required = true),
     Note(this.id, movedNote(_, player, source)))))
 
+  /** The faceup adviser to move. */
+  private val moving = AskOne(decisionId, OptionKind.denizen)
+
   /** The player's faceup denizen advisers, in adviser order, while the
     * pawn's site has room. */
   private def candidates(catalog: ExecutableCatalog,
@@ -58,34 +61,31 @@ case object Homesteaders extends PaidAction(HomesteadersCard.power):
 
   private def ask(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
-    Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      candidates(catalog, ready, actor).map(card =>
-        DecisionOption.Denizen(DecisionOptionRef.Denizen(card))),
-      heading = Some("Homesteaders: move a faceup adviser to your site")),
-      passWhenEmpty = true))
+    Vector(moving.ask(actor, candidates(catalog, ready, actor))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Homesteaders: move a faceup adviser to your site")))
+      .copy(passWhenEmpty = true))
 
   /** No answer means no adviser could be moved. */
   private def move(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    moving.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(ref) => (for
+      case Some(chosen) => (for
         site <- ready.game.current.pawnSite(actor)
-        card <- candidates(catalog, ready, actor)
-          .find(card => DecisionOptionRef.Denizen(card) == ref)
+        card <- candidates(catalog, ready, actor).find(_ == chosen)
       yield Vector[CoreOperation](Move(Piece.Card(card),
         PositionedLocation(Location.PlayArea(actor)),
         PositionedLocation(Location.Site(site))))).toRight(
         OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not an adviser Homesteaders can move"))
+          s"${chosen.value} is not an adviser Homesteaders can move"))
 
   /** Written when the chosen adviser now stands at the pawn's site. */
   private def movedNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).map(card => (for
-      case DecisionOptionRef.Denizen(chosen) <-
-        NoteSupport.answer(states, decisionId)
+      chosen <- moving.chosen(states.answered)
       site <- states.now.game.current.pawnSite(actor)
       if states.now.game.current.map.sites.get(site)
         .exists(_.denizens.exists(_.id == chosen))

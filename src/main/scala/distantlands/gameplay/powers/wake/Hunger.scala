@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.gameplay.powerresolver.PhasePower
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object HungerCard extends Denizen(DenizenId("216"), "Hunger", Suit.Beast) with Locked with AdviserOnly:
@@ -51,6 +50,9 @@ case object Hunger extends PhasePower:
     def ref: DecisionOptionRef.AdviserSlot =
       DecisionOptionRef.AdviserSlot(owner, slot)
 
+  /** The adviser to bury. */
+  private val burial = AskOne(decisionId, OptionKind.adviserSlot)
+
   val cardId: DenizenId = HungerCard.id
   def timing: PowerTiming = PowerTiming.Wake
   override def forced: Boolean = true
@@ -84,8 +86,7 @@ case object Hunger extends PhasePower:
   private def ask(ready: ReadyGame, holder: PlayerId): Vector[Operation] =
     val found = candidates(ready, holder)
     if found.isEmpty then Vector.empty
-    else Vector(Decide(decisionId, holder, DecisionQuery.ChooseOne(
-      found.map(c => DecisionOption.AdviserSlot(c.ref)),
+    else Vector(burial.ask(holder, found.map(_.ref))(DecisionQuery.ChooseOne(_,
       heading = Some("Hunger: bury an adviser at your site"))))
 
   private def bury(catalog: ExecutableCatalog,
@@ -94,8 +95,7 @@ case object Hunger extends PhasePower:
     val found = candidates(ready, holder)
     if found.isEmpty then Right(Vector.empty)
     else for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
+      ref <- burial.required(pending.answered)
       chosen <- found.find(_.ref == ref).toRight(OathViolation
         .InvalidEventOrder(s"${ref.wireId} is not an adviser Hunger can bury"))
       suit = EffectiveSuit.of(catalog, ready, chosen.card.id)
@@ -111,7 +111,7 @@ case object Hunger extends PhasePower:
   private def buriedNote(states: NoteStates, holder: PlayerId)
       : Option[LogNote] =
     val card = PowerSourceRef.Card(cardId)
-    NoteSupport.answer(states, decisionId) match
+    burial.chosen(states.answered) match
       case None => Some(spared(card))
       case Some(ref) =>
         states.previous.flatMap((before, _) =>

@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.actions.negotiation.HighPriestCard
 import distantlands.gameplay.powerresolver.QueuedStarts
@@ -64,7 +65,7 @@ case object HighPriest extends PaidAction(HighPriestCard.power):
       .map(amount => Vector[CoreOperation](Take(Piece.Secrets(amount),
         player, Location.OnBanner(Banner.DarkestSecret),
         Location.PlayArea(player))))
-      .toRight(PowerAnswers.missing(decisionId))
+      .toRight(AskOne.missing(decisionId))
 
   /** The secrets the step before took from the banner. */
   private def line(states: NoteStates, player: PlayerId): Option[LogNote] =

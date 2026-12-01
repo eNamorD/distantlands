@@ -1,7 +1,7 @@
 package distantlands.gameplay.actions.cardplay
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.DesecratedGroundRule
+import distantlands.gameplay.{AskOne, DesecratedGroundRule, OptionKind}
 import distantlands.gameplay.actions.{CardPlay, CardPlayRules, DiscardPermission,
   ProcedureNotes}
 import distantlands.gameplay.powerresolver.ModifierPicks
@@ -187,16 +187,13 @@ object CardPlayProcedure:
     * answers. */
   private def facedownTree(catalog: ExecutableCatalog, ready: ReadyGame,
       actor: PlayerId): Operation =
-    val pick = Decide(facedownAdviserDecisionId, actor, DecisionQuery.ChooseOne(
-      facedownAdvisers(ready, actor).map(adviserOption),
-      heading = Some("Choose a facedown adviser to play")))
+    val pick = facedownAdviser.ask(actor, facedownAdvisers(ready, actor))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Choose a facedown adviser to play")))
     // The walk reaches the Branch after the pick's answer, so the placement
     // is planned from the state the card is played in.
     val placement = Branch((current, pending) =>
-      pending.answered.collectFirst {
-        case Answered(`facedownAdviserDecisionId`,
-            DecisionAnswer.ChooseOneAnswer(ref), _) => ref
-      }.flatMap(worldCard).toVector.map(card =>
+      facedownAdviser.chosen(pending.answered).toVector.map(card =>
         unchecked(catalog, current, actor, card, Origin.FacedownAdviser,
           ModifierPicks.cards(pending.answered))))
     val rest = Sequence(Vector(pick, placement))
@@ -213,15 +210,19 @@ object CardPlayProcedure:
         case VisionState(id, Orientation.FaceDown) => id
       })
 
-  private def adviserOption(card: WorldCardId): DecisionOption = card match
-    case id: DenizenId => DecisionOption.Denizen(DecisionOptionRef.Denizen(id))
-    case id: VisionId => DecisionOption.Vision(DecisionOptionRef.Vision(id))
-
-  private def worldCard(ref: DecisionOptionRef): Option[WorldCardId] =
-    ref match
-      case DecisionOptionRef.Denizen(id) => Some(id)
-      case DecisionOptionRef.Vision(id) => Some(id)
-      case _ => None
+  /** The facedown adviser to play: a denizen or a vision. */
+  private val facedownAdviser = AskOne(facedownAdviserDecisionId,
+    OptionKind[WorldCardId](
+      {
+        case id: DenizenId =>
+          DecisionOption.Denizen(DecisionOptionRef.Denizen(id))
+        case id: VisionId =>
+          DecisionOption.Vision(DecisionOptionRef.Vision(id))
+      },
+      {
+        case DecisionOptionRef.Denizen(id) => id
+        case DecisionOptionRef.Vision(id) => id
+      }))
 
   private def facedownCard(args: Vector[DecisionOptionRef])
       : Either[OathViolation, WorldCardId] = args match
@@ -416,16 +417,14 @@ object CardPlayProcedure:
     val replacedId = replacedDecisionId(card)
     val discardId = discardDecisionId(card)
     val buryId = buryDecisionId(card)
-    def chose(pending: PendingTree, ref: DecisionOptionRef): Boolean =
-      pending.answered.collectFirst {
-        case Answered(`replacedId`, DecisionAnswer.ChooseOneAnswer(r), _) =>
-          r
-      }.contains(ref)
+    // `true` buries the replaced card, `false` discards it.
+    val replaced = AskOne(replacedId,
+      OptionKind.yesNo(buryReplaced, "Bury", discardReplaced, "Discard"))
     // The replaced card is buried when the slot is a bury, or its follow-up
     // says Bury.
     def buriesReplaced(pending: PendingTree): Boolean =
       slot.buried.exists(slot.replacedAtSite.contains) ||
-        chose(pending, buryReplaced)
+        replaced.chosen(pending.answered).contains(true)
     def discarded(pending: PendingTree): Vector[CardId] =
       pending.answered.collectFirst {
         case Answered(`discardId`, DecisionAnswer.ChooseManyAnswer(refs), _) =>
@@ -438,9 +437,7 @@ object CardPlayProcedure:
       }.flatMap(_.headOption)
     val askReplaced: Operation =
       if !slot.mayBury then noFollowUp
-      else Decide(replacedId, actor, DecisionQuery.ChooseOne(Vector(
-        DecisionOption.Button(buryReplaced, "Bury"),
-        DecisionOption.Button(discardReplaced, "Discard")),
+      else replaced.ask(actor, Vector(true, false))(DecisionQuery.ChooseOne(_,
         heading = Some("Bury or discard the replaced card")))
     val moreDiscards = Branch((_, pending) => CardSlots.moreDiscards(catalog,
       ready, actor, card, from, rules, slot, buriesReplaced(pending), picked)

@@ -3,11 +3,10 @@ package distantlands.gameplay.phases.rest
 import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.EmpireEndings
+import distantlands.gameplay.{AskOne, EmpireEndings, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object ArbiterCard extends Legacy(LegacyId("L23"), "Arbiter",
@@ -76,6 +75,13 @@ object ArbiterStep:
   private def label(amount: Int): String =
     if amount > 0 then s"+$amount" else s"-${-amount}"
 
+  /** The amount the holder modifies the die by, or `None` to decline. */
+  private def modifier(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.buttons[Option[Int]](
+      (None, decline, "Decline") +: Amounts.map(amount =>
+        (Some(amount), by(amount), label(amount)))*))
+  private val modifiers: Vector[Option[Int]] = None +: Amounts.map(Some(_))
+
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
     for
@@ -83,14 +89,10 @@ object ArbiterStep:
       holder <- due(state).toRight(OathViolation.InvalidEventOrder(
         "no Arbiter's step is due"))
     yield
-      val id = decisionId(holder)
       def chosen(answered: Vector[Answered]): Option[Int] =
-        PowerAnswers.last(answered, id).flatMap(ref =>
-          Amounts.find(by(_) == ref))
+        modifier(holder).latest(answered).flatten
       Sequence(Vector(
-        Decide(id, holder, DecisionQuery.ChooseOne(
-          DecisionOption.Button(decline, "Decline") +: Amounts.map(amount =>
-            DecisionOption.Button(by(amount), label(amount))),
+        modifier(holder).ask(holder, modifiers)(DecisionQuery.ChooseOne(_,
           heading = Some("Arbiter: modify the end die before it is " +
             "rolled?"))),
         BuildOps((_, pending) => Right(chosen(pending.answered).map(amount =>

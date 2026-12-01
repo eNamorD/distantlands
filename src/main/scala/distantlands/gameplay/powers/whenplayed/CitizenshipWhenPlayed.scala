@@ -1,7 +1,8 @@
 package distantlands.gameplay.powers.whenplayed
 
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{PowerAnswers, ReliquaryDraws}
+import distantlands.gameplay.powers.ReliquaryDraws
 import distantlands.gameplay.roles.{Citizenship, RoleNotes}
 import distantlands.model._
 
@@ -54,23 +55,28 @@ abstract class CitizenshipWhenPlayed(val cardId: DenizenId, val id: PowerId,
         unmet.toVector.map(key => Note(id, _ => Some(key(card))))
       else ask(live, actor)))
 
+  /** The Exile's answer: `true` to become a Citizen, offered first, shown
+    * unavailable while `ready` ignores Citizenship. */
+  private def becoming(ready: ReadyGame) = AskOne(decisionId,
+    OptionKind.yesNo(become, "Become a Citizen", decline, "Stay an Exile")
+      .shownAs((becomes, shown) =>
+        if becomes && Citizenship.ignored(ready) then
+          DecisionOption.Unavailable(shown,
+            OptionReason.Written(Citizenship.ignoredReason))
+        else shown))
+  private val answers: Vector[Boolean] = Vector(true, false)
+
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
+    val answer = becoming(ready)
     Vector(
-      Decide(decisionId, actor, DecisionQuery.ChooseOne(Vector(
-        offer(ready), DecisionOption.Button(decline, "Stay an Exile")),
+      answer.ask(actor, answers)(DecisionQuery.ChooseOne(_,
         heading = Some(s"$name: you may become a Citizen"))),
       Branch((_, pending) =>
-        if PowerAnswers.one(pending, decisionId).contains(become) then
+        if answer.chosen(pending.answered).contains(true) then
           (if takesRelic then ReliquaryDraws.steps(id, actor, card)
             else Vector.empty) ++ Vector(Citizenship.become(actor),
             Note(id, roleNotes.became(_, actor, card)))
         else Vector(Note(id, _ => Some(declined(card))))))
-
-  private def offer(ready: ReadyGame): DecisionOption =
-    val button = DecisionOption.Button(become, "Become a Citizen")
-    if Citizenship.ignored(ready) then DecisionOption.Unavailable(button,
-      OptionReason.Written(Citizenship.ignoredReason))
-    else button
 
 object CitizenshipWhenPlayed:
   /** A card's condition beyond being an Exile, and the line when it is not

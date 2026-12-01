@@ -1,8 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object FalseProphetCard extends Denizen(DenizenId("85"), "False Prophet", Suit.Discord) with Locked with AdviserOnly:
@@ -60,15 +61,15 @@ case object FalseProphet extends WhenPlayedPower:
         .exists(kind => PlayerFacts.banked(ready, kind) > 0) &&
       targets(ready, actor).nonEmpty
 
+  /** The revealed Vision to put the warband on. */
+  private val target = AskOne(decisionId, OptionKind.vision)
+
   private def question(ready: ReadyGame, actor: PlayerId): Decide =
-    Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      targets(ready, actor).map(vision =>
-        DecisionOption.Vision(DecisionOptionRef.Vision(vision))),
+    target.ask(actor, targets(ready, actor))(DecisionQuery.ChooseOne(_,
       heading = Some("False Prophet: put a warband on a revealed Vision")))
 
   private def chosen(answered: Vector[Answered]): Option[VisionId] =
-    PowerAnswers.last(answered, decisionId).collect {
-      case DecisionOptionRef.Vision(vision) => vision }
+    target.latest(answered)
 
   /** The gain and the move onto the chosen Vision. */
   private def place(actor: PlayerId): Operation = BuildOps((live, pending) =>

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powers.setup.ForestHornCard
 import distantlands.gameplay.powers.whenplayed.RegionDiscard
 import distantlands.model._
@@ -43,19 +43,19 @@ case object ForestHorn extends PaidAction(ForestHornCard.intact.power):
   def button(region: Region): DecisionOptionRef.Button =
     DecisionOptionRef.Button(s"region.${region.toString.toLowerCase}")
 
-  private def chosen(pending: PendingTree): Option[Region] =
-    PowerAnswers.one(pending, decisionId).flatMap(ref =>
-      Region.all.find(button(_) == ref))
+  /** The region whose non-Beast denizens to discard. */
+  private val region = AskOne(decisionId, OptionKind.buttons(
+    Region.all.map(region => (region, button(region), region.toString))*))
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Decide(decisionId, player, DecisionQuery.ChooseOne(
-      Region.all.map(region => DecisionOption.Button(button(region),
-        region.toString)), heading = Some(heading))),
-    Branch((live, pending) => chosen(pending).toVector.flatMap { region =>
+    region.ask(player, Region.all)(DecisionQuery.ChooseOne(_,
+      heading = Some(heading))),
+    Branch((live, pending) => region.chosen(pending.answered)
+      .toVector.flatMap { region =>
       val discard = new RegionDiscard(id, _ != Suit.Beast,
         (_, _) => Some(region))
       val found = discard.targets(catalog, live, player)

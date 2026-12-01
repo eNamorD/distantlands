@@ -1,11 +1,11 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.{NoteSupport, PowerAccess}
+import distantlands.gameplay.{AskOne, OptionKind, PowerAccess}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution,
   ModifierPicks,
   OfferReason, PowerCtx, Transform}
-import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier}
+import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
 
 /** What Small Friends and Friendly Familiar share (catalog batch 8, slice
@@ -61,16 +61,14 @@ trait ActingSite extends SelectedModifier, AsksOnSelection:
     * The pick and its payment come before the question, so they are judged
     * at the pawn site. */
   final def selectionQuestions(catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId): Vector[Operation] = Vector(
-    Decide(PowerAccess.asIfDecision, actor, DecisionQuery.ChooseOne(
-      sites(catalog, ready, actor).map(site =>
-        DecisionOption.Site(DecisionOptionRef.Site(site))),
-      heading = Some(heading))),
-    BuildOps((_, tree) => Right(PowerAnswers.last(tree.answered,
-      PowerAccess.asIfDecision).toVector.collect {
-      case DecisionOptionRef.Site(site) => ActAsIf(site)
-    })),
-    Note(id, actedNote))
+      ready: ReadyGame, actor: PlayerId): Vector[Operation] =
+    val offered = sites(catalog, ready, actor)
+    Vector(
+      ActingSite.place.ask(actor, offered)(DecisionQuery.ChooseOne(_,
+        heading = Some(heading))),
+      BuildOps((_, tree) => Right(ActingSite.place
+        .latest(tree.answered).toVector.map(ActAsIf(_)))),
+      Note(id, actedNote))
 
   /** Whether a modifier already picked stands at the pawn site, whose
     * cards the actor does not use as a ruler (`PowerAccess.rulingSites`). */
@@ -83,10 +81,8 @@ trait ActingSite extends SelectedModifier, AsksOnSelection:
       .exists(_.denizens.exists(card => picked(card.id)))
 
   private def actedNote(states: NoteStates): Option[LogNote] =
-    NoteSupport.answer(states, PowerAccess.asIfDecision).collect {
-      case DecisionOptionRef.Site(site) =>
-        ActingSite.acted(PowerSourceRef.Card(cardId), NoteArg.Site(site))
-    }
+    ActingSite.place.chosen(states.answered).map(site =>
+      ActingSite.acted(PowerSourceRef.Card(cardId), NoteArg.Site(site)))
 
 object ActingSite:
   /** The keys this object owns, which no one power owns. A power that
@@ -97,6 +93,8 @@ object ActingSite:
     NotePart.Text("Acted as if at "), NotePart.Arg(0), NotePart.Text(".")))
   val elsewhere: String = "Already acting as if at another site"
   val pickedHere: String = "A modifier you picked is at your pawn site"
+  /** The site its user acts as if at. */
+  private val place = AskOne(PowerAccess.asIfDecision, OptionKind.site)
 
   /** The sites in play other than `actor`'s pawn site that hold a card
     * `admits`, in map order. */

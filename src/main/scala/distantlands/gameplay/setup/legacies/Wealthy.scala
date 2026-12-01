@@ -1,11 +1,10 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.TurnOrder
+import distantlands.gameplay.{AskMany, AskOne, OptionKind, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   OfferResolution}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.setup.SetupPawnPlacement
 import distantlands.model._
 
@@ -45,6 +44,15 @@ case object Wealthy extends ContributingPower:
   val fromPlayers: DecisionOptionRef.Button = DecisionOptionRef.Button("players")
   val fromBank: DecisionOptionRef.Button = DecisionOptionRef.Button("bank")
 
+  /** Where the holder takes favor from: `true` for two players, offered
+    * first, `false` for the shared bank. */
+  private def source(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.yesNo(fromPlayers, "Take 1 favor from two players",
+      fromBank, "Take 3 favor from the shared bank"))
+  /** The two players the holder takes 1 favor from. */
+  private def takenFrom(holder: PlayerId) =
+    AskMany(playersDecisionId(holder), OptionKind.player)
+
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.Setup)
   private val notes = NoteSet(noteId)
   val tookFromPlayers: NoteKey = notes.key("wealthy-took-players", Vector(
@@ -69,15 +77,11 @@ case object Wealthy extends ContributingPower:
     if !SetupLegacyRules.wealthy(state).contains(holder) then Vector.empty
     else
       val holding = givers(state, holder)
-      val options = Option.when(holding.sizeIs >= 2)(DecisionOption.Button(
-        fromPlayers, "Take 1 favor from two players")).toVector :+
-        DecisionOption.Button(fromBank, "Take 3 favor from the shared bank")
-      Option.when(options.sizeIs > 1)(Decide(decisionId(holder), holder,
-        DecisionQuery.ChooseOne(options,
-          heading = Some("Wealthy: take favor"))))
+      val sources = Option.when(holding.sizeIs >= 2)(true).toVector :+ false
+      Option.when(sources.sizeIs > 1)(source(holder).ask(holder, sources)(
+        DecisionQuery.ChooseOne(_, heading = Some("Wealthy: take favor"))))
         .toVector :+ Branch((_, pending) =>
-          if PowerAnswers.one(pending, decisionId(holder))
-            .contains(fromPlayers)
+          if source(holder).chosen(pending.answered).contains(true)
           then fromTwo(holder, holding)
           else fromTheBank(holder)))
 
@@ -86,17 +90,11 @@ case object Wealthy extends ContributingPower:
     * question, since a choose-many of every option decides nothing. */
   private def fromTwo(holder: PlayerId, holding: Vector[PlayerId])
       : Vector[Operation] =
-    val id = playersDecisionId(holder)
     def chosen(answered: Vector[Answered]): Vector[PlayerId] =
       if holding.sizeIs == 2 then holding
-      else answered.collectFirst {
-        case Answered(`id`, DecisionAnswer.ChooseManyAnswer(refs), _) => refs
-      }.toVector.flatten.collect { case DecisionOptionRef.Player(player) =>
-        player }
+      else takenFrom(holder).chosen(answered).getOrElse(Vector.empty)
     Option.when(holding.sizeIs > 2)(
-      Decide(id, holder, DecisionQuery.ChooseMany(2, 2,
-        holding.map(player =>
-          DecisionOption.Player(DecisionOptionRef.Player(player))),
+      takenFrom(holder).ask(holder, holding)(DecisionQuery.ChooseMany(2, 2, _,
         heading = Some("Wealthy: take 1 favor from two players"),
         confirm = Some(CountedConfirm("Take from", "player", "players")))))
       .toVector ++ Vector(

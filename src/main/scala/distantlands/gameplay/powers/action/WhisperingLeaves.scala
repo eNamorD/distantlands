@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object WhisperingLeavesCard extends Denizen(DenizenId("211"), "Whispering Leaves", Suit.Beast) with AdviserOnly:
@@ -38,13 +38,14 @@ case object WhisperingLeaves extends PaidAction(WhisperingLeavesCard.power):
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
 
+  /** The player who places favor on it. */
+  private val target = AskOne(decisionId, OptionKind.player)
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = source match
     case DecisionOptionRef.Denizen(leaves) => Right(Sequence(Vector[Operation](
-      Decide(decisionId, player, DecisionQuery.ChooseOne(
-        targets(ready, player).map(target => DecisionOption.Player(
-          DecisionOptionRef.Player(target))),
+      target.ask(player, targets(ready, player))(DecisionQuery.ChooseOne(_,
         heading = Some("Whispering Leaves: choose a player at your site to " +
           "place 2 favor on it"))),
       BuildOps((live, pending) => give(live, player, leaves, pending)),
@@ -61,11 +62,10 @@ case object WhisperingLeaves extends PaidAction(WhisperingLeavesCard.power):
   private def give(ready: ReadyGame, actor: PlayerId, leaves: DenizenId,
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
     for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
-      target <- targets(ready, actor).find(DecisionOptionRef.Player(_) == ref)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a player at the actor's site"))
+      chosen <- this.target.required(pending.answered)
+      target <- Either.cond(targets(ready, actor).contains(chosen), chosen,
+        OathViolation.InvalidEventOrder(s"${DecisionOptionRef.Player(chosen)
+          .wireId} is not a player at the actor's site"))
       state <- PlayerFacts.player(ready, target)
     yield
       val amount = math.min(Placed, state.board.favor)
@@ -81,8 +81,7 @@ case object WhisperingLeaves extends PaidAction(WhisperingLeavesCard.power):
   private def placedNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    case DecisionOptionRef.Player(target) <-
-      NoteSupport.answer(states, decisionId)
+    target <- this.target.chosen(states.answered)
   yield
     val amount = -states.previous.fold(0)(NoteSupport.favor(_, target))
     if amount > 0 then placed(card, NoteArg.Player(target),

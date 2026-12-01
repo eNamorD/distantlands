@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.setup
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powers.action.TempleOfAncestorsCard
 import distantlands.model._
 
@@ -26,6 +26,10 @@ case object RuinedTemple extends PlacedPawnEdificeRule:
     decision("pledge", placer)
   val keep: DecisionOptionRef.Button = DecisionOptionRef.Button("keep")
   val burn: DecisionOptionRef.Button = DecisionOptionRef.Button("burn")
+  /** Whether to burn a secret: `true` pledges. Keep is offered first. */
+  private def pledging(decisionId: String) = AskOne(decisionId,
+    OptionKind.yesNo(burn, "Burn a secret", keep, "Keep your secrets"))
+  private val answers: Vector[Boolean] = Vector(false, true)
 
   private val notes = NoteSet(id)
   /** "p2 burned a secret." */
@@ -45,21 +49,19 @@ case object RuinedTemple extends PlacedPawnEdificeRule:
 
   protected def steps(catalog: ExecutableCatalog, actor: PlayerId,
       placer: Option[PlayerId]): Vector[Operation] =
-    val ask = pledgeDecisionId(placer)
+    val pledge = pledging(pledgeDecisionId(placer))
     // A pledged player is offered the Temple only so the offer stands
     // while their burn resolves; they are never asked again.
     Vector(Branch((live, _) =>
       if secretsOf(live, actor) == 0 ||
           live.game.current.templePledges(actor) then Vector.empty
       else Vector(
-        Decide(ask, actor, DecisionQuery.ChooseOne(Vector(
-          DecisionOption.Button(keep, "Keep your secrets"),
-          DecisionOption.Button(burn, "Burn a secret")),
+        pledge.ask(actor, answers)(DecisionQuery.ChooseOne(_,
           heading = Some("Ruined Temple: you may burn a secret; if you " +
             "then win, score double the legacy points and take rule of " +
             "all bandit sites"))),
         Branch((_, pending) =>
-          if !PowerAnswers.one(pending, ask).contains(burn) then Vector.empty
+          if !pledge.chosen(pending.answered).contains(true) then Vector.empty
           else Vector(
             BuildOps((ready, _) => Right(burnOne(ready, actor) :+
               PledgeTemple(actor)), required = true),

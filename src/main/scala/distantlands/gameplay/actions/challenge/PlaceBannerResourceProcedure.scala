@@ -2,7 +2,7 @@ package distantlands.gameplay.actions.challenge
 
 import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.{BannerRules, ProcedureNotes}
 import distantlands.model._
 
@@ -13,6 +13,8 @@ import distantlands.model._
 object PlaceBannerResourceProcedure:
   val bannerDecisionId: String = "place-banner-resource.banner"
   val amountDecisionId: String = "place-banner-resource.amount"
+  /** The banner the resources go on. */
+  private val placedOn = AskOne(bannerDecisionId, OptionKind.banner)
 
   private val notes = NoteSet(ProcedureNotes.id(ActionRef.PlaceBannerResource))
   /** "Placed 1 favor on People's Favor". */
@@ -52,19 +54,18 @@ object PlaceBannerResourceProcedure:
         .contains(actor) && BannerRules.playerResources(state, player, banner) > 0))
 
   private def tree(actor: PlayerId): Operation = Sequence(Vector[Operation](
-    Branch((ready, _) => Vector(Decide(bannerDecisionId, actor,
-      DecisionQuery.ChooseOne(heldBanners(ready, actor).map(banner =>
-        DecisionOption.Banner(DecisionOptionRef.Banner(banner))),
-        heading = Some("Choose a banner to place favor or secrets on")),
-      window = Some(PowerWindow.PlaceBannerResourceBannerSelection)))),
-    Branch((ready, pending) => bannerOf(pending).toVector.map(banner =>
-      amountDecision(ready, actor, banner))),
+    Branch((ready, _) => Vector(placedOn.ask(actor, heldBanners(ready, actor))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Choose a banner to place favor or secrets on")))
+      .copy(window = Some(PowerWindow.PlaceBannerResourceBannerSelection)))),
+    Branch((ready, pending) => placedOn.chosen(pending.answered).toVector
+      .map(banner => amountDecision(ready, actor, banner))),
     Branch((_, pending) => placement(actor, pending))),
     Some(PowerWindow.PlaceBannerResourceEligibility))
 
   private def placement(actor: PlayerId, pending: PendingTree): Vector[Operation] =
     (for
-      banner <- bannerOf(pending)
+      banner <- placedOn.chosen(pending.answered)
       amount <- amountOf(pending)
     yield Vector[Operation](Sequence(Vector[Operation](Move(banner match {
       case Banner.PeoplesFavor => Piece.Favor(amount)
@@ -106,11 +107,6 @@ object PlaceBannerResourceProcedure:
       math.max(1, own), Some(amountHeading(banner)),
       s"Place ${BannerRules.resourceName(banner)}"),
       window = Some(PowerWindow.PlaceBannerResourceAmountSelection))
-
-  private def bannerOf(pending: PendingTree): Option[Banner] =
-    pending.answered.collectFirst:
-      case Answered(`bannerDecisionId`, DecisionAnswer.ChooseOneAnswer(
-          DecisionOptionRef.Banner(banner)), _) => banner
 
   private def amountOf(pending: PendingTree): Option[Int] =
     pending.answered.collectFirst:

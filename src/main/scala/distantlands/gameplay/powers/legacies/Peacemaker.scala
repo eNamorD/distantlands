@@ -2,9 +2,9 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.gameplay.powers.setup.BannerToSharedBank
 import distantlands.model._
@@ -37,6 +37,8 @@ object PeacemakerCard extends Legacy(LegacyId("L04"), "Peacemaker",
   */
 case object Peacemaker extends PaidAction(PeacemakerCard.power):
   val decisionId: String = "power.peacemaker.banner"
+  /** The held banner to return. */
+  private val returning = AskOne(decisionId, OptionKind.banner)
   private val notes = NoteSet(id)
   /** "{p2} returned the {People's Favor} with {Peacemaker}". */
   val returned: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -60,9 +62,8 @@ case object Peacemaker extends PaidAction(PeacemakerCard.power):
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
     Branch((live, _) =>
       val held = banners(live, player)
-      Option.when(held.size > 1)(Decide(decisionId, player,
-        DecisionQuery.ChooseOne(held.map(banner =>
-          DecisionOption.Banner(DecisionOptionRef.Banner(banner))),
+      Option.when(held.size > 1)(returning.ask(player, held)(
+        DecisionQuery.ChooseOne(_,
           heading = Some("Peacemaker: return which banner to the shared " +
             "bank?")))).toVector),
     BuildOps((live, pending) => chosen(live, player, pending).map(banner =>
@@ -70,14 +71,14 @@ case object Peacemaker extends PaidAction(PeacemakerCard.power):
     Note(id, line(_, player)),
     BuildOps((live, _) => Right(thinned(live))))))
 
-  /** The banner to return: the only one held, or the one chosen. */
+  /** The banner to return: the only one held, or the one chosen, while it
+    * is still held. */
   private def chosen(ready: ReadyGame, player: PlayerId,
       pending: PendingTree): Either[OathViolation, Banner] =
     banners(ready, player) match
       case Vector(only) => Right(only)
-      case held => PowerAnswers.one(pending, decisionId).collect {
-        case DecisionOptionRef.Banner(banner) if held.contains(banner) =>
-          banner }.toRight(PowerAnswers.missing(decisionId))
+      case held => returning.required(pending.answered)
+        .filterOrElse(held.contains, AskOne.missing(decisionId))
 
   /** Every warband but one at each site in play and on each board. */
   private def thinned(ready: ReadyGame): Vector[CoreOperation] =

@@ -1,8 +1,8 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.powers.AskOne
 import distantlands.model._
 
 /** Build Edifice, the Throne's third step (CR p. 37, Chronicle rulings 9, 12
@@ -32,14 +32,10 @@ object BuildEdifice:
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("build-nothing")
 
   /** A card at a site to bury, or `None` to build nothing. */
-  private val burial = AskOne[Option[(SiteId, SiteDenizenState)]](
-    cardDecisionId, {
-      case Some((_, card)) => ShapeEmpire.option(card)
-      case None => DecisionOption.Button(skip, "Build nothing")
-    })
+  private val burial = AskOne(cardDecisionId,
+    ShapeEmpire.siteCard.orButton(skip, "Build nothing"))
   /** Great Architect's pick. */
-  private val architectPick = AskOne[EdificeId](edificeDecisionId, id =>
-    DecisionOption.Edifice(DecisionOptionRef.Edifice(id)))
+  private val architectPick = AskOne(edificeDecisionId, OptionKind.edifice)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
   private val notes = NoteSet(noteId)
@@ -90,10 +86,12 @@ object BuildEdifice:
     val anySuit = ChronicleLegacyRules.anyEdifice(state, holder)
     if cards.isEmpty then Vector.empty
     else
-      val choices = cards.map(Some(_)) :+ None
+      val choices = cards.map((_, card) => Some(ShapeEmpire.idOf(card))) :+
+        None
       val edifices = offered.map(_._2)
       def chosen(pending: PendingTree): Option[(SiteId, SiteDenizenState)] =
-        burial.chosen(pending.answered, choices).flatten
+        burial.chosen(pending.answered).flatten.flatMap(id =>
+          cards.find((_, card) => ShapeEmpire.idOf(card) == id))
       def placed(pending: PendingTree)
           : Option[(SiteId, SiteDenizenState, EdificeId)] =
         chosen(pending).flatMap((site, card) =>
@@ -127,7 +125,8 @@ object BuildEdifice:
   private def edificeFor(catalog: ExecutableCatalog, pending: PendingTree,
       card: SiteDenizenState, offered: Vector[(Suit, EdificeId)],
       anySuit: Boolean): Option[EdificeId] =
-    if anySuit then architectPick.chosen(pending.answered, offered.map(_._2))
+    if anySuit then architectPick.chosen(pending.answered)
+      .filter(id => offered.exists(_._2 == id))
     else catalog.suitOf(card.id).flatMap(suit =>
       offered.find(_._1 == suit).map(_._2))
 

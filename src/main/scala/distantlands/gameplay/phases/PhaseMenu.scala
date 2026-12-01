@@ -1,6 +1,7 @@
 package distantlands.gameplay.phases
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.phases.wake.TakeWealthProcedure
@@ -41,6 +42,13 @@ import distantlands.model._
   */
 object PhaseMenu:
   val decisionId: String = "phase.menu"
+  /** The option the actor picks among `listed`, by its reference: the
+    * Branch finds the entry it queues in the same `listed`, the menu as
+    * built, never one recomputed from a later state. */
+  private def pick(listed: Vector[Offered]) = AskOne(decisionId,
+    OptionKind[DecisionOptionRef](
+      listed.map(offered => offered.option.ref -> offered.option).toMap,
+      { case ref => ref }))
 
   /** One phase's menu: the procedure that asks it, the procedure that ends
     * the phase, which is always its last option, and its words. */
@@ -238,18 +246,13 @@ object PhaseMenu:
     yield
       val listed = offers(menu, catalog, ready, actor, phasePowers, powers)
       Sequence(Vector(
-        Decide(decisionId, actor, DecisionQuery.ChooseOne(
-          listed.map(_.option), heading = Some(menu.heading)),
-          presentation = DecisionPresentation.Panel),
-        Branch((_, pending) => listed.find(offered =>
-          picked(pending, offered.option.ref)).map(offered =>
-          QueueProcedure(offered.entry): Operation).toVector)))
-
-  private def picked(pending: PendingTree, ref: DecisionOptionRef): Boolean =
-    pending.answered.exists:
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(answer), _) =>
-        answer == ref
-      case _ => false
+        pick(listed).ask(actor, listed.map(_.option.ref))(
+          DecisionQuery.ChooseOne(_, heading = Some(menu.heading)))
+          .copy(presentation = DecisionPresentation.Panel),
+        Branch((_, pending) => pick(listed).chosen(pending.answered)
+          .flatMap(ref => listed.find(_.option.ref == ref))
+          .map(offered => QueueProcedure(offered.entry): Operation)
+          .toVector)))
 
   /** The plain reason of a waivable refusal no ask is left for, such as
     * the festival's ban on placing on a Trade's source card once its holder

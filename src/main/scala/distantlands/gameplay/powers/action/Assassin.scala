@@ -2,10 +2,9 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.gameplay.actions.CardPlay
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.rest.HolderAdviserLimit
 import distantlands.model._
 
@@ -68,6 +67,9 @@ case object Assassin extends PaidAction(AssassinCard.power)
 
   private final case class Candidate(owner: PlayerId, card: DenizenState)
 
+  /** The adviser to discard. */
+  private val target = AskOne(decisionId, OptionKind.denizen)
+
   /** The faceup denizen advisers of the players at the player's site, the
     * player's own included, in seat then adviser order. */
   private def candidates(ready: ReadyGame, actor: PlayerId): Vector[Candidate] =
@@ -78,24 +80,23 @@ case object Assassin extends PaidAction(AssassinCard.power)
     yield Candidate(held.player, card))
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
-    Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      candidates(ready, actor).map(candidate =>
-        DecisionOption.Denizen(DecisionOptionRef.Denizen(candidate.card.id))),
-      heading = Some("Assassin: discard a faceup adviser of a player at " +
-        "your site")), passWhenEmpty = true))
+    Vector(target.ask(actor, candidates(ready, actor).map(_.card.id))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Assassin: discard a faceup adviser of a player at " +
+          "your site"))).copy(passWhenEmpty = true))
 
   /** No answer means nothing could be discarded. */
   private def discard(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    target.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(ref) =>
+      case Some(card) =>
         for
-          chosen <- candidates(ready, actor)
-            .find(candidate => DecisionOptionRef.Denizen(candidate.card.id) == ref)
+          chosen <- candidates(ready, actor).find(_.card.id == card)
             .toRight(OathViolation.InvalidEventOrder(
-              s"${ref.wireId} is not an adviser Assassin can discard"))
+              s"${DecisionOptionRef.Denizen(card).wireId} is not an adviser " +
+                "Assassin can discard"))
           suit <- EffectiveSuit.of(catalog, ready, chosen.card.id)
             .toRight(OathViolation.UnknownWorldCard(chosen.card.id))
           region <- ready.game.current.pawnSite(actor)
@@ -109,8 +110,7 @@ case object Assassin extends PaidAction(AssassinCard.power)
   /** The card discarded and its owner, read before the discard. */
   private def discardedNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = PowerSourceRef.of(source).map(card => (for
-    case DecisionOptionRef.Denizen(chosen) <-
-      NoteSupport.answer(states, decisionId)
+    chosen <- target.chosen(states.answered)
     (before, _) <- states.previous
     owner <- before.game.current.players
       .find(_.advisers.exists(_.id == chosen))
