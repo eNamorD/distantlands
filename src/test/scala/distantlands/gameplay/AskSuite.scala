@@ -1,5 +1,6 @@
 package distantlands.gameplay
 
+import distantlands.gameplay.powers.economy.HallowedSpringCard
 import distantlands.model._
 import distantlands.testkit.Table.{p1, p2, p3}
 
@@ -60,9 +61,9 @@ class AskSuite extends munit.FunSuite:
     val card = AskOne("card", OptionKind.denizen.or(OptionKind.edifice)
       .shownAs((_, shown) => DecisionOption.Unavailable(shown,
         OptionReason.Written("not now"))))
+    val spring = HallowedSpringCard.id
     assertEquals(card.chosen(Vector(chose("card",
-      DecisionOptionRef.Edifice(EdificeId("E02"))))),
-      Some(Right(EdificeId("E02"))))
+      DecisionOptionRef.Edifice(spring)))), Some(Right(spring)))
 
   test("a choose-many answer decodes in answer order"):
     val keeping = AskMany("keep", OptionKind.site)
