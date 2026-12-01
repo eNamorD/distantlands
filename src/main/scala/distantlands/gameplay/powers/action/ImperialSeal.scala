@@ -102,7 +102,7 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
 
   private def moved(site: SiteId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
-    count <- PowerAnswers.amount(pending, countDecisionId)
+    count <- PowerAnswers.amount(pending.answered, countDecisionId)
       .toRight(AskOne.missing(countDecisionId))
     chosen <- destination.required(pending.answered)
     to = chosen.fold(Location.Site(_), Location.PlayArea(_))

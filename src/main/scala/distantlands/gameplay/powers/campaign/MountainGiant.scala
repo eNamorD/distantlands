@@ -85,12 +85,12 @@ case object MountainGiant extends DenizenPlan(MountainGiantCard,
     val key = side match
       case CampaignPlanSide.Attacker => MountainGiant.added
       case CampaignPlanSide.Defender => MountainGiant.removed
-    Note(id, _ => Some(key(PowerSourceRef.Card(cardId),
+    Note(id, _ => Some(key(cardSource,
       NoteArg.Number(dice))))
 
   override def endDiscard: PlanUse => Vector[Operation] = use =>
     Vector(Branch((_, pending) =>
-      if PowerAnswers.one(pending, MountainGiant.decisionId).contains(
+      if PowerAnswers.one(pending.answered, MountainGiant.decisionId).contains(
           PlanAmounts.button(MountainGiant.Three)) then
         PlanDiscard.afterCampaign(id, use, card)
       else Vector.empty))

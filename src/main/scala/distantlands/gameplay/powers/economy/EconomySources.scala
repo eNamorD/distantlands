@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{EffectiveSuit, PowerAccess}
 import distantlands.gameplay.actions.economy.MusterSource
 import distantlands.gameplay.powerresolver.{OperationRewrite, PowerCtx}
 import distantlands.gameplay.powers.PowerAnswers
@@ -12,6 +12,14 @@ import distantlands.model._
   * which its window folds as `Vector(decide)`.
   */
 private[economy] object EconomySources:
+
+  /** The suit of the source card `decisionId` chose, as the Trade or Muster
+    * that draws on it reads it (`EffectiveSuit.traded`). Nothing before the
+    * choice. */
+  def chosenSuit(catalog: ExecutableCatalog, ready: ReadyGame,
+      answered: Vector[Answered], decisionId: String): Option[Suit] =
+    PowerAnswers.one(answered, decisionId)
+      .flatMap(EffectiveSuit.traded(catalog, ready, answered, _))
 
   /** `operations` with `cards` added to each source decision, after the
     * options it offers. A card the decision offers already is not added

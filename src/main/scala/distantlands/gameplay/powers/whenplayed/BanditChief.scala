@@ -38,7 +38,6 @@ case object BanditChief extends WhenPlayedPower:
 
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(Branch((live, _) => killAll(live)))

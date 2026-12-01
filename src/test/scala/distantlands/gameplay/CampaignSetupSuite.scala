@@ -12,9 +12,9 @@ import distantlands.model.DecisionAnswer._
 import distantlands.testkit.Table
 
 class CampaignSetupSuite extends munit.FunSuite:
-  private def pending(answers: (String, DecisionAnswer)*) = PendingTree(
-    Vector("0"), answers.toVector.map { case (id, a) =>
-      Answered(id, a, PlayerId("actor")) })
+  private def answeredByActor(answers: (String, DecisionAnswer)*)
+      : Vector[Answered] = answers.toVector.map { case (id, a) =>
+    Answered(id, a, PlayerId("actor")) }
 
   test("legal kinds follow the pawn site's ruler and the enemy pawns"):
     // Two bandits rule p1's site and p2 and p3 stand elsewhere, so only a
@@ -35,7 +35,7 @@ class CampaignSetupSuite extends munit.FunSuite:
     val b = board(extras = 2, warbands = 5, supply = 7)
     val last = DecisionOptionRef.Site(b.extras.last)
     val first = DecisionOptionRef.Site(b.extras.head)
-    val setup = CampaignSetup.setup(b.ready, b.actor, pending(
+    val setup = CampaignSetup.setup(b.ready, b.actor, answeredByActor(
       CampaignIds.targets -> ChooseManyAnswer(Vector(last, first)),
       CampaignIds.force -> ChooseAmountAnswer(4))).get
     assertEquals(setup.kind, CampaignKind.Conquest)
@@ -50,7 +50,7 @@ class CampaignSetupSuite extends munit.FunSuite:
     // The rival holds Cursed Cauldron faceup and the People's Favor.
     val armed = on(b)(_.relic(b.rival, relic)
       .peoplesFavor(Some(b.rival), favor = 1)).ready
-    val setup = CampaignSetup.setup(armed, b.actor, pending(
+    val setup = CampaignSetup.setup(armed, b.actor, answeredByActor(
       CampaignIds.kind -> ChooseOneAnswer(DecisionOptionRef.Button("raid")),
       CampaignIds.targets -> ChooseManyAnswer(Vector(
         DecisionOptionRef.Banner(Banner.PeoplesFavor),
@@ -78,26 +78,26 @@ class CampaignSetupSuite extends munit.FunSuite:
 
   test("there is no setup before the force is answered"):
     val b = board(warbands = 5, supply = 7)
-    assertEquals(CampaignSetup.setup(b.ready, b.actor, pending()), None)
+    assertEquals(CampaignSetup.setup(b.ready, b.actor, answeredByActor()), None)
 
   test("the declared pair is the only legal kind and its defender"):
     // Two bandits rule the actor's site and no rival pawn stands there, so
     // only a Conquest is legal and its defender settles with no answer.
     val b = board(warbands = 5, supply = 7)
-    assertEquals(CampaignSetup.declaredAt(b.ready, b.actor, pending()),
+    assertEquals(CampaignSetup.declaredAt(b.ready, b.actor, answeredByActor()),
       Some((CampaignKind.Conquest, CampaignDefender.Bandits)))
 
   test("the declared pair follows the answered kind to the raided player"):
     // The rival joins the actor at the origin, so a Raid is legal too; the
     // answer picks it and the defender is the pawn standing there.
     val b = withEnemyAtOrigin(board(warbands = 5, supply = 7))
-    assertEquals(CampaignSetup.declaredAt(b.ready, b.actor, pending(
+    assertEquals(CampaignSetup.declaredAt(b.ready, b.actor, answeredByActor(
       CampaignIds.kind -> ChooseOneAnswer(DecisionOptionRef.Button("raid")))),
       Some((CampaignKind.Raid, CampaignDefender.Player(b.rival))))
 
   test("no pair is declared once the attacker skipped"):
     val b = board(warbands = 5, supply = 7)
-    val skipped = pending(CampaignIds.kind ->
+    val skipped = answeredByActor(CampaignIds.kind ->
       ChooseOneAnswer(CampaignIds.skip))
     assertEquals(CampaignSetup.declaredAt(b.ready, b.actor, skipped), None)
 

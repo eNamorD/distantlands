@@ -43,4 +43,4 @@ case object SecondWind extends DenizenPlan(SecondWindCard,
       else use.user.toVector.flatMap(user =>
         Vector(ActionRef.Travel, ActionRef.Campaign).map(action =>
           QueueProcedure(QueuedProcedure(user, action, Vector.empty,
-            Some(PowerSourceRef.Card(cardId)), QueueKind.Offer))))))
+            Some(cardSource), QueueKind.Offer))))))

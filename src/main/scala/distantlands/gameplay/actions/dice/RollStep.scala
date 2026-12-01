@@ -17,6 +17,7 @@ object RollStep:
     roller.fold[Operation](roll) { player =>
       val choice = new RerollChoice(pool, dice.die, player)
       Sequence(Vector(roll, Repeat((ready, pending) =>
-        choice.throwAt(ready).forall(rolled => !RerollChoice.kept(pending,
-          RerollChoice.decisionId(pool, rolled.number))), choice)))
+        choice.throwAt(ready).forall(rolled => !RerollChoice.kept(
+          pending.answered, RerollChoice.decisionId(pool, rolled.number))),
+        choice)))
     }

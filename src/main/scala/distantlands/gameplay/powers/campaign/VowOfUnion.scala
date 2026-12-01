@@ -121,7 +121,7 @@ case object VowOfUnion extends ContributingPower:
     Vector(
       Decide(arrangeDecisionId, holder, WarbandArrangement.oneWay(holder,
         board, sites, intoSites, heading(intoSites))),
-      BuildOps((live, answers) => PowerAnswers.distribution(answers,
+      BuildOps((live, answers) => PowerAnswers.distribution(answers.answered,
         arrangeDecisionId).toRight(AskOne.missing(arrangeDecisionId))
         .flatMap(rows => WarbandArrangement.moves(live, holder,
           region(live, holder), rows)).map(offeringSkip)),

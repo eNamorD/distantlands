@@ -30,18 +30,22 @@ final class HeldRelicSpend(decisionId: String, heading: String,
     Branch((live, _) => ask(live, player)),
     BuildOps((live, pending) => spent(live, player, pending), required = true))
 
-  /** The relic the step before the note took from the player, with the
-    * tokens it carried then. Nothing when no relic was spent. */
-  def spentRelic(states: NoteStates, player: PlayerId)
+  /** The spending's line. `spent` restates the relic the step before the
+    * note took, with the tokens it carried then and that step. With none
+    * spent, `bare` says so when the player holds no relic at all; a relic
+    * still held, such as a refused Grand Scepter, writes nothing. */
+  def spentNote(states: NoteStates, player: PlayerId, bare: => LogNote)(
+      spent: (RelicId, Tokens, NoteSupport.Step) => LogNote)
+      : Option[LogNote] = spentRelic(states, player) match
+    case Some((relic, tokens)) => states.previous.map(spent(relic, tokens, _))
+    case None => Option.when(held(states.now, player).isEmpty)(bare)
+
+  private def spentRelic(states: NoteStates, player: PlayerId)
       : Option[(RelicId, Tokens)] = for
     step <- states.previous
     relic <- NoteSupport.relicsLost(step, player).headOption
     before <- held(step._1, player).find(_.id == relic)
   yield (relic, before.tokens)
-
-  /** Whether the player holds no relic at all now. */
-  def emptyHanded(states: NoteStates, player: PlayerId): Boolean =
-    held(states.now, player).isEmpty
 
   private def held(ready: ReadyGame, player: PlayerId): Vector[RelicState] =
     PlayerFacts.player(ready, player).toOption.toVector.flatMap(_.relics)

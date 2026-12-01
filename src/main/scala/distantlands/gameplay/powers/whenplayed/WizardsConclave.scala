@@ -49,7 +49,6 @@ case object WizardsConclave extends WhenPlayedPower:
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
   /** The tied leader who takes the Darkest Secret. */
   private val taker = AskOne(decisionId, OptionKind.player)
   private val banner = NoteArg.Banner(Banner.DarkestSecret)

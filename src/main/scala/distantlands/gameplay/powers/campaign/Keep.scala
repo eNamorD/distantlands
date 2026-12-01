@@ -83,5 +83,5 @@ case object Keep extends DenizenPlan(KeepCard, KeepCard.power):
     })
 
   private def line(defender: PlayerId, site: SiteId, covers: Boolean)
-      : Note = Note(id, _ => Some(ended(PowerSourceRef.Card(cardId),
+      : Note = Note(id, _ => Some(ended(cardSource,
     NoteArg.Player(defender), NoteArg.Site(site))), covers)

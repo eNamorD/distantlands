@@ -49,4 +49,4 @@ case object Outriders extends DenizenPlan(OutridersCard, OutridersCard.power):
 
   override def later: Map[PowerWindow, PlanUse => Vector[Operation]] = Map(
     PowerWindow.CampaignAttackResult -> (use =>
-      Outriders.ignoreSkulls(use, id, PowerSourceRef.Card(cardId))))
+      Outriders.ignoreSkulls(use, id, cardSource)))

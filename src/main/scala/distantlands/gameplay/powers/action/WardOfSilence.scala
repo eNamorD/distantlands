@@ -113,7 +113,7 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
       : Either[OathViolation, Vector[CoreOperation]] = for
     target <- chosen(ready, actor, pending)
       .toRight(AskOne.missing(targetDecisionId))
-    amount <- PowerAnswers.amount(pending, amountDecisionId)
+    amount <- PowerAnswers.amount(pending.answered, amountDecisionId)
       .toRight(AskOne.missing(amountDecisionId))
     _ <- Either.cond(amount >= 1 && amount <= most(ready, actor, target), (),
       OathViolation.InvalidEventOrder(

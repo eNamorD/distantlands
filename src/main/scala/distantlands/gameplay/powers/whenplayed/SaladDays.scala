@@ -57,7 +57,7 @@ case object SaladDays extends WhenPlayedPower:
     Vector(Branch((live, _) =>
       val banks = FavorBankChoice.stocked(live)
       if banks.isEmpty then Vector(Note(id, _ =>
-        Some(empty(PowerSourceRef.Card(cardId)))))
+        Some(empty(cardSource))))
       else if banks.size <= Banks then Vector(BuildOps((ready, _) =>
         Right(gains(ctx.actor, FavorBankChoice.stocked(ready)))))
       else Vector(

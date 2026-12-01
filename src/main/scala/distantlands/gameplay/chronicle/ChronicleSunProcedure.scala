@@ -35,7 +35,7 @@ object ChronicleSunProcedure:
     NotePart.Arg(0), NotePart.Text(" became Chancellor")))
   private val tookKeys: Map[ChronicleTask, NoteKey] =
     ChronicleTask.all.map(task => task -> notes.key(s"took-${task.key}",
-      Vector(NotePart.Arg(0), NotePart.Text(s" took the ${name(task)} task"))))
+      Vector(NotePart.Arg(0), NotePart.Text(s" took the ${task.name} task"))))
       .toMap
   def tookTask(task: ChronicleTask): NoteKey = tookKeys(task)
   /** "p1 became an Exile": a former Imperial when an Exile's win breaks the
@@ -45,18 +45,13 @@ object ChronicleSunProcedure:
   private val gaveKeys: Map[ChronicleTask, NoteKey] =
     ChronicleTask.all.map(task => task -> notes.key(s"gave-${task.key}",
       Vector(NotePart.Arg(0), NotePart.Text(" gave "), NotePart.Arg(1),
-        NotePart.Text(s" the ${name(task)} task")))).toMap
+        NotePart.Text(s" the ${task.name} task")))).toMap
   /** The winner, or a player holding two tasks, gave `task` to another. */
   def gaveTask(task: ChronicleTask): NoteKey = gaveKeys(task)
   def noteKeys: Vector[NoteKey] = notes.declared ++ ResolveLegacies.noteKeys ++
     ChronicleSteps.noteKeys(TriggeredProcedureRef.ChronicleSun) ++
     LegacyChroniclePowers.sunNoteKeys ++
     IronHand.noteKeys(TriggeredProcedureRef.ChronicleSun)
-
-  private def name(task: ChronicleTask): String = task match
-    case ChronicleTask.Throne => "Throne"
-    case ChronicleTask.World => "World"
-    case ChronicleTask.Beacon => "Beacon"
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =

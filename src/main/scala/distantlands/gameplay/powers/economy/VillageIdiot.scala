@@ -34,7 +34,7 @@ case object VillageIdiot extends SelectedModifier:
       operations :+ favor(ctx.actor))))
 
   private def favor(actor: PlayerId): Operation = BuildOps((_, pending) =>
-    Right(if PowerAnswers.one(pending, MusterProcedure.decisionId)
+    Right(if PowerAnswers.one(pending.answered, MusterProcedure.decisionId)
         .contains(DecisionOptionRef.Denizen(card.id)) then
       Vector[CoreOperation](Gain.Favor(actor, Suit.Hearth, VillageIdiot.Favor))
     else Vector.empty))

@@ -2,6 +2,7 @@ package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
 import distantlands.model._
+import distantlands.model.DomainValidation.firstDuplicate
 import distantlands.model.OathViolation._
 
 /**
@@ -204,10 +205,6 @@ object GameStartRules:
         UnsupportedChronicle("the world deck is not the rest of the deal"))
     yield ()
 
-  private def duplicate[A](values: Vector[A]): Option[A] =
-    val seen = scala.collection.mutable.HashSet.empty[A]
-    values.find(value => !seen.add(value))
-
   private def validateIds(catalog: ExecutableCatalog, chronicle: Chronicle)
       : Either[OathViolation, Unit] =
     ChronicleAccounting.knownAndUnique(catalog, chronicle)
@@ -219,9 +216,9 @@ object GameStartRules:
     val lineageIds = orders.participants.map(_.lineageId)
     val colors = orders.participants.map(_.color)
     if orders.participants.isEmpty then Left(ParticipantsEmpty)
-    else duplicate(playerIds).map[OathViolation](DuplicatePlayer(_))
-      .orElse(duplicate(lineageIds).map(DuplicateLineage(_)))
-      .orElse(duplicate(colors).map(DuplicateColor(_)))
+    else firstDuplicate(playerIds).map[OathViolation](DuplicatePlayer(_))
+      .orElse(firstDuplicate(lineageIds).map(DuplicateLineage(_)))
+      .orElse(firstDuplicate(colors).map(DuplicateColor(_)))
       .orElse(Option.unless(playerIds.contains(orders.firstPlayer))(
         UnknownFirstPlayer(orders.firstPlayer)))
       .toLeft(())

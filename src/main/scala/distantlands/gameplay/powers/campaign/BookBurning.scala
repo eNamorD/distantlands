@@ -63,8 +63,8 @@ case object BookBurning extends DenizenPlan(BookBurningCard,
           Right(BookBurning.burn(ready, defender, use.actor))),
         Note(id, states => states.previous.map { step =>
           val burnt = -NoteSupport.secrets(step, defender)
-          if burnt > 0 then BookBurning.burned(PowerSourceRef.Card(cardId),
+          if burnt > 0 then BookBurning.burned(cardSource,
             NoteArg.Amount(burnt, NoteUnit.Secret), NoteArg.Player(defender))
-          else BookBurning.none(PowerSourceRef.Card(cardId),
+          else BookBurning.none(cardSource,
             NoteArg.Player(defender))
         })))))

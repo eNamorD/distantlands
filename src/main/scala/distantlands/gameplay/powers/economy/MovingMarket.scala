@@ -87,7 +87,7 @@ case object MovingMarket extends SelectedModifier:
       : Option[DecisionOptionRef.SiteSlot] = moving.chosen(answered).flatten
 
   private def tradedWith(pending: PendingTree): Boolean =
-    PowerAnswers.one(pending, TradeProcedure.decisionId)
+    PowerAnswers.one(pending.answered, TradeProcedure.decisionId)
       .contains(DecisionOptionRef.Denizen(card.id))
 
   /** Every empty slot at the other sites in play, in map then slot order. */

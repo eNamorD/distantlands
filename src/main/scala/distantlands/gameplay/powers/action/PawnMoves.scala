@@ -58,7 +58,8 @@ object PawnMoves:
         PositionedLocation(Location.Site(to)))))
 
   def chosenSite(pending: PendingTree, decisionId: String)
-      : Either[OathViolation, SiteId] = PowerAnswers.one(pending, decisionId)
+      : Either[OathViolation, SiteId] =
+    PowerAnswers.one(pending.answered, decisionId)
     .collect { case DecisionOptionRef.Site(site) => site }
     .toRight(AskOne.missing(decisionId))
 

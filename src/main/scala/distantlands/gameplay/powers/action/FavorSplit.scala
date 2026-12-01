@@ -46,7 +46,7 @@ private[powers] final class FavorSplit(decisionId: String,
     if amount <= 0 then Right(Vector.empty)
     else if !choosing(banks, amount) then
       Right(banks.map { case (suit, stock) => suit -> math.min(stock, amount) })
-    else PowerAnswers.distribution(pending, decisionId)
+    else PowerAnswers.distribution(pending.answered, decisionId)
       .toRight(AskOne.missing(decisionId)).map(_.collect {
         case DistributeAmount(DecisionOptionRef.FavorBank(suit), n) if n > 0 =>
           suit -> n })

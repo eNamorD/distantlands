@@ -1,10 +1,10 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Relic}
-import distantlands.gameplay.{NoteSupport, PowerAccess, SpitefulMirrorCard}
+import distantlands.gameplay.{PowerAccess, SpitefulMirrorCard}
 import distantlands.gameplay.actions.economy.{MusterProcedure, TradeProcedure}
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
-import distantlands.gameplay.powers.SelectedModifier
+import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier}
 import distantlands.model._
 
 /** Spiteful Mirror (relic R41), a selected Trade and Muster modifier:
@@ -63,7 +63,7 @@ case object SpitefulMirror extends SelectedModifier:
   /** "Acting as if {card} is a Discord card.", naming the answer to the
     * action's source decision `decisionId`. */
   private def line(decisionId: String): Operation = Note(id, states =>
-    NoteSupport.answer(states, decisionId).collect {
+    PowerAnswers.one(states.answered, decisionId).collect {
       case DecisionOptionRef.Denizen(card) => card: CardId
       case DecisionOptionRef.Edifice(card) => card: CardId
     }.map(card => acting(PowerSourceRef.Card(cardId), NoteArg.Card(card))))

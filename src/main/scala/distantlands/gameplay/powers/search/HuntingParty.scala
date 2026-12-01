@@ -26,7 +26,7 @@ case object HuntingParty extends SelectedModifier:
   /** The Campaign, when the answered source is the world deck. */
   private def queued(actor: PlayerId, card: DenizenId): Operation =
     Branch((_, pending) =>
-      if PowerAnswers.one(pending, SearchProcedure.sourceDecisionId)
+      if PowerAnswers.one(pending.answered, SearchProcedure.sourceDecisionId)
           .flatMap(SearchSource.fromRef).contains(SearchSource.WorldDeck)
       then Vector(QueueProcedure(QueuedProcedure(actor, ActionRef.Campaign,
         Vector.empty, Some(PowerSourceRef.Card(card)), QueueKind.Offer)))

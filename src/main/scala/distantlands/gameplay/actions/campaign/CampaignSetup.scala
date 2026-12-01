@@ -217,11 +217,11 @@ object CampaignSetup:
     * No kind is settled once the attacker skipped, nor by the one legal kind
     * while the Skip is on offer.
     */
-  def kindOf(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
+  def kindOf(ready: ReadyGame, actor: PlayerId, answered: Vector[Answered])
       : Option[CampaignKind] =
-    if CampaignAnswers.skipped(pending) then None
+    if CampaignAnswers.skipped(answered) then None
     else pinned(ready).map(_._1).orElse(
-      CampaignAnswers.kind(pending).orElse(legalKinds(ready, actor) match {
+      CampaignAnswers.kind(answered).orElse(legalKinds(ready, actor) match {
         case Vector(only) if !skipOffered(ready) => Some(only)
         case _ => None
       }))
@@ -230,11 +230,11 @@ object CampaignSetup:
     * the ruler of the origin (Conquest) or the pawn answered or alone there
     * (Raid).
     */
-  def defenderOf(ready: ReadyGame, actor: PlayerId, pending: PendingTree,
+  def defenderOf(ready: ReadyGame, actor: PlayerId, answered: Vector[Answered],
       kind: CampaignKind): Option[CampaignDefender] =
     pinned(ready).map(_._2).orElse(kind match {
       case CampaignKind.Conquest => conquestDefender(ready, actor)
-      case CampaignKind.Raid => CampaignAnswers.raidDefender(pending)
+      case CampaignKind.Raid => CampaignAnswers.raidDefender(answered)
         .orElse(raidDefenders(ready, actor) match {
           case Vector(only) => Some(only)
           case _ => None
@@ -247,10 +247,10 @@ object CampaignSetup:
     * attacker skipped. One name for a read that three callers used to
     * compose by hand.
     */
-  def declaredAt(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
+  def declaredAt(ready: ReadyGame, actor: PlayerId, answered: Vector[Answered])
       : Option[(CampaignKind, CampaignDefender)] = for
-    kind <- kindOf(ready, actor, pending)
-    defender <- defenderOf(ready, actor, pending, kind)
+    kind <- kindOf(ready, actor, answered)
+    defender <- defenderOf(ready, actor, answered, kind)
   yield (kind, defender)
 
   /** The pool that pins the kind and the defender, written when the pools are
@@ -290,22 +290,22 @@ object CampaignSetup:
     case _ => None
 
   /** The complete setup, once the force is answered. */
-  def setup(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
+  def setup(ready: ReadyGame, actor: PlayerId, answered: Vector[Answered])
       : Option[CampaignSetup] = for
-    targeted <- targeted(ready, actor, pending)
-    force <- CampaignAnswers.force(pending)
+    targeted <- targeted(ready, actor, answered)
+    force <- CampaignAnswers.force(answered)
   yield targeted.copy(force = force)
 
   /** The setup as far as the targets, with no force yet: what the force
     * question is asked against. Before the targets are answered it holds
     * only the mandatory one. */
-  def targeted(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
+  def targeted(ready: ReadyGame, actor: PlayerId, answered: Vector[Answered])
       : Option[CampaignSetup] = for
-    (kind, defender) <- declaredAt(ready, actor, pending)
+    (kind, defender) <- declaredAt(ready, actor, answered)
     origin <- originOf(ready, actor)
   yield
     val force = 0
-    val picked = CampaignAnswers.targets(pending)
+    val picked = CampaignAnswers.targets(answered)
     kind match
       case CampaignKind.Conquest =>
         val extras = picked.collect { case DecisionOptionRef.Site(id) => id }.toSet
@@ -331,60 +331,62 @@ object CampaignSetup:
   * wins, which is what a `Repeat` that re-asks one decision id relies on.
   */
 object CampaignAnswers:
-  private def latest(pending: PendingTree, id: String): Option[DecisionAnswer] =
-    pending.answered.reverse.collectFirst { case Answered(`id`, answer, _) => answer }
+  private def latest(answered: Vector[Answered], id: String)
+      : Option[DecisionAnswer] =
+    answered.reverse.collectFirst { case Answered(`id`, answer, _) => answer }
 
   /** Whether the attacker answered the kind question with Skip. */
-  def skipped(pending: PendingTree): Boolean =
-    latest(pending, CampaignIds.kind).contains(
+  def skipped(answered: Vector[Answered]): Boolean =
+    latest(answered, CampaignIds.kind).contains(
       DecisionAnswer.ChooseOneAnswer(CampaignIds.skip))
 
-  def kind(pending: PendingTree): Option[CampaignKind] =
-    latest(pending, CampaignIds.kind).collect {
+  def kind(answered: Vector[Answered]): Option[CampaignKind] =
+    latest(answered, CampaignIds.kind).collect {
       case DecisionAnswer.ChooseOneAnswer(DecisionOptionRef.Button(key)) => key
     }.flatMap:
       case "conquest" => Some(CampaignKind.Conquest)
       case "raid" => Some(CampaignKind.Raid)
       case _ => None
 
-  def raidDefender(pending: PendingTree): Option[PlayerId] =
-    latest(pending, CampaignIds.defender).collect:
+  def raidDefender(answered: Vector[Answered]): Option[PlayerId] =
+    latest(answered, CampaignIds.defender).collect:
       case DecisionAnswer.ChooseOneAnswer(DecisionOptionRef.Player(id)) => id
 
-  def targets(pending: PendingTree): Vector[DecisionOptionRef] =
-    latest(pending, CampaignIds.targets).toVector.flatMap:
+  def targets(answered: Vector[Answered]): Vector[DecisionOptionRef] =
+    latest(answered, CampaignIds.targets).toVector.flatMap:
       case DecisionAnswer.ChooseManyAnswer(selected) => selected
       case _ => Vector.empty
 
-  def force(pending: PendingTree): Option[Int] =
-    latest(pending, CampaignIds.force).collect:
+  def force(answered: Vector[Answered]): Option[Int] =
+    latest(answered, CampaignIds.force).collect:
       case DecisionAnswer.ChooseAmountAnswer(amount) => amount
 
   /** The answer to one of the origin split questions, `id`. */
-  def originDeaths(pending: PendingTree, id: String): Option[Int] =
-    latest(pending, id).collect:
+  def originDeaths(answered: Vector[Answered], id: String): Option[Int] =
+    latest(answered, id).collect:
       case DecisionAnswer.ChooseAmountAnswer(amount) => amount
 
-  def sacrificed(pending: PendingTree): Int =
-    latest(pending, CampaignIds.sacrifice).collect {
+  def sacrificed(answered: Vector[Answered]): Int =
+    latest(answered, CampaignIds.sacrifice).collect {
       case DecisionAnswer.ChooseAmountAnswer(amount) => amount
     }.getOrElse(0)
 
   /** Every source picked in `decisionId` so far, in order, without Finish. */
-  def picks(pending: PendingTree, decisionId: String): Vector[DecisionOptionRef] =
-    pending.answered.collect:
+  def picks(answered: Vector[Answered], decisionId: String)
+      : Vector[DecisionOptionRef] =
+    answered.collect:
       case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(ref), _)
           if ref != CampaignIds.finish => ref
 
-  def finished(pending: PendingTree, decisionId: String): Boolean =
-    latest(pending, decisionId).contains(
+  def finished(answered: Vector[Answered], decisionId: String): Boolean =
+    latest(answered, decisionId).contains(
       DecisionAnswer.ChooseOneAnswer(CampaignIds.finish))
 
   /** The site and count of each placement: one target answers with an amount,
     * several with a distribution.
     */
-  def placements(pending: PendingTree, targets: Vector[SiteId])
-      : Vector[(SiteId, Int)] = latest(pending, CampaignIds.placement) match
+  def placements(answered: Vector[Answered], targets: Vector[SiteId])
+      : Vector[(SiteId, Int)] = latest(answered, CampaignIds.placement) match
     case Some(DecisionAnswer.ChooseAmountAnswer(count)) =>
       targets.headOption.toVector.map(_ -> count)
     case Some(DecisionAnswer.DistributeAnswer(amounts)) => amounts.collect:
@@ -394,6 +396,7 @@ object CampaignAnswers:
   /** The latest source picked in `decisionId`, or `None` when the latest answer
     * was Finish or there is none.
     */
-  def lastPick(pending: PendingTree, decisionId: String): Option[DecisionOptionRef] =
-    latest(pending, decisionId).collect:
+  def lastPick(answered: Vector[Answered], decisionId: String)
+      : Option[DecisionOptionRef] =
+    latest(answered, decisionId).collect:
       case DecisionAnswer.ChooseOneAnswer(ref) if ref != CampaignIds.finish => ref

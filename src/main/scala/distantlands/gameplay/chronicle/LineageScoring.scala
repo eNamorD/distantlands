@@ -127,7 +127,7 @@ object LineageScoring:
           0, giftable, None)), 0, giftable,
         heading = Some("May give lineage points away at a 2-for-1 rate."),
         confirmLabel = "Score")),
-      Branch((live, pending) => PowerAnswers.distribution(pending,
+      Branch((live, pending) => PowerAnswers.distribution(pending.answered,
         giftsDecisionId) match
         case Some(rows) => Vector(award(live, winner, total, rows.collect {
           case DistributeAmount(DecisionOptionRef.Player(player), amount)

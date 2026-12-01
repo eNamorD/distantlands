@@ -46,9 +46,10 @@ case object GarrisonArmory extends DenizenPlan(GarrisonArmoryCard,
   override def later: Map[PowerWindow, PlanUse => Vector[Operation]] = Map(
     PowerWindow.CampaignDefenseResult -> (use => Vector(
       DefenseScore.rescore(use.actor),
-      Branch((ready, pending) => CampaignSetup.setup(ready, use.actor, pending)
+      Branch((ready, pending) =>
+        CampaignSetup.setup(ready, use.actor, pending.answered)
         .toVector.flatMap { setup =>
           val force = CampaignBattle.defenderForce(ready, setup)
           Option.when(force > 0)(Note(id, _ => Some(GarrisonArmory.added(
-            PowerSourceRef.Card(cardId), NoteArg.Number(force))))).toVector
+            cardSource, NoteArg.Number(force))))).toVector
         }))))

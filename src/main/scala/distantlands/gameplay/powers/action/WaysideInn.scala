@@ -1,8 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
-  SiteOnly}
-import distantlands.gameplay.NoteSupport
+import distantlands.catalog.{Denizen, PrintedPower, SiteOnly}
 import distantlands.model._
 
 object WaysideInnCard extends Denizen(DenizenId("47"), "Wayside Inn", Suit.Hearth) with SiteOnly:
@@ -12,17 +10,6 @@ object WaysideInnCard extends Denizen(DenizenId("47"), "Wayside Inn", Suit.Heart
   val powers: Vector[PrintedPower] = Vector(power)
 
 /** Wayside Inn (card 47), ACTION: place 1 favor on this card, then gain
-  * 2 Supply. Its own line reads the Supply the track allowed.
+  * 2 Supply.
   */
-case object WaysideInn extends PaidAction(WaysideInnCard.power):
-  val Supply: Int = 2
-  private val notes = NoteSet(id)
-  val gained: NoteKey = NoteSupport.gainedKey(notes, NoteKey.Used)
-  override def noteKeys: Vector[NoteKey] = notes.declared
-
-  def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
-      source: DecisionOptionRef)
-      : Either[OathViolation, Operation] = Right(Sequence(Vector(
-    GainSupply(player, Supply),
-    Note(id, NoteSupport.gainNote(gained, source, player, NoteUnit.Supply,
-      NoteSupport.supply)))))
+case object WaysideInn extends GainsSupply(WaysideInnCard.power, supply = 2)

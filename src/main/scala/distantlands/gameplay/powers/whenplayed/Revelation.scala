@@ -46,7 +46,6 @@ case object Revelation extends WhenPlayedPower:
 
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     TurnOrder.order(ctx.state).flatMap(turn) :+

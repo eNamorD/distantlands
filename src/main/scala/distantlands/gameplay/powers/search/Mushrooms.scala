@@ -71,7 +71,7 @@ case object Mushrooms extends SelectedModifier:
     * offered. The world deck is unavailable while this is picked, so the
     * answer is always a discard pile and this always writes its line. */
   private def line: Operation = Note(id, states =>
-    PowerAnswers.one(PendingTree(Vector.empty, states.answered),
+    PowerAnswers.one(states.answered,
       SearchProcedure.sourceDecisionId)
       .flatMap(SearchSource.fromRef).collect {
         case SearchSource.RegionalDiscard(region) =>

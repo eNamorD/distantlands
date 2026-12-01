@@ -71,7 +71,7 @@ case object MasterAtArms extends DenizenPlan(MasterAtArmsCard,
       rolled.pool == CampaignIds.attackPool &&
         rolled.roller == ctx.actor &&
         PlanUse.chosen(ctx.catalog, ctx.state,
-          PendingTree(ctx.nodePath, ctx.answered),
+          ctx.answered,
           ctx.actor, cardRef, sides, afterOutcome = false).nonEmpty)
       .map(rolled => MasterAtArms.hollow(rolled) match
         case Vector() => RerollOffer(cardId, MasterAtArms.rerollLabel, None,
@@ -81,7 +81,7 @@ case object MasterAtArms extends DenizenPlan(MasterAtArmsCard,
           steps(rolled, hollow)))
 
   private def note(amount: Int): Note = Note(id, _ =>
-    Some(MasterAtArms.rerolled(PowerSourceRef.Card(cardId),
+    Some(MasterAtArms.rerolled(cardSource,
       NoteArg.Number(amount))))
 
   private def steps(rolled: DiceThrow, hollow: Vector[Int])

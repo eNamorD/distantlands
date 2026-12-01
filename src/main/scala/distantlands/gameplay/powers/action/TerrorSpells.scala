@@ -107,7 +107,7 @@ case object TerrorSpells extends PaidAction(TerrorSpellsCard.power):
       : Either[OathViolation, Vector[CoreOperation]] =
     val found = places(ready, player)
     if !asks(found) then Right(found.flatMap(place => killAt(place, place.most)))
-    else PowerAnswers.distribution(pending, decisionId)
+    else PowerAnswers.distribution(pending.answered, decisionId)
       .toRight(AskOne.missing(decisionId))
       .flatMap(_.filter(_.amount > 0).foldLeft[Either[OathViolation,
           Vector[CoreOperation]]](Right(Vector.empty)) { (done, row) =>

@@ -42,5 +42,5 @@ case object CodeOfHonor extends DenizenPlan(CodeOfHonorCard,
       Vector.empty).copy(alone = true))
 
   override def restrictions: Map[PowerWindow, Vector[OptionRestriction]] =
-    SolePlan.restrictions(cardRef, sides, PowerSourceRef.Card(cardId),
+    SolePlan.restrictions(cardRef, sides, cardSource,
       CodeOfHonor.notWithOthers, CodeOfHonor.noOthers)

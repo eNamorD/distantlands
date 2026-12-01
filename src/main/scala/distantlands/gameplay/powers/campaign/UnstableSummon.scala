@@ -67,5 +67,5 @@ case object UnstableSummon extends DenizenPlan(UnstableSummonCard,
       defender))),
     CampaignPlanEffect.AddDefenseDice(count),
     CampaignPlanEffect.Run(Vector(Note(id, _ => Some(burned(
-      PowerSourceRef.Card(cardId), NoteArg.Amount(count, NoteUnit.Secret),
+      cardSource, NoteArg.Amount(count, NoteUnit.Secret),
       NoteArg.Banner(Banner.DarkestSecret), NoteArg.Number(count)))))))

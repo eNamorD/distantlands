@@ -21,8 +21,8 @@ object ChronicleTaskAssignment:
   private val givable: Vector[ChronicleTask] =
     Vector(ChronicleTask.World, ChronicleTask.Beacon)
   private val giveTask = AskOne(giveTaskDecisionId, OptionKind.buttons(
-    (ChronicleTask.World, giveWorld, "Give the World task"),
-    (ChronicleTask.Beacon, giveBeacon, "Give the Beacon task")))
+    (ChronicleTask.World, giveWorld, giving(ChronicleTask.World)),
+    (ChronicleTask.Beacon, giveBeacon, giving(ChronicleTask.Beacon))))
   private val giveRecipient =
     ChronicleTasks.playerChoice(giveRecipientDecisionId)
 
@@ -36,11 +36,15 @@ object ChronicleTaskAssignment:
       ChronicleTaskAssigned(ChronicleTask.Throne, winner))), required = true),
     notes.took(ChronicleTask.Throne),
     bannerTask(ChronicleTask.World, worldDecisionId,
-      _.banners.peoplesFavor.holder, winner, "World", notes),
+      _.banners.peoplesFavor.holder, winner, notes),
     bannerTask(ChronicleTask.Beacon, beaconDecisionId,
-      _.banners.darkestSecret.holder, winner, "Beacon", notes),
+      _.banners.darkestSecret.holder, winner, notes),
     Branch((state, _) => doubledHolder(state).toVector.flatMap(holder =>
       giveAway(state, holder, notes))))
+
+  /** "Give the World task": the question that gives `task` away. */
+  private def giving(task: ChronicleTask): String =
+    s"Give the ${task.name} task"
 
   private def assign(task: ChronicleTask, player: PlayerId): BuildOps =
     BuildOps((_, _) => Right(Vector(ChronicleTaskAssigned(task, player))),
@@ -48,7 +52,7 @@ object ChronicleTaskAssignment:
 
   private def bannerTask(task: ChronicleTask, decisionId: String,
       holder: CurrentGameState => Option[PlayerId], winner: PlayerId,
-      name: String, notes: Notes): Operation =
+      notes: Notes): Operation =
     Branch((state, _) => holder(state.game.current) match
       case Some(player) => Vector(assign(task, player), notes.took(task))
       case None =>
@@ -56,7 +60,7 @@ object ChronicleTaskAssignment:
         val seated = ChronicleTasks.seated(state)
         Vector(
           recipient.ask(winner, seated)(DecisionQuery.ChooseOne(_,
-            heading = Some(s"Give the $name task"),
+            heading = Some(giving(task)),
             confirmVerb = Some("Give to"))),
           BuildOps((_, pending) => recipient.required(pending.answered)
             .map(player => Vector(ChronicleTaskAssigned(task, player))),

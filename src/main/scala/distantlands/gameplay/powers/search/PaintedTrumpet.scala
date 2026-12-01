@@ -58,7 +58,7 @@ case object PaintedTrumpet extends SelectedModifier:
       line +: operations.map {
         case node: BuildOps
             if node.window.contains(PowerWindow.SearchBeforeDraw) =>
-          node.copy(build = (ready, pending) => picked(pending) match {
+          node.copy(build = (ready, pending) => picked(pending.answered) match {
             case Some(pile: SearchSource.RegionalDiscard) =>
               tops(ready, ctx.actor, pile)
             case _ => node.build(ready, pending)
@@ -82,14 +82,14 @@ case object PaintedTrumpet extends SelectedModifier:
     * the same `picked` the rewrite reads, so a Search of the world deck,
     * which this power leaves alone, says nothing. */
   private def line: Operation = Note(id, states =>
-    picked(PendingTree(Vector.empty, states.answered)).collect {
+    picked(states.answered).collect {
       case _: SearchSource.RegionalDiscard =>
         PaintedTrumpet.drawing(PowerSourceRef.Card(cardId))
     })
 
   /** The pile the source decision picked. */
-  private def picked(pending: PendingTree): Option[SearchSource] =
-    PowerAnswers.one(pending, SearchProcedure.sourceDecisionId)
+  private def picked(answered: Vector[Answered]): Option[SearchSource] =
+    PowerAnswers.one(answered, SearchProcedure.sourceDecisionId)
       .flatMap(SearchSource.fromRef)
 
   /** The top card of each discard pile that holds one, in region order. */

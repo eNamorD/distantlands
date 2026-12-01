@@ -71,7 +71,7 @@ case object AutumnWind extends WhenPlayedPower:
         Shuffle(ShufflePile.CardGathering),
         BuildOps((ready, pending) => takers(pending, extra)
           .flatMap(deal(ready, _, ctx.actor)), required = true),
-        Note(id, states => Some(dealt(PowerSourceRef.Card(cardId),
+        Note(id, states => Some(dealt(cardSource,
           Region.all.map(region => NoteArg.Number(
             states.now.game.current.commonCards.discard(region).size))*))))))
 

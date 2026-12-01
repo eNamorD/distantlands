@@ -60,7 +60,7 @@ case object GreatHerd extends WhenPlayedPower:
     Vector(Branch((live, _) =>
       val found = candidates(ctx.catalog, live)
       if found.isEmpty then Vector(Note(id, _ =>
-        Some(none(PowerSourceRef.Card(cardId)))))
+        Some(none(cardSource))))
       else Vector(
         swapping.ask(ctx.actor, found.map(each => Some(each.key)) :+ None)(
           DecisionQuery.ChooseOne(_,
@@ -120,5 +120,5 @@ case object GreatHerd extends WhenPlayedPower:
     chosen <- candidates(catalog, before).find(_.key == key)
     if after.game.current.map.sites.get(here)
       .exists(_.denizens.exists(_.id == chosen.card))
-  yield swapped(PowerSourceRef.Card(cardId), NoteArg.Player(actor),
+  yield swapped(cardSource, NoteArg.Player(actor),
     NoteArg.Card(chosen.card), NoteArg.Site(chosen.site))

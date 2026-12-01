@@ -46,4 +46,4 @@ case object ShiftingFog extends WhenPlayedPower:
   def effect(ctx: PowerCtx): Vector[Operation] = Vector(Branch((live, _) =>
     if moves(live).isEmpty then Vector.empty
     else Vector(BuildOps((ready, _) => Right(moves(ready))),
-      Note(id, _ => Some(moved(PowerSourceRef.Card(cardId)))))))
+      Note(id, _ => Some(moved(cardSource))))))

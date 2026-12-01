@@ -75,7 +75,6 @@ case object KeyToTheCity extends WhenPlayedPower:
 
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     val actor = ctx.actor

@@ -85,5 +85,5 @@ case object FalseProphet extends WhenPlayedPower:
     vision <- chosen(states.answered)
     owner <- states.now.game.current.players
       .find(_.revealedVisions.exists(_.id == vision)).map(_.player)
-  yield put(PowerSourceRef.Card(cardId), NoteArg.Player(owner),
+  yield put(cardSource, NoteArg.Player(owner),
     NoteArg.Card(vision))

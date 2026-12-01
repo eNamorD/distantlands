@@ -68,16 +68,15 @@ case object FabledFeast extends WhenPlayedPower:
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
-    val source = PowerSourceRef.Card(cardId)
     Vector(Branch((live, _) =>
       val count = RuledCards.count(ctx.catalog, live,
         SiteRuler.Player(ctx.actor),
         Suit.Hearth)
       val banks = FavorBankChoice.stocked(live)
       if count == 0 then Vector(Note(id, _ =>
-        Some(none(source, NoteArg.Player(ctx.actor)))))
-      else if banks.isEmpty then Vector(Note(id, _ => Some(empty(source))))
+        Some(none(cardSource, NoteArg.Player(ctx.actor)))))
+      else if banks.isEmpty then Vector(Note(id, _ => Some(empty(cardSource))))
       else ask(ctx.actor, banks, count) ++ Vector(
         BuildOps((ready, pending) => take(ready, ctx.actor, pending, count)),
-        Note(id, NoteSupport.gainedFromNote(took, source, ctx.actor),
+        Note(id, NoteSupport.gainedFromNote(took, cardSource, ctx.actor),
           covers = true))))

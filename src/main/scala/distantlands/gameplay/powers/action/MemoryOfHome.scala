@@ -2,6 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.{AskOne, OptionKind}
+import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 
 object MemoryOfHomeCard extends Denizen(DenizenId("49"), "Memory of Home", Suit.Hearth):
@@ -41,8 +42,7 @@ case object MemoryOfHome extends PaidAction(MemoryOfHomeCard.power):
 
   /** The banks other than Hearth that hold favor, in suit order. */
   private def stocked(ready: ReadyGame): Vector[Suit] =
-    Suit.all.filter(suit => suit != Suit.Hearth &&
-      ready.banks.favor.getOrElse(suit, 0) > 0)
+    FavorBankChoice.stocked(ready).filter(_ != Suit.Hearth)
 
   private def ask(ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef): Vector[Operation] = stocked(ready) match

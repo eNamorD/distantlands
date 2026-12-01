@@ -71,8 +71,8 @@ case object CarefulPlans extends DenizenPlan(CarefulPlansCard,
       val battle = children.slice(start, last + 1)
       val (attack, defense) = battle.splitAt(AttackSteps)
       children.take(start) ++ Vector(Branch((ready, pending) =>
-        if used(ready, pending) then defense ++ attack
+        if used(ready, pending.answered) then defense ++ attack
         else battle)) ++ children.drop(last + 1)
 
-  private def used(ready: ReadyGame, pending: PendingTree): Boolean =
-    PlanUse.sidesUsed(ready, pending, cardRef, sides).nonEmpty
+  private def used(ready: ReadyGame, answered: Vector[Answered]): Boolean =
+    PlanUse.sidesUsed(ready, answered, cardRef, sides).nonEmpty

@@ -65,11 +65,10 @@ case object Riots extends WhenPlayedPower:
     * when nothing was discarded. */
   private def burnedNote(states: NoteStates, found: Vector[CardId])
       : Option[LogNote] =
-    val source = PowerSourceRef.Card(cardId)
     val banner = NoteArg.Banner(Banner.PeoplesFavor)
     val burnt = states.previous.fold(0)((before, after) =>
       favorOn(before) - favorOn(after))
     Option.when(RegionDiscard.gone(found, states.now).nonEmpty)(
-      if burnt > 0 then burned(source, NoteArg.Amount(burnt, NoteUnit.Favor),
-        banner)
-      else unburned(source, banner))
+      if burnt > 0 then
+        burned(cardSource, NoteArg.Amount(burnt, NoteUnit.Favor), banner)
+      else unburned(cardSource, banner))

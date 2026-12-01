@@ -43,8 +43,8 @@ case object FearsomeGeneral extends DenizenPlan(FearsomeGeneralCard,
     PowerWindow.CampaignAttackResult -> (use => Vector(
       AttackScore.rescore(use.actor),
       Branch((ready, pending) => {
-        val swords = AttackScore.addedBy(ready, pending, use.actor,
+        val swords = AttackScore.addedBy(ready, pending.answered, use.actor,
           _.copy(skullSwords = 2))
         Option.when(swords > 0)(Note(id, _ => Some(FearsomeGeneral.added(
-          PowerSourceRef.Card(cardId), NoteArg.Number(swords))))).toVector
+          cardSource, NoteArg.Number(swords))))).toVector
       }))))

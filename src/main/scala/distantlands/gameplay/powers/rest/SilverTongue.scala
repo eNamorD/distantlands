@@ -4,6 +4,7 @@ import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
 import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powerresolver._
+import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 
 object SilverTongueCard extends Denizen(DenizenId("92"), "Silver Tongue", Suit.Discord) with Locked with AdviserOnly:
@@ -74,7 +75,7 @@ case object SilverTongue extends PhasePower with ContributingPower:
         case EdificeState(card, _, _) => card: CardId
       })
     val suits = cards.flatMap(catalog.suitOf(_)).toSet
-    Suit.all.filter(suit => suits(suit) && ready.banks.favor.getOrElse(suit, 0) > 0)
+    FavorBankChoice.stocked(ready).filter(suits)
 
   private def take(player: PlayerId,
       suit: PendingTree => Either[OathViolation, Suit]): Operation =

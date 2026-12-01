@@ -90,8 +90,8 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
   /** The plan, when it was used in this Campaign: the attacker's use first,
     * when both sides used it. */
   private def used(catalog: ExecutableCatalog, ready: ReadyGame,
-      pending: PendingTree, actor: PlayerId): Option[PlanUse] =
-    PlanUse.chosen(catalog, ready, pending, actor, cardRef, sides,
+      answered: Vector[Answered], actor: PlayerId): Option[PlanUse] =
+    PlanUse.chosen(catalog, ready, answered, actor, cardRef, sides,
       afterOutcome = true).headOption
 
   /** Holds the discard of a Nomad card chosen as a battle plan on a side
@@ -100,8 +100,8 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
       : OperationRewrite.Matcher[CoreOperation, CoreOperation] =
     (ready, pending) => {
       case discard: Discard.Denizen if discard.suit == Suit.Nomad &&
-          PlanUse.sidesUsed(ready, pending, cardRef, sides).exists(side =>
-            PlanUse.plans(ready, pending, side).contains(
+          PlanUse.sidesUsed(ready, pending.answered, cardRef, sides).exists(
+            side => PlanUse.plans(ready, pending.answered, side).contains(
               DecisionOptionRef.Denizen(discard.card))) =>
         Vector(Defer(WildMounts.deferred, Vector(discard)))
     }
@@ -116,7 +116,8 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
       case discard: Discard.Denizen => discard.card
       case other => other
     }
-    used(catalog, ready, pending, actor).fold(discarded(catalog, held)) { use =>
+    used(catalog, ready, pending.answered, actor)
+      .fold(discarded(catalog, held)) { use =>
       use.user match
         case Some(user) => ask(catalog, use, user, discarded(catalog, held),
           beasts(catalog, ready, SiteRuler.Player(user)))
@@ -168,11 +169,10 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
   private def instead(catalog: ExecutableCatalog,
       use: PlanUse, acting: PlayerId, card: DenizenId)
       : Vector[Operation] =
-    val source = PowerSourceRef.Card(cardId)
     val line = (use.side, use.user) match
       case (CampaignPlanSide.Defender, Some(user)) => WildMounts
-        .swappedOffTurn(source, NoteArg.Player(user), NoteArg.Card(card))
-      case _ => WildMounts.swapped(source, NoteArg.Card(card))
+        .swappedOffTurn(cardSource, NoteArg.Player(user), NoteArg.Card(card))
+      case _ => WildMounts.swapped(cardSource, NoteArg.Card(card))
     Vector(PlanDiscard.denizen(catalog, acting, card,
         use.user.map(_ => DiscardCause(id))),
       Note(id, _ => Some(line)))

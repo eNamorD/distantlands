@@ -2,7 +2,6 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.banner.CardPowerBanners
 import distantlands.model._
@@ -72,7 +71,7 @@ case object GiantPython extends PaidAction(GiantPythonCard.action):
   private def move(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    PowerAnswers.one(pending.answered, decisionId) match
       case None => Right(Vector.empty)
       case Some(ref) => slots.chosen(catalog, ready, ref).toRight(
           OathViolation.InvalidEventOrder(
@@ -86,7 +85,7 @@ case object GiantPython extends PaidAction(GiantPythonCard.action):
       : Option[LogNote] =
     for
       card <- PowerSourceRef.of(source)
-      ref <- NoteSupport.answer(states, decisionId)
+      ref <- PowerAnswers.one(states.answered, decisionId)
       (before, _) <- states.previous
       chosen <- slots.chosen(catalog, before, ref)
       if states.now.game.current.faceUpDenizenSite(GiantPythonCard.id)

@@ -7,6 +7,7 @@ import distantlands.model._
   * state extended"). */
 private[operations] object ChronicleStateOperations:
   import OperationError.InvalidDescription
+  import OperationStateWrites.updatePlayer
 
   /** A seated lineage's entry in this game's open scorepad row, if
     * Chronicler or Score Lineage Points has opened it, takes the new role
@@ -54,11 +55,8 @@ private[operations] object ChronicleStateOperations:
       "the Grand Scepter is not in the box"))
     else if !ready.game.current.players.exists(_.player == player) then
       Left(InvalidDescription(s"${player.value} is not seated"))
-    else Right(ready.updateCurrent(current => current.copy(
-      players = current.players.map(state =>
-        if state.player == player then state.copy(relics = state.relics :+
-          RelicState(scepter, Orientation.FaceUp, Tokens.empty))
-        else state))))
+    else updatePlayer(ready, player)(state => state.copy(relics =
+      state.relics :+ RelicState(scepter, Orientation.FaceUp, Tokens.empty)))
 
   /** None of `cards` may be in play, and none twice. A broken card index counts as every
     * card being absent; other checks reject that state. */
@@ -217,13 +215,11 @@ private[operations] object ChronicleStateOperations:
       case _ if ready.game.current.warbandsOnCards.get(relic)
           .exists(_.values.exists(_ > 0)) => Left(
         InvalidDescription(s"${relic.value} still holds warbands"))
-      case (Some(_), Some(id)) => Right(ready.updateCurrent(current =>
-        current.copy(players = current.players.map(state =>
-          if state.player == player then
-            state.copy(relics = state.relics.filterNot(_.id == relic))
-          else state))).updateCampaign(campaign => campaign.copy(lineages =
-        campaign.lineages.updatedWith(id)(_.map(state => state.copy(
-          startingRelics = state.startingRelics :+ relic))))))
+      case (Some(_), Some(id)) => updatePlayer(ready, player)(state =>
+        state.copy(relics = state.relics.filterNot(_.id == relic)))
+        .map(_.updateCampaign(campaign => campaign.copy(lineages =
+          campaign.lineages.updatedWith(id)(_.map(state => state.copy(
+            startingRelics = state.startingRelics :+ relic))))))
 
   /** The game's result becomes `winner`'s win of `kind` (Royal Line;
     * R39). A game with no result, a winner not seated and a kind that is

@@ -65,5 +65,5 @@ case object BearTraps extends DenizenPlan(BearTrapsCard, BearTrapsCard.power):
     states.previous.map((before, after) =>
       warbands(before, attacker) - warbands(after, attacker))
       .filter(_ > 0).map(count => BearTraps.killed(
-        PowerSourceRef.Card(cardId), NoteArg.Amount(count, NoteUnit.Warband),
+        cardSource, NoteArg.Amount(count, NoteUnit.Warband),
         NoteArg.Player(attacker)))

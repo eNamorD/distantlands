@@ -76,8 +76,10 @@ case object ObsidianCageAction extends PaidAction(ObsidianCageCard.action):
   private def chosen(boards: Vector[Destination], pending: PendingTree)
       : Option[Vector[(Destination, Int)]] = boards match
     case Vector(only) =>
-      PowerAnswers.amount(pending, decisionId).map(n => Vector(only -> n))
-    case several => PowerAnswers.distribution(pending, decisionId).map(rows =>
+      PowerAnswers.amount(pending.answered, decisionId)
+        .map(n => Vector(only -> n))
+    case several => PowerAnswers.distribution(pending.answered, decisionId)
+        .map(rows =>
       several.map(board => board -> rows.collectFirst {
         case DistributeAmount(DecisionOptionRef.Player(p), n)
             if p == board.player => n }.getOrElse(0)))

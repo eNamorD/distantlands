@@ -153,7 +153,7 @@ case object SingingMask extends PaidAction(SingingMaskCard.power):
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Vector[CoreOperation] = (for
     (suit, ontoBanner) <- way(catalog, ready, actor, pending)
-    amount <- PowerAnswers.amount(pending, amountDecisionId)
+    amount <- PowerAnswers.amount(pending.answered, amountDecisionId)
     if amount > 0
     bank = PositionedLocation(Location.FavorBank(suit))
   yield
