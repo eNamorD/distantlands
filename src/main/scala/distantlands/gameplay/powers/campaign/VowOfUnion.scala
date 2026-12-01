@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.{AskOne, LookupOne, NoteSupport, PowerAccess}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind, PowerAccess}
 import distantlands.gameplay.actions.campaign.{CampaignIds,
   CampaignProcedure, CampaignSetup}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
@@ -63,14 +63,15 @@ case object VowOfUnion extends ContributingPower:
   val noBoardWarbands: String = "No warbands on your board"
   /** The direction: `Some(intoSites)` to move warbands, `None` to move
     * none. "To your sites" is shown unavailable with `board` empty. */
-  private def moving(board: Int) = LookupOne[Option[Boolean]](
-    directionDecisionId, {
-      case Some(false) =>
-        DecisionOption.Button(toBoard, "Move warbands to your board")
-      case Some(true) => shown(toSites, "Move warbands to your sites",
-        Option.when(board == 0)(noBoardWarbands))
-      case None => DecisionOption.Button(stay, "Move none")
-    })
+  private def moving(board: Int) = AskOne(directionDecisionId,
+    OptionKind.buttons[Option[Boolean]](
+      (Some(false), toBoard, "Move warbands to your board"),
+      (Some(true), toSites, "Move warbands to your sites"),
+      (None, stay, "Move none"))
+      .shownAs((way, option) =>
+        if way.contains(true) && board == 0 then DecisionOption.Unavailable(
+          option, OptionReason.Written(noBoardWarbands))
+        else option))
   private val directions: Vector[Option[Boolean]] =
     Vector(Some(false), Some(true), None)
   private val notes = NoteSet(id)
@@ -111,14 +112,8 @@ case object VowOfUnion extends ContributingPower:
       asking.ask(holder, directions)(DecisionQuery.ChooseOne(_, heading = Some(
         "Vow of Union: move warbands between your board and the sites " +
           "you rule in your region"))),
-      Branch((live, pending) => asking.chosen(pending.answered, directions)
+      Branch((live, pending) => asking.chosen(pending.answered)
         .flatten.toVector.flatMap(arrange(live, attacker, holder, _))))
-
-  private def shown(ref: DecisionOptionRef.Button, label: String,
-      reason: Option[String]): DecisionOption =
-    val button = DecisionOption.Button(ref, label)
-    reason.fold[DecisionOption](button)(why =>
-      DecisionOption.Unavailable(button, OptionReason.Written(why)))
 
   private def arrange(ready: ReadyGame, attacker: PlayerId,
       holder: PlayerId, intoSites: Boolean): Vector[Operation] =

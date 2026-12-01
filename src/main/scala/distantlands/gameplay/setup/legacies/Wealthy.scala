@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.{LookupMany, LookupOne, TurnOrder}
+import distantlands.gameplay.{AskMany, AskOne, OptionKind, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   OfferResolution}
@@ -46,16 +46,12 @@ case object Wealthy extends ContributingPower:
 
   /** Where the holder takes favor from: `true` for two players, offered
     * first, `false` for the shared bank. */
-  private def source(holder: PlayerId) = LookupOne[Boolean](decisionId(holder),
-    twoPlayers =>
-      if twoPlayers then DecisionOption.Button(fromPlayers,
-        "Take 1 favor from two players")
-      else DecisionOption.Button(fromBank,
-        "Take 3 favor from the shared bank"))
+  private def source(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.yesNo(fromPlayers, "Take 1 favor from two players",
+      fromBank, "Take 3 favor from the shared bank"))
   /** The two players the holder takes 1 favor from. */
-  private def takenFrom(holder: PlayerId) = LookupMany[PlayerId](
-    playersDecisionId(holder), player =>
-      DecisionOption.Player(DecisionOptionRef.Player(player)))
+  private def takenFrom(holder: PlayerId) =
+    AskMany(playersDecisionId(holder), OptionKind.player)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.Setup)
   private val notes = NoteSet(noteId)
@@ -85,7 +81,7 @@ case object Wealthy extends ContributingPower:
       Option.when(sources.sizeIs > 1)(source(holder).ask(holder, sources)(
         DecisionQuery.ChooseOne(_, heading = Some("Wealthy: take favor"))))
         .toVector :+ Branch((_, pending) =>
-          if source(holder).chosen(pending.answered, sources).contains(true)
+          if source(holder).chosen(pending.answered).contains(true)
           then fromTwo(holder, holding)
           else fromTheBank(holder)))
 
@@ -96,7 +92,7 @@ case object Wealthy extends ContributingPower:
       : Vector[Operation] =
     def chosen(answered: Vector[Answered]): Vector[PlayerId] =
       if holding.sizeIs == 2 then holding
-      else takenFrom(holder).chosen(answered, holding).getOrElse(Vector.empty)
+      else takenFrom(holder).chosen(answered).getOrElse(Vector.empty)
     Option.when(holding.sizeIs > 2)(
       takenFrom(holder).ask(holder, holding)(DecisionQuery.ChooseMany(2, 2, _,
         heading = Some("Wealthy: take 1 favor from two players"),

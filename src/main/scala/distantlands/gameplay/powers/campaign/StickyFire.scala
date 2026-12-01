@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{ModifierMark, PrintedPower, Relic}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.model._
 
@@ -48,14 +48,12 @@ case object StickyFire extends BattlePlan:
   val yes: DecisionOptionRef.Button = DecisionOptionRef.Button("kill")
   val no: DecisionOptionRef.Button = DecisionOptionRef.Button("spare")
   /** The user's answer: `true` to burn the enemy's force, offered first. */
-  private val burning = LookupOne[Boolean](decisionId, burns =>
-    if burns then DecisionOption.Button(yes,
-      "Kill the warbands in the enemy's force")
-    else DecisionOption.Button(no, "Do not"))
+  private val burning = AskOne(decisionId, OptionKind.yesNo(
+    yes, "Kill the warbands in the enemy's force", no, "Do not"))
   private val answers: Vector[Boolean] = Vector(true, false)
   /** Whether the user chose to burn. */
   private def burns(answered: Vector[Answered]): Boolean =
-    burning.chosen(answered, answers).contains(true)
+    burning.chosen(answered).contains(true)
 
   private val notes = NoteSet(id)
   /** "Killed {n} {Blue} warband, and {Blue} gained {1 favor}." */

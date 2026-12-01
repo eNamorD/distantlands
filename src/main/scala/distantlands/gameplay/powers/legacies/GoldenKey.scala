@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.action.PaidAction
@@ -36,8 +36,7 @@ object GoldenKeyCard extends Legacy(LegacyId("L12"), "Golden Key",
 case object GoldenKey extends PaidAction(GoldenKeyCard.power):
   val decisionId: String = "power.golden-key.relic"
   /** The Reliquary relic to take. */
-  private val taking = LookupOne[RelicId](decisionId, relic =>
-    DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
+  private val taking = AskOne(decisionId, OptionKind.relic)
   private val notes = NoteSet(id)
   /** "{p3} took a relic from the Reliquary with {Golden Key}". */
   val took: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -75,11 +74,12 @@ case object GoldenKey extends PaidAction(GoldenKeyCard.power):
     Note(id, _ => Some(took.sourceless(NoteArg.Player(player),
       NoteArg.Card(GoldenKeyCard.id)))))))
 
-  /** The chosen relic, from the Reliquary the question offered: the
-    * question changed nothing. */
+  /** The chosen relic, while it is still in the Reliquary. */
   private def take(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    taking.required(pending.answered, ready.game.campaign.reliquaryInPlay)
+    taking.required(pending.answered)
+      .filterOrElse(ready.game.campaign.reliquaryInPlay.contains,
+        AskOne.missing(decisionId))
       .map(relic => Vector[CoreOperation](Move(Piece.Card(relic),
         PositionedLocation(Location.Reliquary),
         PositionedLocation(Location.PlayArea(player)),

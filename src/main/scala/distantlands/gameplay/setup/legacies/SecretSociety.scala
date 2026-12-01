@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.{LookupMany, LookupOne}
+import distantlands.gameplay.{AskMany, AskOne, OptionKind}
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes, VisionRules}
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
@@ -38,11 +38,8 @@ case object SecretSociety extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** A Vision to take, or `None` to decline. */
-  private def taking(holder: PlayerId) = LookupOne[Option[VisionId]](
-    decisionId(holder), {
-      case Some(id) => DecisionOption.Vision(DecisionOptionRef.Vision(id))
-      case None => DecisionOption.Button(decline, "Decline")
-    })
+  private def taking(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.vision.orButton(decline, "Decline"))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.Setup)
   private val notes = NoteSet(noteId)
@@ -68,11 +65,6 @@ case object SecretSociety extends ContributingPower:
   def discardDecisionId(player: PlayerId): String =
     s"${decisionId(player)}.discard"
 
-  /** `player`'s advisers to discard, by slot, under `id`. */
-  private def discarding(player: PlayerId, id: String) = LookupMany[Int](id,
-    slot => DecisionOption.AdviserSlot(
-      DecisionOptionRef.AdviserSlot(player, slot)))
-
   /** Right after `player`'s pawn, while Secret Society's holder holds more
     * advisers than their limit: discard the excess, one choose-many of
     * exactly that many over their advisers by slot, each card to the top of
@@ -96,15 +88,21 @@ case object SecretSociety extends ContributingPower:
         val lineId = ProcedureNotes.id(procedure)
         val line = if procedure == TriggeredProcedureRef.Setup then discarded
           else wakeDiscarded
-        val slots = held.indices.toVector
-        val asking = discarding(player, id)
+        // The advisers to discard, by slot.
+        val asking = AskMany(id, OptionKind.adviserSlot)
         // The cards the answer names, by slot of `held`.
         def chosen(answered: Vector[Answered]): Vector[CardId] =
-          asking.chosen(answered, slots).getOrElse(Vector.empty).map(held)
+          asking.chosen(answered).toVector.flatten.collect {
+            case DecisionOptionRef.AdviserSlot(_, slot)
+                if held.isDefinedAt(slot) => held(slot)
+          }
         Vector(
-          asking.ask(player, slots)(DecisionQuery.ChooseMany(excess, excess, _,
-            heading = Some("Secret Society: discard your excess advisers"),
-            confirm = Some(CountedConfirm("Discard", "adviser", "advisers")))),
+          asking.ask(player, held.indices.toVector.map(slot =>
+            DecisionOptionRef.AdviserSlot(player, slot)))(
+            DecisionQuery.ChooseMany(excess, excess, _,
+              heading = Some("Secret Society: discard your excess advisers"),
+              confirm = Some(CountedConfirm("Discard", "adviser",
+                "advisers")))),
           BuildOps((live, pending) => discards(live, player, held,
             chosen(pending.answered)), required = true),
           Note(lineId, states => Option(chosen(states.answered))
@@ -147,7 +145,7 @@ case object SecretSociety extends ContributingPower:
                 "facedown adviser"),
               confirmVerb = Some("Take"))),
             Branch((_, pending) =>
-              taking(holder).chosen(pending.answered, choices).flatten
+              taking(holder).chosen(pending.answered).flatten
                 .toVector.flatMap(vision => Vector(
                   BuildOps((_, _) => Right(Vector(
                     Move(Piece.Card(vision),

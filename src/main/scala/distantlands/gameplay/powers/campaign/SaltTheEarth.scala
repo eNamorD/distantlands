@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.model._
 
@@ -37,8 +37,7 @@ case object SaltTheEarth extends DenizenPlan(SaltTheEarthCard,
     * decision. */
   val decisionId: String = CampaignProcedure.decisionPrefix + "salt-the-earth"
   /** The targeted site to salt. */
-  private val salted = LookupOne[SiteId](decisionId, site =>
-    DecisionOption.Site(DecisionOptionRef.Site(site)))
+  private val salted = AskOne(decisionId, OptionKind.site)
   private val notes = NoteSet(id)
   override def noteKeys: Vector[NoteKey] = notes.declared
   /** "Buried {cards} from {site}." */
@@ -82,7 +81,7 @@ case object SaltTheEarth extends DenizenPlan(SaltTheEarthCard,
   private def saltedSite(targets: Vector[SiteId], pending: PendingTree)
       : Either[OathViolation, SiteId] = targets match
     case Vector(only) => Right(only)
-    case _ => salted.required(pending.answered, targets)
+    case _ => salted.required(pending.answered)
 
   /** Every card at `site`, buried with the standard returns. */
   private def burials(catalog: ExecutableCatalog,

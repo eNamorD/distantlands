@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   OfferResolution}
@@ -48,12 +48,8 @@ case object TheStandardBearer extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** A banner to take, or `None` to decline. */
-  private def taking(holder: PlayerId) = LookupOne[Option[Banner]](
-    decisionId(holder), {
-      case Some(banner) =>
-        DecisionOption.Banner(DecisionOptionRef.Banner(banner))
-      case None => DecisionOption.Button(decline, "Decline")
-    })
+  private def taking(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.banner.orButton(decline, "Decline"))
   private val banners: Vector[Banner] =
     Vector(Banner.PeoplesFavor, Banner.DarkestSecret)
 
@@ -76,9 +72,7 @@ case object TheStandardBearer extends ContributingPower:
   private def offered(state: ReadyGame, pending: PendingTree,
       holder: PlayerId): Vector[Banner] =
     val bank = inBank(state)
-    // Every banner and Decline: a superset of what was offered.
-    val chosen = taking(holder).chosen(pending.answered,
-      None +: banners.map(Some(_))).flatten
+    val chosen = taking(holder).chosen(pending.answered).flatten
     banners.filter(banner => bank.contains(banner) || chosen.contains(banner))
 
   private def resource(banner: Banner): Piece = banner match
@@ -100,7 +94,7 @@ case object TheStandardBearer extends ContributingPower:
               "from the shared bank"),
             confirmVerb = Some("Take"))),
           Branch((_, pending) =>
-            taking(holder).chosen(pending.answered, choices).flatten.toVector
+            taking(holder).chosen(pending.answered).flatten.toVector
               .flatMap(banner => Vector(
                 BuildOps((_, _) => Right(Vector(
                   Move(Piece.Banner(banner),
