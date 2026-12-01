@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.LookupMany
+import distantlands.gameplay.{AskMany, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.model._
 
@@ -55,8 +55,7 @@ case object AutumnWind extends WhenPlayedPower:
 
   private val gathering = PositionedLocation(Location.CardGathering)
   /** The piles that take an extra card. */
-  private val extras = LookupMany[Region](decisionId, region =>
-    DecisionOption.DiscardPile(DecisionOptionRef.DiscardPile(region)))
+  private val extras = AskMany(decisionId, OptionKind.discardPile)
 
   def effect(ctx: PowerCtx): Vector[Operation] = Vector(Branch((live, _) =>
     val total = Region.all.map(region =>
@@ -97,7 +96,7 @@ case object AutumnWind extends WhenPlayedPower:
   private def takers(pending: PendingTree, extra: Int)
       : Either[OathViolation, Set[Region]] =
     if extra == 0 then Right(Set.empty)
-    else extras.required(pending.answered, Region.all).flatMap(regions =>
+    else extras.required(pending.answered).flatMap(regions =>
       Either.cond(regions.size == extra && regions.distinct.size == extra,
         regions.toSet, OathViolation.InvalidEventOrder(
           s"Autumn Wind deals its extra cards to $extra different piles")))

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   ModifierMark, PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution,
   ModifierPicks, OfferReason, PowerCtx}
 import distantlands.gameplay.powers.SelectedModifier
@@ -45,8 +45,7 @@ case object MasterOfDisguise extends SelectedModifier, AsksOnSelection:
   /** Why it is unavailable once another modifier is picked. */
   val notFirst: String = "Only as your first modifier"
   /** The player whose advisers the holder acts with. */
-  private val disguise = LookupOne[PlayerId](decisionId, player =>
-    DecisionOption.Player(DecisionOptionRef.Player(player)))
+  private val disguise = AskOne(decisionId, OptionKind.player)
 
   private val notes = NoteSet(id)
   /** "Acted as if holding the advisers of {p2}." */
@@ -71,11 +70,10 @@ case object MasterOfDisguise extends SelectedModifier, AsksOnSelection:
     Vector(
       disguise.ask(actor, others)(DecisionQuery.ChooseOne(_,
         heading = Some("Master of Disguise: act with whose advisers?"))),
-      BuildOps((_, tree) => Right(disguise.latest(tree.answered, others)
+      BuildOps((_, tree) => Right(disguise.latest(tree.answered)
         .toVector.map(ActAsIfAdvisers(_)))),
-      Note(id, actedNote(others)))
+      Note(id, actedNote))
 
-  private def actedNote(others: Vector[PlayerId])(states: NoteStates)
-      : Option[LogNote] =
-    disguise.chosen(states.answered, others).map(player =>
+  private def actedNote(states: NoteStates): Option[LogNote] =
+    disguise.chosen(states.answered).map(player =>
       acted(PowerSourceRef.Card(cardId), NoteArg.Player(player)))

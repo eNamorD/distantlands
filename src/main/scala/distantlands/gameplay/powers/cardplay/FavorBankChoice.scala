@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers.cardplay
 
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 /** "Take favor from any one favor bank", for Vow of Obedience's REST, Book
@@ -24,13 +24,12 @@ private[powers] object FavorBankChoice:
       case Vector() => Vector.empty
       case Vector(only) => Vector(move(player, amount, _ => Right(only)))
       case several =>
-        val bank = LookupOne[Suit](decisionId, suit =>
-          DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+        val bank = AskOne(decisionId, OptionKind.favorBank)
         Vector(
           bank.ask(player, several)(DecisionQuery.ChooseOne(_,
             heading = Some(heading))),
           move(player, amount, pending =>
-            bank.chosen(pending.answered, several).toRight(
+            bank.chosen(pending.answered).toRight(
               OathViolation.InvalidEventOrder(
                 s"no favor bank is recorded for $decisionId"))))
 

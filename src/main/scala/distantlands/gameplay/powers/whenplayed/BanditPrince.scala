@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
-import distantlands.gameplay.LookupMany
+import distantlands.gameplay.{AskMany, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.actions.VowOfWanderingRule
@@ -57,13 +57,26 @@ case object BanditPrince extends WhenPlayedPower:
     PlayerFacts.forceKind(ready, actor).toOption
       .fold(0)(PlayerFacts.banked(ready, _))
 
-  /** A `Replace` of all the bandits at each chosen site, refused when the
-    * bank cannot cover them all. Only bandit sites are offered. */
-  private def replace(ready: ReadyGame, actor: PlayerId, sites: Vector[SiteId])
+  /** The sites whose bandits the actor's warbands replace. */
+  private val replacing = AskMany(decisionId, OptionKind.site)
+
+  /** The sites answered, in answer order. A question the search did not ask
+    * reads as none. */
+  private def chosen(pending: PendingTree): Vector[SiteId] =
+    replacing.chosen(pending.answered).getOrElse(Vector.empty)
+
+  /** A `Replace` of all the bandits at each chosen site, refused when a
+    * site is not a bandit site or the bank cannot cover them all. */
+  private def replace(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
+    val sites = chosen(pending)
+    val offered = banditSites(ready)
     val counts = sites.map(site => site -> bandits(ready, site))
     val total = counts.map(_._2).sum
     for
+      _ <- sites.find(!offered.contains(_)).toLeft(()).left.map(site =>
+        OathViolation.InvalidEventOrder(
+          s"${site.value} is not a site the bandits rule"))
       kind <- PlayerFacts.forceKind(ready, actor)
       banked = PlayerFacts.banked(ready, kind)
       _ <- Either.cond(total <= banked, (), OathViolation.InvalidEventOrder(
@@ -90,16 +103,12 @@ case object BanditPrince extends WhenPlayedPower:
       else if fits.isEmpty then Vector.empty
       else
         // A site whose bandits alone outnumber the bank is shown unavailable.
-        val replacing = LookupMany[SiteId](decisionId, site =>
-          if fits.contains(site) then DecisionOption.Site(ref(site))
-          else DecisionOption.Unavailable(DecisionOption.Site(ref(site)),
-            OptionReason.Written(needs(bandits(live, site), banked))))
-        // The sites answered, in answer order. A question the search did not
-        // ask reads as none.
-        def chosen(pending: PendingTree): Vector[SiteId] =
-          replacing.chosen(pending.answered, sites).getOrElse(Vector.empty)
+        val asked = AskMany(decisionId, OptionKind.site.shownAs((site, shown) =>
+          if fits.contains(site) then shown
+          else DecisionOption.Unavailable(shown,
+            OptionReason.Written(needs(bandits(live, site), banked)))))
         Vector(
-          replacing.ask(ctx.actor, sites)(DecisionQuery.ChooseMany(0,
+          asked.ask(ctx.actor, sites)(DecisionQuery.ChooseMany(0,
             fits.size, _,
             heading = Some("Bandit Prince: choose the sites whose bandits " +
               "your warbands replace"),
@@ -110,8 +119,7 @@ case object BanditPrince extends WhenPlayedPower:
               "sites")),
             confirm = Some(CountedConfirm("Replace bandits at", "site", "sites",
               Some("Replace none"))))),
-          BuildOps((ready, pending) =>
-            replace(ready, ctx.actor, chosen(pending))),
+          BuildOps((ready, pending) => replace(ready, ctx.actor, pending)),
           Branch((_, pending) => chosen(pending).map(site =>
             Note(id, replacedNote(_, ctx.actor, site), covers = true))))))
 

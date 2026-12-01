@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.{LookupOne, PowerAccess}
+import distantlands.gameplay.{AskOne, OptionKind, PowerAccess}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution,
   ModifierPicks,
   OfferReason, PowerCtx, Transform}
@@ -67,8 +67,8 @@ trait ActingSite extends SelectedModifier, AsksOnSelection:
       ActingSite.place.ask(actor, offered)(DecisionQuery.ChooseOne(_,
         heading = Some(heading))),
       BuildOps((_, tree) => Right(ActingSite.place
-        .latest(tree.answered, offered).toVector.map(ActAsIf(_)))),
-      Note(id, actedNote(offered)))
+        .latest(tree.answered).toVector.map(ActAsIf(_)))),
+      Note(id, actedNote))
 
   /** Whether a modifier already picked stands at the pawn site, whose
     * cards the actor does not use as a ruler (`PowerAccess.rulingSites`). */
@@ -80,9 +80,8 @@ trait ActingSite extends SelectedModifier, AsksOnSelection:
       .flatMap(ready.game.current.map.sites.get)
       .exists(_.denizens.exists(card => picked(card.id)))
 
-  private def actedNote(offered: Vector[SiteId])(states: NoteStates)
-      : Option[LogNote] =
-    ActingSite.place.chosen(states.answered, offered).map(site =>
+  private def actedNote(states: NoteStates): Option[LogNote] =
+    ActingSite.place.chosen(states.answered).map(site =>
       ActingSite.acted(PowerSourceRef.Card(cardId), NoteArg.Site(site)))
 
 object ActingSite:
@@ -95,8 +94,7 @@ object ActingSite:
   val elsewhere: String = "Already acting as if at another site"
   val pickedHere: String = "A modifier you picked is at your pawn site"
   /** The site its user acts as if at. */
-  private val place = LookupOne[SiteId](PowerAccess.asIfDecision, site =>
-    DecisionOption.Site(DecisionOptionRef.Site(site)))
+  private val place = AskOne(PowerAccess.asIfDecision, OptionKind.site)
 
   /** The sites in play other than `actor`'s pawn site that hold a card
     * `admits`, in map order. */

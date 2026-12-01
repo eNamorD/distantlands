@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers
 
-import distantlands.gameplay.{AskOne, LookupOne}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 /** The question a power asks to change the Oathkeeper goal, and the line
@@ -28,41 +28,36 @@ object OathkeeperGoalChoice:
   def ref(goal: OathkeeperGoal): DecisionOptionRef.Button =
     DecisionOptionRef.Button(goal.key)
 
-  def options(ready: ReadyGame, barred: Map[OathkeeperGoal, String])
-      : Vector[DecisionOption] =
-    OathkeeperGoal.all.map(option(ready, barred))
+  /** Each goal as its button, keyed by the goal's own key. */
+  val goal: OptionKind[OathkeeperGoal] = OptionKind.buttons(
+    OathkeeperGoal.all.map(goal => (goal, ref(goal), label(goal)))*)
 
-  /** `goal`'s button, unavailable when it is the current goal in `ready`
-    * or barred. */
-  def option(ready: ReadyGame, barred: Map[OathkeeperGoal, String])(
-      goal: OathkeeperGoal): DecisionOption =
-    val shown = DecisionOption.Button(ref(goal), label(goal))
+  /** Each goal as `goal` offers it, unavailable when it is the current
+    * goal in `ready` or barred, the current goal's reason first. */
+  def shown(ready: ReadyGame, barred: Map[OathkeeperGoal, String])
+      : OptionKind[OathkeeperGoal] = goal.shownAs((goal, shown) =>
     val reason =
       if goal == ready.game.campaign.oathkeeperGoal then Some(currentGoal)
       else barred.get(goal)
-    reason.fold[DecisionOption](shown)(written =>
-      DecisionOption.Unavailable(shown, OptionReason.Written(written)))
+    reason.fold(shown)(written =>
+      DecisionOption.Unavailable(shown, OptionReason.Written(written))))
+
+  def options(ready: ReadyGame, barred: Map[OathkeeperGoal, String])
+      : Vector[DecisionOption] =
+    OathkeeperGoal.all.map(shown(ready, barred).option)
 
   /** A choice of goal under `decisionId`, offered as `options` offers it:
     * ask it with `OathkeeperGoal.all`. */
   def choice(decisionId: String, ready: ReadyGame,
-      barred: Map[OathkeeperGoal, String]): LookupOne[OathkeeperGoal] =
-    LookupOne(decisionId, option(ready, barred))
-
-  /** The goal answered to `decisionId`, when the answer names one. */
-  def chosen(pending: PendingTree, decisionId: String)
-      : Option[OathkeeperGoal] =
-    PowerAnswers.one(pending, decisionId).flatMap {
-      case DecisionOptionRef.Button(key) => OathkeeperGoal.fromKey(key)
-      case _ => None
-    }
+      barred: Map[OathkeeperGoal, String]): AskOne[OathkeeperGoal] =
+    AskOne(decisionId, shown(ready, barred))
 
   /** The answered goal set, while it is neither the current goal nor
     * barred. */
   def set(ready: ReadyGame, pending: PendingTree, decisionId: String,
       barred: Set[OathkeeperGoal])
       : Either[OathViolation, Vector[CoreOperation]] =
-    chosen(pending, decisionId).toRight(AskOne.missing(decisionId))
+    AskOne(decisionId, goal).required(pending.answered)
       .flatMap(setTo(ready, _, barred))
 
   /** `goal` set, while it is neither the current goal nor barred. */

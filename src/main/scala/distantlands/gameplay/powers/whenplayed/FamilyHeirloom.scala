@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
@@ -43,10 +43,8 @@ case object FamilyHeirloom extends WhenPlayedPower:
 
   /** Whether the drawn relic is kept: `true` takes it. Take is offered
     * first. */
-  private val keeping = LookupOne[Boolean](decisionId, keeps =>
-    if keeps then DecisionOption.Button(keep, "Take the relic")
-    else
-      DecisionOption.Button(bottom, "Put it on the bottom of the relic deck"))
+  private val keeping = AskOne(decisionId, OptionKind.yesNo(keep,
+    "Take the relic", bottom, "Put it on the bottom of the relic deck"))
   private val answers: Vector[Boolean] = Vector(true, false)
 
   private def asked(pending: PendingTree): Boolean =
@@ -61,7 +59,7 @@ case object FamilyHeirloom extends WhenPlayedPower:
 
   private def settle(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    keeping.chosen(pending.answered, answers) match
+    keeping.chosen(pending.answered) match
       case Some(false) =>
         for
           held <- PlayerFacts.player(ready, actor)
@@ -96,7 +94,7 @@ case object FamilyHeirloom extends WhenPlayedPower:
       (before, _) <- states.previous
       held <- PlayerFacts.player(before, actor).toOption
       relic <- held.relics.lastOption
-      keeps <- keeping.chosen(states.answered, answers)
+      keeps <- keeping.chosen(states.answered)
       key = if keeps then kept else returned
     yield key(PowerSourceRef.Card(cardId), NoteArg.Player(actor),
       NoteArg.Card(relic.id))

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.phases.rest.RestEntry
 import distantlands.gameplay.powerresolver.{PhasePower, QueuedStarts}
 import distantlands.gameplay.powers.action.{PaidAction, PawnMoves}
@@ -37,12 +37,7 @@ case object TrackerAction extends PaidAction(TrackerCard.action):
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
   /** The enemy whose pawn is tracked. */
-  private val target = LookupOne[PlayerId](decisionId, player =>
-    DecisionOption.Player(DecisionOptionRef.Player(player)))
-
-  /** Every seated player: the targets offered, and more. */
-  private def seated(ready: ReadyGame): Vector[PlayerId] =
-    ready.game.current.players.map(_.player)
+  private val target = AskOne(decisionId, OptionKind.player)
 
   /** The enemies of `player` whose pawns stand at `player`'s site. Every
     * other player is an enemy, Imperial or not (rules glossary, "Enemy"). */
@@ -60,12 +55,11 @@ case object TrackerAction extends PaidAction(TrackerCard.action):
       Branch((live, _) => Vector(target.ask(player, targets(live, player))(
         DecisionQuery.ChooseOne(_,
           heading = Some("Tracker: choose an enemy pawn at your site"))))),
-      BuildOps((live, pending) => target.required(pending.answered,
-        seated(live)).map(chosen =>
-          Vector[CoreOperation](TrackPawn(player, chosen)))),
+      BuildOps((_, pending) => target.required(pending.answered).map(chosen =>
+        Vector[CoreOperation](TrackPawn(player, chosen)))),
       Note(id, states => for
         card <- PowerSourceRef.of(source)
-        chosen <- target.chosen(states.answered, seated(states.now))
+        chosen <- target.chosen(states.answered)
       yield tracked(card, NoteArg.Player(chosen)))) ++
       RestEntry.steps()))
 

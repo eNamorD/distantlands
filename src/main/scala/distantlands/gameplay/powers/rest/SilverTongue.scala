@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.rest
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powerresolver._
 import distantlands.model._
 
@@ -46,15 +46,14 @@ case object SilverTongue extends PhasePower with ContributingPower:
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] =
-    val bank = LookupOne[Suit](choiceDecisionId(ready, player), suit =>
-      DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+    val bank = AskOne(choiceDecisionId(ready, player), OptionKind.favorBank)
     Right(Sequence(Vector(Branch((state, _) =>
       stocked(catalog, state, player) match {
       case Vector(only) => Vector(take(player, _ => Right(only)))
       case several => Vector(
         bank.ask(player, several)(DecisionQuery.ChooseOne(_,
           heading = Some("Silver Tongue: take a favor from a bank"))),
-        take(player, pending => bank.chosen(pending.answered, several)
+        take(player, pending => bank.chosen(pending.answered)
           .toRight(OathViolation.InvalidEventOrder(
             s"no Silver Tongue bank is recorded for ${bank.id}"))))
     }),

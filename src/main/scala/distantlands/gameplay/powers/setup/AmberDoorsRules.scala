@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.setup
 
 import distantlands.catalog.{Edifice, EdificeFace, ExecutableCatalog,
   Locked, PrintedPower}
-import distantlands.gameplay.{AskOne, LookupOne}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.chronicle.ChronicleTasks
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
 import distantlands.gameplay.powers.LegacyDraws
@@ -137,10 +137,9 @@ case object AmberDoors extends DoorsRule:
   val discard: DecisionOptionRef.Button = DecisionOptionRef.Button("discard")
   /** Whether to discard every legacy and draw: `true` uses the Doors. Keep
     * is offered first. */
-  private def using(decisionId: String) = LookupOne[Boolean](decisionId,
-    uses =>
-      if uses then DecisionOption.Button(discard, "Discard them and draw 2")
-      else DecisionOption.Button(keep, "Keep your legacies"))
+  private def using(decisionId: String) = AskOne(decisionId,
+    OptionKind.yesNo(discard, "Discard them and draw 2", keep,
+      "Keep your legacies"))
   private val answers: Vector[Boolean] = Vector(false, true)
 
   private val notes = NoteSet(id)
@@ -166,7 +165,7 @@ case object AmberDoors extends DoorsRule:
     val use = using(useDecisionId(placer))
     val activate = activateDecisionId(placer)
     def used(pending: PendingTree): Boolean =
-      use.chosen(pending.answered, answers).contains(true)
+      use.chosen(pending.answered).contains(true)
     Vector(
       use.ask(actor, answers)(DecisionQuery.ChooseOne(_,
         heading = Some("Amber Doors: you may discard all your legacies " +

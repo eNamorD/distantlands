@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.{LookupOne, CardRule}
+import distantlands.gameplay.{AskOne, CardRule, OptionKind}
 import distantlands.gameplay.operations.SupplyStrip
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   FoldPhase, PowerCtx, Transform}
@@ -91,13 +91,11 @@ case object WayStation extends ContributingPower:
         WayStation.Favor) then operations
     else
       // `true` pays the favor; Supply, when affordable, is offered first.
-      val paying = LookupOne[Boolean](WayStation.decisionId, favor =>
-        if favor then DecisionOption.Button(WayStation.favorOption,
-          ruler match
-            case SiteRuler.Player(owner) => s"Give 1 favor to ${owner.value}"
-            case _ => "Burn 1 favor")
-        else DecisionOption.Button(WayStation.supplyOption,
-          s"Spend $supply Supply"))
+      val paying = AskOne(WayStation.decisionId, OptionKind.yesNo(
+        WayStation.favorOption, ruler match
+          case SiteRuler.Player(owner) => s"Give 1 favor to ${owner.value}"
+          case _ => "Burn 1 favor",
+        WayStation.supplyOption, s"Spend $supply Supply"))
       val answers = Option.when(board.exists(_.supply.supply >= supply))(
         false).toVector :+ true
       Vector[Operation](
@@ -106,7 +104,7 @@ case object WayStation extends ContributingPower:
           .copy(presentation = DecisionPresentation.Panel)) ++
         TravelRoute.beforeMove(stripped, Vector(
           Branch((_, pending) =>
-            paying.chosen(pending.answered, answers) match
+            paying.chosen(pending.answered) match
               case Some(true) => Vector(
                 RulerToll.payment(traveller, ruler),
                 Note(id, RulerToll.note(cardId, traveller, ruler)))
