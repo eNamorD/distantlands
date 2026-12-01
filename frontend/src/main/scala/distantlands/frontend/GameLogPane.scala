@@ -29,9 +29,15 @@ private[frontend] final class GameLogPane(content: dom.html.Element,
   chip.setAttribute("hidden", "")
   chip.onclick = _ => toEnd()
   content.appendChild(chip)
-  /** The headline that sticks in this list: the turn in the pane, the round
-    * in the overlay (spec, "Pane" and "Overlay"). */
-  private val sticky = if headings then "log-round" else "log-turn"
+  /** The headlines that stick in this list: the turn and the round in the
+    * pane, the round in the overlay (spec, "Pane" and "Overlay"). The pane
+    * sticks rounds too because the Chronicle Phase headline is one: it has
+    * no turn, so it covers the last turn's headline. */
+  private val sticky =
+    if headings then Set("log-round") else Set("log-turn", "log-round")
+
+  private def stuck(node: dom.Element): Boolean =
+    sticky.exists(node.classList.contains)
   private var key = Option.empty[String]
   private var shown = Vector.empty[LogEntry]
   // The game art the lines on show were drawn with (`GameArt.version`).
@@ -187,10 +193,10 @@ private[frontend] final class GameLogPane(content: dom.html.Element,
   def position: Option[Int] =
     if atEnd then None else
       val edge = content.getBoundingClientRect().top
-      val stuck = children.filter(_.classList.contains(sticky))
+      val top = children.filter(stuck)
         .map(_.getBoundingClientRect()).filter(_.top <= edge + 1)
-      val top = stuck.map(_.bottom).maxOption.fold(edge)(_.max(edge))
-      children.indexWhere(child => !child.classList.contains(sticky) &&
+        .map(_.bottom).maxOption.fold(edge)(_.max(edge))
+      children.indexWhere(child => !stuck(child) &&
         child.getBoundingClientRect().bottom > top) match
         case -1 => None
         case index => Some(index)
@@ -212,7 +218,7 @@ private[frontend] final class GameLogPane(content: dom.html.Element,
   /** Scrolls `node` to the top, just under the headline stuck above it. */
   private def reveal(node: dom.Element): Unit =
     val before = children.takeWhile(_ != node)
-    val cover = before.findLast(_.classList.contains(sticky))
+    val cover = before.findLast(stuck)
       .fold(0.0)(_.getBoundingClientRect().height)
     content.scrollTop = content.scrollTop + node.getBoundingClientRect().top -
       content.getBoundingClientRect().top - cover

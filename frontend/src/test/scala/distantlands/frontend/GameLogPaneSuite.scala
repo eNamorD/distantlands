@@ -308,6 +308,25 @@ class GameLogPaneSuite extends munit.FunSuite:
     place(shown(3), 13, 28)
     assertEquals(pane.position, Some(3))
 
+  test("in the pane the Chronicle Phase headline sticks over the last turn's"):
+    val content = TestLog.sizedBox(total = 500, height = 100, scrolled = 200)
+    val pane = new GameLogPane(content)
+    val chronicle = entry(8, LogKind.Round, LogSpan.Text("Chronicle Phase"))
+    val step = entry(9, LogKind.Action, LogSpan.Text("Shape Empire"))
+    val shaped = entry(10, LogKind.Action, LogSpan.Text("Discarded Ballot Box"))
+    pane.show("g|red", Vector(setup, turn, travel, chronicle, step, shaped),
+      Map.empty)
+    content.scrollTop = 200
+    place(content, 0, 100)
+    val shown = items(content)
+    place(shown(0), -60, -40)
+    place(shown(1), 0, 15) // the last turn's headline, covered
+    place(shown(2), -30, -15)
+    place(shown(3), 0, 18) // the stuck Chronicle Phase headline, taller
+    place(shown(4), 1, 16) // hidden under it
+    place(shown(5), 13, 28)
+    assertEquals(pane.position, Some(5))
+
   test("a list that shows no line reports no position"):
     val content = TestLog.sizedBox(total = 500, height = 100, scrolled = 200)
     val pane = new GameLogPane(content)
