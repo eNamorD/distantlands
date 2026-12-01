@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.chronicle.legacies.TheEarCard
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.action.PaidAction
@@ -24,8 +24,7 @@ import distantlands.model._
 case object TheEarAction extends PaidAction(TheEarCard.power):
   val decisionId: String = "power.the-ear.site"
   /** The site whose relics to peek at. */
-  private val peeking = LookupOne[SiteId](decisionId, site =>
-    DecisionOption.Site(DecisionOptionRef.Site(site)))
+  private val peeking = AskOne(decisionId, OptionKind.site)
   private val notes = NoteSet(id)
   /** "{p2} peeked at the relics at {site} with {The Ear}". */
   val peeked: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -51,25 +50,22 @@ case object TheEarAction extends PaidAction(TheEarCard.power):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    // The peeks and their line read the sites the question offered.
-    Branch((live, _) =>
-      val offered = sites(live, player)
-      Vector(
-        peeking.ask(player, offered)(DecisionQuery.ChooseOne(_,
-          heading = Some("The Ear: peek at the relics at which site?"))),
-        BuildOps((ready, pending) => peeks(ready, player, offered, pending),
-          required = true),
-        Note(id, line(_, player, offered), covers = true))))))
+    Branch((live, _) => Vector(peeking.ask(player, sites(live, player))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("The Ear: peek at the relics at which site?"))))),
+    BuildOps((live, pending) => peeks(live, player, pending),
+      required = true),
+    Note(id, line(_, player), covers = true))))
 
-  private def peeks(ready: ReadyGame, player: PlayerId,
-      offered: Vector[SiteId], pending: PendingTree)
+  private def peeks(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    peeking.required(pending.answered, offered).map(site =>
+    peeking.required(pending.answered)
+      .filterOrElse(sites(ready, player).contains,
+        AskOne.missing(decisionId)).map(site =>
       ready.game.current.map.sites.get(site).toVector.flatMap(_.relics)
         .map(relic => Peek(player, relic.id, Location.Site(site))))
 
-  private def line(states: NoteStates, player: PlayerId,
-      offered: Vector[SiteId]): Option[LogNote] =
-    peeking.latest(states.answered, offered).map(site => peeked.sourceless(
+  private def line(states: NoteStates, player: PlayerId): Option[LogNote] =
+    peeking.latest(states.answered).map(site => peeked.sourceless(
       NoteArg.Player(player), NoteArg.Site(site),
       NoteArg.Card(TheEarCard.id)))

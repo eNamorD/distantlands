@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.{LookupOne, TurnOrder}
+import distantlands.gameplay.{AskOne, OptionKind, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
@@ -109,16 +109,12 @@ object SetupProcedure:
     s"${SetupPawnPlacement.prefix}${player.value}"
 
   /** The Reliquary relic the Chancellor takes. */
-  private val reliquaryRelic = LookupOne[RelicId](reliquaryDecisionId, id =>
-    DecisionOption.Relic(DecisionOptionRef.Relic(id)))
+  private val reliquaryRelic = AskOne(reliquaryDecisionId, OptionKind.relic)
 
   /** `player`'s starting site, or `None` to stay off the map (R30). */
-  private def startingSite(player: PlayerId) = LookupOne[Option[SiteId]](
-    pawnDecisionId(player), {
-      case Some(site) => DecisionOption.Site(DecisionOptionRef.Site(site))
-      case None => DecisionOption.Button(QuestToDistantLands.stayOff,
-        QuestToDistantLands.stayOffLabel)
-    })
+  private def startingSite(player: PlayerId) = AskOne(pawnDecisionId(player),
+    OptionKind.site.orButton(QuestToDistantLands.stayOff,
+      QuestToDistantLands.stayOffLabel))
 
   def adviserDecisionId(player: PlayerId): String =
     s"setup.adviser-choice.${player.value}"
@@ -210,13 +206,16 @@ object SetupProcedure:
         reliquaryRelic.ask(chancellor, relics)(DecisionQuery.ChooseOne(_,
           heading = Some("Take a relic from the Reliquary"),
           confirmVerb = Some("Take"))),
-        BuildOps((_, pending) => reliquaryRelic
-          .required(pending.answered, relics).map(id => Vector(
-            Move(Piece.Card(id), PositionedLocation(Location.Reliquary),
-              PositionedLocation(Location.PlayArea(chancellor)),
-              resultingOrientation = Some(Orientation.FaceDown))))),
+        BuildOps((_, pending) => takeRelic(chancellor, pending)),
         Note(noteId, _ =>
           Some(tookRelic.sourceless(NoteArg.Player(chancellor))))))
+
+  private def takeRelic(chancellor: PlayerId, pending: PendingTree)
+      : Either[OathViolation, Vector[CoreOperation]] =
+    reliquaryRelic.required(pending.answered).map(id =>
+      Vector(Move(Piece.Card(id), PositionedLocation(Location.Reliquary),
+        PositionedLocation(Location.PlayArea(chancellor)),
+        resultingOrientation = Some(Orientation.FaceDown))))
 
   /** The starting sites offered to `player`, then staying off for Quest to
     * Distant Lands' holder. */
@@ -252,8 +251,8 @@ object SetupProcedure:
       // player's pawn site is settled, since the next participant has not
       // placed yet.
       Sequence(Vector(
-        BuildOps(placePawn(catalog, participant.playerId)),
-        Note(noteId, placedPawnNote(catalog, participant.playerId)))),
+        BuildOps(placePawn(participant.playerId)),
+        Note(noteId, placedPawnNote(participant.playerId)))),
       // The placer orders the powers that apply to them (catalog batch 13,
       // ruling 4).
       OrderedWindow(participant.playerId, Vector.empty),
@@ -276,23 +275,18 @@ object SetupProcedure:
           adviserSteps.reveal(catalog, participant.playerId,
             revealDecisionId(participant.playerId))))))
 
-  /** Where `player`'s pawn stands once it has been placed. With no pawn
-    * placed, the placement changed nothing, so the live state still offers
-    * what the question offered. */
-  private def placedPawnNote(catalog: ExecutableCatalog, player: PlayerId)(
-      states: NoteStates): Option[LogNote] =
-    states.now.game.current.pawnSite(player).map(site =>
-      placedPawn.sourceless(NoteArg.Player(player), NoteArg.Site(site)))
-    .orElse(Option.when(startingSite(player).chosen(states.answered,
-        startingSites(catalog, states.now, player)).contains(None))(
+  /** Where `player`'s pawn stands once it has been placed. */
+  private def placedPawnNote(player: PlayerId)(states: NoteStates)
+      : Option[LogNote] = states.now.game.current.pawnSite(player).map(site =>
+    placedPawn.sourceless(NoteArg.Player(player), NoteArg.Site(site)))
+    .orElse(Option.when(
+      startingSite(player).chosen(states.answered).contains(None))(
       QuestToDistantLands.placedNoPawnLine(player)))
 
-  /** The pawn to the chosen site; staying off places nothing (R30). The
-    * question changed nothing, so the state offers what it offered. */
-  private def placePawn(catalog: ExecutableCatalog, player: PlayerId)
+  /** The pawn to the chosen site; staying off places nothing (R30). */
+  private def placePawn(player: PlayerId)
       : (ReadyGame, PendingTree) => Either[OathViolation, Vector[CoreOperation]] =
-    (state, pending) => startingSite(player)
-      .required(pending.answered, startingSites(catalog, state, player))
+    (_, pending) => startingSite(player).required(pending.answered)
       .map(_.toVector.map(site => Move(Piece.Pawn(player),
         PositionedLocation(Location.PlayArea(player)),
         PositionedLocation(Location.Site(site)))))

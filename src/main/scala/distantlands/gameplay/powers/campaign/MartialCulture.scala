@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.roles.{Citizenship, RoleNotes}
 import distantlands.model._
@@ -34,9 +34,8 @@ case object MartialCulture extends DenizenPlan(MartialCultureCard,
   val become: DecisionOptionRef.Button = DecisionOptionRef.Button("become")
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
   /** The user's answer: `true` to become a Citizen, offered first. */
-  private val becoming = LookupOne[Boolean](decisionId, becomes =>
-    if becomes then DecisionOption.Button(become, "Become a Citizen")
-    else DecisionOption.Button(decline, "Stay an Exile"))
+  private val becoming = AskOne(decisionId, OptionKind.yesNo(
+    become, "Become a Citizen", decline, "Stay an Exile"))
   private val answers: Vector[Boolean] = Vector(true, false)
   private val notes = NoteSet(id)
   val roleNotes: RoleNotes = RoleNotes.declare(notes)
@@ -80,7 +79,7 @@ case object MartialCulture extends DenizenPlan(MartialCultureCard,
     becoming.ask(user, answers)(DecisionQuery.ChooseOne(_,
       heading = Some("Martial Culture: you may become a Citizen"))),
     Branch((_, pending) =>
-      if becoming.chosen(pending.answered, answers).contains(true) then
+      if becoming.chosen(pending.answered).contains(true) then
         Vector(Citizenship.become(user),
           Note(id, roleNotes.became(_, user, cardSource)))
       else Vector(Note(id, _ => Some(declined(cardSource))))))

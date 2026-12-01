@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.{Deferred, OperationRewrite,
   Transform}
@@ -58,10 +58,8 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
   val decisionId: String = CampaignProcedure.decisionPrefix + "wild-mounts"
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("skip")
   /** A Beast card to discard instead, or `None` to skip. */
-  private val swapping = LookupOne[Option[DenizenId]](decisionId, {
-    case Some(card) => DecisionOption.Denizen(DecisionOptionRef.Denizen(card))
-    case None => DecisionOption.Button(skip, "Skip Wild Mounts")
-  })
+  private val swapping = AskOne(decisionId,
+    OptionKind.denizen.orButton(skip, "Skip Wild Mounts"))
   /** Exposed: other powers write this power's lines and include this
     * set to declare them. */
   val notes: NoteSet = NoteSet(id)
@@ -162,7 +160,7 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
           heading = Some("Wild Mounts: discard a Beast card you rule " +
             "instead of your Nomad battle plans"))),
         Branch((_, pending) =>
-          WildMounts.swapping.chosen(pending.answered, choices).flatten
+          WildMounts.swapping.chosen(pending.answered).flatten
             .fold(discards)(instead(catalog, use, user, _))))
 
   /** The discard of `card` in place of the plans', by `acting`, and its

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.action.PaidAction
@@ -38,8 +38,7 @@ object PeacemakerCard extends Legacy(LegacyId("L04"), "Peacemaker",
 case object Peacemaker extends PaidAction(PeacemakerCard.power):
   val decisionId: String = "power.peacemaker.banner"
   /** The held banner to return. */
-  private val returning = LookupOne[Banner](decisionId, banner =>
-    DecisionOption.Banner(DecisionOptionRef.Banner(banner)))
+  private val returning = AskOne(decisionId, OptionKind.banner)
   private val notes = NoteSet(id)
   /** "{p2} returned the {People's Favor} with {Peacemaker}". */
   val returned: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -72,13 +71,14 @@ case object Peacemaker extends PaidAction(PeacemakerCard.power):
     Note(id, line(_, player)),
     BuildOps((live, _) => Right(thinned(live))))))
 
-  /** The banner to return: the only one held, or the one chosen among
-    * those the question offered, which it left held. */
+  /** The banner to return: the only one held, or the one chosen, while it
+    * is still held. */
   private def chosen(ready: ReadyGame, player: PlayerId,
       pending: PendingTree): Either[OathViolation, Banner] =
     banners(ready, player) match
       case Vector(only) => Right(only)
-      case held => returning.required(pending.answered, held)
+      case held => returning.required(pending.answered)
+        .filterOrElse(held.contains, AskOne.missing(decisionId))
 
   /** Every warband but one at each site in play and on each board. */
   private def thinned(ready: ReadyGame): Vector[CoreOperation] =
