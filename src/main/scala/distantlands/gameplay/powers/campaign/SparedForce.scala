@@ -57,7 +57,7 @@ private[campaign] object SparedForce:
       : Boolean =
     ctx.window == PowerWindow.CampaignLosses && killAll(other.id) &&
       PlanUse.chosen(ctx.catalog, ctx.state,
-        PendingTree(ctx.nodePath, ctx.answered),
+        ctx.answered,
         ctx.actor, plan.cardRef, plan.sides, afterOutcome = true)
         .flatMap(defeated).nonEmpty
 

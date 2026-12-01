@@ -52,5 +52,5 @@ case object Downtrodden extends SelectedModifier:
 
   private def suitOf(catalog: ExecutableCatalog,
       ready: ReadyGame, pending: PendingTree): Option[Suit] =
-    PowerAnswers.one(pending, MusterProcedure.decisionId)
+    PowerAnswers.one(pending.answered, MusterProcedure.decisionId)
       .flatMap(EffectiveSuit.traded(catalog, ready, pending.answered, _))

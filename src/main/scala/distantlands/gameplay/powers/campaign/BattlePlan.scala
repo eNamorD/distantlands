@@ -102,12 +102,12 @@ trait BattlePlan extends ContributingPower:
     val afterwards: Map[PowerWindow, Vector[Contribution]] = later.map:
       case (window, build) => window -> Vector[Contribution](Transform(
         (ctx, children) => children :+ Branch((ready, pending) =>
-          PlanUse.chosen(ctx.catalog, ready, pending, ctx.actor, cardRef,
-            sides, BattlePlan.outcomeKnown(window)).flatMap(build))))
+          PlanUse.chosen(ctx.catalog, ready, pending.answered, ctx.actor,
+            cardRef, sides, BattlePlan.outcomeKnown(window)).flatMap(build))))
     val around: Map[PowerWindow, Vector[Contribution]] = wrapping.map:
       case (window, wrap) => window -> Vector[Contribution](Transform(
         (ctx, children) => PlanUse.chosen(ctx.catalog, ctx.state,
-          PendingTree(ctx.nodePath, ctx.answered), ctx.actor, cardRef, sides,
+          ctx.answered, ctx.actor, cardRef, sides,
           BattlePlan.outcomeKnown(window)).foldLeft(children)(
             (wrapped, use) => wrap(ctx, use, wrapped))))
     (offers.keySet ++ afterwards.keySet ++ around.keySet ++ rewrites.keySet ++

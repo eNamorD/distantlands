@@ -101,19 +101,19 @@ object AttackScore:
       CampaignPlanSide.Defender, _.copy(skullKills = 2)))
 
   /** The rules of the plans chosen in `actor`'s Campaign. */
-  def rules(ready: ReadyGame, pending: PendingTree): AttackRules =
-    changes.filter(change => PlanUse.sidesUsed(ready, pending, change.ref,
+  def rules(ready: ReadyGame, answered: Vector[Answered]): AttackRules =
+    changes.filter(change => PlanUse.sidesUsed(ready, answered, change.ref,
       Set(change.side)).nonEmpty)
       .foldLeft(AttackRules())((rules, change) => change.change(rules))
 
   /** What one plan added to the attack: the score with every chosen plan,
     * less the score once `without` undoes that plan's change. Zero without
     * a Campaign setup. */
-  def addedBy(ready: ReadyGame, pending: PendingTree, actor: PlayerId,
+  def addedBy(ready: ReadyGame, answered: Vector[Answered], actor: PlayerId,
       without: AttackRules => AttackRules): Int =
-    CampaignSetup.setup(ready, actor, pending).fold(0) { setup =>
+    CampaignSetup.setup(ready, actor, answered).fold(0) { setup =>
       val faces = CampaignBattle.attackFacesOf(ready)
-      val chosen = rules(ready, pending)
+      val chosen = rules(ready, answered)
       of(faces, setup.force, chosen)._1 -
         of(faces, setup.force, without(chosen))._1
     }
@@ -122,13 +122,13 @@ object AttackScore:
     * Nothing is written when the attack never rolled, or when the recorded
     * score and skull loss already stand. */
   def rescore(actor: PlayerId): Operation = BuildOps((ready, pending) =>
-    CampaignSetup.setup(ready, actor, pending).toRight(
+    CampaignSetup.setup(ready, actor, pending.answered).toRight(
       OathViolation.InvalidEventOrder(
         "the attack was scored again without a Campaign setup")).map { setup =>
       ready.game.current.rollOutcomes.get(CampaignIds.attackPool).toVector
         .flatMap { recorded =>
           val (score, lost) = of(CampaignBattle.attackFacesOf(ready),
-            setup.force, rules(ready, pending))
+            setup.force, rules(ready, pending.answered))
           Option.when(score != recorded.score || lost != recorded.skulls)(
             ModifyRollOutcome(CampaignIds.attackPool, Some(lost), Some(score)))
         }

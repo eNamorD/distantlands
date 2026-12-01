@@ -115,10 +115,11 @@ object CampaignProcedure:
     sacrificeStep(actor),
     Sequence(CampaignBattle.earlyKill(catalog, actor,
       CampaignIds.sacrificeOriginDeaths,
-      (_, pending) => CampaignAnswers.sacrificed(pending)),
+      (_, pending) => CampaignAnswers.sacrificed(pending.answered)),
       Some(PowerWindow.CampaignSacrificeLosses)),
     Branch((ready, pending) => Vector(RollStep(CampaignIds.defensePool,
-      DiceSpec(DiceKind.Defense), CampaignSetup.setup(ready, actor, pending)
+      DiceSpec(DiceKind.Defense),
+      CampaignSetup.setup(ready, actor, pending.answered)
         .flatMap(_.defender.player), Some(PowerWindow.CampaignDefenseRoll)))),
     Sequence(Vector[Operation](BuildOps((ready, pending) =>
       withSetup(ready, actor, pending)(setup =>
@@ -136,7 +137,7 @@ object CampaignProcedure:
   private def withSetup(ready: ReadyGame, actor: PlayerId, pending: PendingTree)(
       f: CampaignSetup => Vector[CoreOperation])
       : Either[OathViolation, Vector[CoreOperation]] =
-    CampaignSetup.setup(ready, actor, pending).map(f).toRight(
+    CampaignSetup.setup(ready, actor, pending.answered).map(f).toRight(
       OathViolation.InvalidEventOrder(
         "Campaign reached a battle step without a complete setup"))
 
@@ -174,8 +175,8 @@ object CampaignProcedure:
   def status(catalog: ExecutableCatalog, ready: ReadyGame, actor: PlayerId,
       decisionId: String): Vector[WalkerStatusLine] =
     val current = ready.game.current
-    val pending = current.walkerPending
-      .getOrElse(PendingTree(Vector.empty, Vector.empty))
+    val answered = current.walkerPending.fold(Vector.empty[Answered])(
+      _.answered)
     val attack = current.rollOutcomes.get(CampaignIds.attackPool)
     val defense = current.rollOutcomes.get(CampaignIds.defensePool)
     def dice(pool: PoolKey): String =
@@ -185,14 +186,14 @@ object CampaignProcedure:
     def defending(setup: CampaignSetup) = WalkerStatusLine("Defending force",
       warbands(CampaignBattle.defenderForce(ready, setup)))
     def attackTotal(score: Int) = WalkerStatusLine("Attack total",
-      (score + CampaignAnswers.sacrificed(pending) *
+      (score + CampaignAnswers.sacrificed(answered) *
         CampaignBattle.sacrificeWorth(ready)).toString,
       Some(CampaignIds.attackPool))
     if decisionId == CampaignIds.force then
-      CampaignSetup.targeted(ready, actor, pending).toVector.flatMap(setup =>
+      CampaignSetup.targeted(ready, actor, answered).toVector.flatMap(setup =>
         Vector(defending(setup), WalkerStatusLine("Defense dice",
           CampaignBattle.printedDefense(catalog, setup).toString)))
-    else CampaignSetup.setup(ready, actor, pending).toVector.flatMap(setup =>
+    else CampaignSetup.setup(ready, actor, answered).toVector.flatMap(setup =>
       (attack, defense) match
         case (None, _) => Vector(
           WalkerStatusLine("Attacking force", warbands(setup.force)),
@@ -200,7 +201,7 @@ object CampaignProcedure:
           WalkerStatusLine("Attack dice", dice(CampaignIds.attackPool)),
           WalkerStatusLine("Defense dice", dice(CampaignIds.defensePool)))
         case (Some(rolled), None) =>
-          val lost = rolled.skulls + CampaignAnswers.sacrificed(pending)
+          val lost = rolled.skulls + CampaignAnswers.sacrificed(answered)
           Vector(
             WalkerStatusLine("Attacking force",
               if lost == 0 then warbands(setup.force)
@@ -211,7 +212,7 @@ object CampaignProcedure:
             if RerollChoice.poolOf(decisionId).contains(CampaignIds.defensePool) =>
           Vector(attackTotal(rolled.score))
         case (Some(rolled), Some(held)) =>
-          val total = rolled.score + CampaignAnswers.sacrificed(pending) *
+          val total = rolled.score + CampaignAnswers.sacrificed(answered) *
             CampaignBattle.sacrificeWorth(ready)
           Vector(attackTotal(rolled.score),
             WalkerStatusLine("Defense total", held.score.toString,
@@ -221,7 +222,8 @@ object CampaignProcedure:
 
   /** Omitted when no force survives the skulls. */
   private def sacrificeStep(actor: PlayerId): Operation =
-    Branch((ready, pending) => CampaignSetup.setup(ready, actor, pending)
+    Branch((ready, pending) =>
+      CampaignSetup.setup(ready, actor, pending.answered)
       .filter(setup => CampaignBattle.sacrificeMax(ready, setup) > 0).map { setup =>
         val max = CampaignBattle.sacrificeMax(ready, setup)
         Vector[Operation](Decide(CampaignIds.sacrifice, actor,
@@ -261,14 +263,14 @@ object CampaignProcedure:
     * no later step's place in the tree moves. */
   private def endStep(actor: PlayerId): Operation =
     Branch((ready, pending) =>
-      if CampaignSetup.kindOf(ready, actor, pending).isEmpty then
+      if CampaignSetup.kindOf(ready, actor, pending.answered).isEmpty then
         Vector[Operation](CampaignNotes.leaf(CampaignNotes.endedNote),
           EndWalk)
       else Vector.empty)
 
   /** A Raid only, and only when several enemy pawns stand here. */
   private def defenderStep(actor: PlayerId): Operation = Branch((ready, pending) =>
-    if !CampaignSetup.kindOf(ready, actor, pending)
+    if !CampaignSetup.kindOf(ready, actor, pending.answered)
         .contains(CampaignKind.Raid) then Vector.empty
     else {
       val defenders = CampaignSetup.defenderOptions(ready, actor)
@@ -286,7 +288,8 @@ object CampaignProcedure:
   private def targetsStep(catalog: ExecutableCatalog, actor: PlayerId)
       : Operation = Branch((ready, pending) =>
     (for
-      (kind, defender) <- CampaignSetup.declaredAt(ready, actor, pending)
+      (kind, defender) <-
+        CampaignSetup.declaredAt(ready, actor, pending.answered)
       origin <- CampaignSetup.originOf(ready, actor)
       options = CampaignSetup.targetOptions(ready, actor, kind, defender)
       if options.nonEmpty

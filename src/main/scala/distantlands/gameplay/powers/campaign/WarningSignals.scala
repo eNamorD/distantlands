@@ -73,7 +73,7 @@ case object WarningSignals extends DenizenPlan(WarningSignalsCard,
         toSites)),
       Note(id, _ => Some(WarningSignals.redistributed(
         PowerSourceRef.Card(cardId), NoteArg.Player(user)))),
-      BuildOps((state, pending) => PowerAnswers.distribution(pending,
+      BuildOps((state, pending) => PowerAnswers.distribution(pending.answered,
         WarningSignals.decisionId).toRight(AskOne.missing(
         WarningSignals.decisionId)).flatMap(rows => WarbandArrangement.moves(
         state, user, defended(state, user), rows))))

@@ -56,8 +56,8 @@ object DefenseScore:
       CampaignPlanSide.Attacker, _.copy(doubleShieldsIgnored = true)))
 
   /** The rules of the plans chosen in `actor`'s Campaign. */
-  def rules(ready: ReadyGame, pending: PendingTree): DefenseRules =
-    changes.filter(change => PlanUse.sidesUsed(ready, pending, change.ref,
+  def rules(ready: ReadyGame, answered: Vector[Answered]): DefenseRules =
+    changes.filter(change => PlanUse.sidesUsed(ready, answered, change.ref,
       Set(change.side)).nonEmpty)
       .foldLeft(DefenseRules())((rules, change) => change.change(rules))
 
@@ -69,11 +69,11 @@ object DefenseScore:
   /** Writes the defense as every chosen plan scores it over the recorded
     * one. Nothing is written when the recorded score already stands. */
   def rescore(actor: PlayerId): Operation = BuildOps((ready, pending) =>
-    CampaignSetup.setup(ready, actor, pending).toRight(
+    CampaignSetup.setup(ready, actor, pending.answered).toRight(
       OathViolation.InvalidEventOrder(
         "the defense was scored again without a Campaign setup")).map { setup =>
       val total = of(faces(ready), CampaignBattle.defenderForce(ready, setup),
-        rules(ready, pending))
+        rules(ready, pending.answered))
       val recorded = ready.game.current.rollOutcomes
         .get(CampaignIds.defensePool).fold(0)(_.score)
       Option.when(total != recorded)(ModifyRollOutcome(CampaignIds.defensePool,

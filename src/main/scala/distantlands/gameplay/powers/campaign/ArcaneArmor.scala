@@ -93,7 +93,8 @@ case object ArcaneArmor extends DenizenPlan(ArcaneArmorCard,
   /** X dice set to double shields, as many as the pool holds now, and the
     * line saying how many. */
   private def setDice: Operation = Branch((ready, pending) =>
-    PowerAnswers.amount(pending, decisionId).map(math.min(_, pool(ready)))
+    PowerAnswers.amount(pending.answered, decisionId)
+      .map(math.min(_, pool(ready)))
       .filter(_ > 0).toVector.flatMap(count => Vector[Operation](
         SetDieFaces(CampaignIds.defensePool,
           Vector.fill(count)(DefenseDieFace.TwoShields)),

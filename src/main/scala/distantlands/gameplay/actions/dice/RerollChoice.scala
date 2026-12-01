@@ -38,8 +38,7 @@ final class RerollChoice(val pool: PoolKey, val die: DiceKind,
       : Vector[Operation] =
     throwAt(pass.state).fold(Vector.empty[Operation]) { rolled =>
       val decisionId = RerollChoice.decisionId(pool, rolled.number)
-      val pending = PendingTree(Vector.empty, pass.answered)
-      val used = RerollChoice.used(pending, decisionId)
+      val used = RerollChoice.used(pass.answered, decisionId)
       val listed = offers.filterNot(offered =>
         used.contains(RerollChoice.refOf(offered))).map(option(_, pass))
       val playable = listed.exists(option =>
@@ -51,7 +50,8 @@ final class RerollChoice(val pool: PoolKey, val die: DiceKind,
         Branch((ready, tree) => if !playable && !ready.game.current
             .walkerPending.exists(_.at.startsWith(tree.at)) then Vector.empty
           else Vector(decision(decisionId, listed))),
-        Branch((_, tree) => RerollChoice.picked(tree, decisionId) match {
+        Branch((_, tree) =>
+          RerollChoice.picked(tree.answered, decisionId) match {
           case None => Vector.empty
           case Some(ref) => offers.find(RerollChoice.refOf(_) == ref) match
             case Some(offered) => Vector(RerollChoice.application(offered))
@@ -147,20 +147,20 @@ object RerollChoice:
     (glyphs :+ offer.label).mkString(" ")
 
   /** The rerolls picked on this throw so far, without "Keep the roll". */
-  private[dice] def used(pending: PendingTree, decisionId: String)
-      : Vector[DecisionOptionRef] = pending.answered.collect:
+  private[dice] def used(answered: Vector[Answered], decisionId: String)
+      : Vector[DecisionOptionRef] = answered.collect:
     case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(ref), _)
         if ref != keep => ref
 
   /** Whether the roller kept the roll. */
-  private[dice] def kept(pending: PendingTree, decisionId: String): Boolean =
-    pending.answered.reverse.collectFirst {
+  private[dice] def kept(answered: Vector[Answered], decisionId: String)
+      : Boolean = answered.reverse.collectFirst {
       case Answered(`decisionId`, answer, _) => answer
     }.contains(DecisionAnswer.ChooseOneAnswer(keep))
 
   /** The reroll picked last, unless the roller kept the roll. */
-  private[dice] def picked(pending: PendingTree, decisionId: String)
-      : Option[DecisionOptionRef] = pending.answered.reverse.collectFirst {
+  private[dice] def picked(answered: Vector[Answered], decisionId: String)
+      : Option[DecisionOptionRef] = answered.reverse.collectFirst {
     case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(ref), _) => ref
   }.filter(_ != keep)
 

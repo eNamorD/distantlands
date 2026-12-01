@@ -109,7 +109,7 @@ case object Glamor extends DenizenPlan(GlamorCard, GlamorCard.power):
       .map(_.board)
     (for
       held <- board
-      targeted <- PowerAnswers.amount(pending, decisionId)
+      targeted <- PowerAnswers.amount(pending.answered, decisionId)
     yield
       val count = targeted min (held.faceUpSecrets + held.faceDownSecrets - 1)
       val up = count min held.faceUpSecrets

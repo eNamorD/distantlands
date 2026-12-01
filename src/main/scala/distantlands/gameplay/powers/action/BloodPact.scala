@@ -57,7 +57,7 @@ case object BloodPact extends PaidAction(BloodPactCard.power):
       : Either[OathViolation, Vector[CoreOperation]] =
     if pairs(ready, player) == 0 then Right(Vector.empty)
     else for
-      count <- PowerAnswers.amount(pending, decisionId)
+      count <- PowerAnswers.amount(pending.answered, decisionId)
         .toRight(AskOne.missing(decisionId))
       kind <- PlayerFacts.forceKind(ready, player)
     yield

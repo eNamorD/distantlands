@@ -52,7 +52,7 @@ case object TheOldOak extends SelectedModifier:
     * The Old Oak. */
   private def bonus(actor: PlayerId): Operation =
     Deferred.resolve(TheOldOak.deferred)((_, pending, _) =>
-      if PowerAnswers.one(pending, TradeProcedure.decisionId)
+      if PowerAnswers.one(pending.answered, TradeProcedure.decisionId)
           .contains(DecisionOptionRef.Denizen(card.id)) then
         Vector(Gain.Secrets(actor, TheOldOak.Secrets))
       else Vector.empty)

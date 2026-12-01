@@ -53,7 +53,7 @@ case object Messenger extends PaidAction(MessengerCard.power):
           "keeps, and each site keeps at least one", toSites)),
       Note(id, _ => PowerSourceRef.of(source).map(card =>
         redistributed(card, NoteArg.Player(player)))),
-      BuildOps((state, pending) => PowerAnswers.distribution(pending,
+      BuildOps((state, pending) => PowerAnswers.distribution(pending.answered,
         decisionId).toRight(AskOne.missing(decisionId)).flatMap(rows =>
         WarbandArrangement.moves(state, player, ruled(state, player), rows))))
   }))

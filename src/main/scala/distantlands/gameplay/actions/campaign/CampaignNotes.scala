@@ -121,7 +121,7 @@ object CampaignNotes:
   private def setupOf(states: NoteStates, actor: PlayerId)
       : Option[CampaignSetup] =
     CampaignSetup.setup(states.now, actor,
-      PendingTree(Vector.empty, states.answered))
+      states.answered)
 
   /** What the Campaign targets, each as the Game Log names it. */
   private def targeted(setup: CampaignSetup): Vector[NoteThing] =
@@ -172,7 +172,7 @@ object CampaignNotes:
     * so the pool still holds the attack before it. */
   def sacrificedNote(states: NoteStates): Option[LogNote] =
     val count = CampaignAnswers.sacrificed(
-      PendingTree(Vector.empty, states.answered))
+      states.answered)
     Option.when(count > 0)(sacrificed.sourceless(NoteArg.Number(count),
       NoteArg.Number(scoreOf(states.now, CampaignIds.attackPool) +
         count * CampaignBattle.sacrificeWorth(states.now))))
@@ -187,7 +187,7 @@ object CampaignNotes:
         val faces = AttackScore.skullFaces(
           CampaignBattle.attackFacesOf(states.now),
           AttackScore.rules(states.now,
-            PendingTree(Vector.empty, states.answered)))
+            states.answered))
         if kills == 0 then attack.sourceless(NoteArg.Number(outcome.score))
         else if kills == faces then attackWithSkulls.sourceless(
           NoteArg.Number(outcome.score), NoteArg.Number(faces))
@@ -308,7 +308,7 @@ object CampaignNotes:
 
   /** Why a Campaign ended before its force was committed. */
   def endedNote(states: NoteStates): Option[LogNote] = Some(
-    if CampaignAnswers.skipped(PendingTree(Vector.empty, states.answered))
+    if CampaignAnswers.skipped(states.answered)
     then skipped.sourceless() else nothingToAttack.sourceless())
 
   private def resultOf(states: NoteStates): Option[CampaignResult] =

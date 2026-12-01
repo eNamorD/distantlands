@@ -101,7 +101,7 @@ case object Curfew extends ContributingPower:
   private def tradedWith(catalog: ExecutableCatalog,
       ready: ReadyGame, ruler: SiteRuler,
       pending: PendingTree): Option[DecisionOptionRef] =
-    PowerAnswers.one(pending, TradeProcedure.decisionId).filter(ref =>
+    PowerAnswers.one(pending.answered, TradeProcedure.decisionId).filter(ref =>
       DecisionOptionRef.denizenOrEdificeOf(ref)
         .exists(ruled(catalog, ready, ruler, _)))
 

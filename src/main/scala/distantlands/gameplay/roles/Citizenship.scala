@@ -153,7 +153,8 @@ object Citizenship:
         case Vector((DecisionOptionRef.Site(site), _)) =>
           Right(RoleChanges.Kept(0, Map(site -> available)))
         case Vector((_, _)) => Right(RoleChanges.Kept(available, Map.empty))
-        case _ => PowerAnswers.distribution(pending, replaceDecisionId(actor))
+        case _ => PowerAnswers.distribution(pending.answered,
+            replaceDecisionId(actor))
           .toRight(AskOne.missing(replaceDecisionId(actor)))
           .flatMap(kept(actor, _))
     }

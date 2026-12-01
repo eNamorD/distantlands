@@ -19,7 +19,7 @@ private[campaign] object SolePlan:
     sides.toVector.map { side =>
       def blocked(ctx: PowerCtx, ref: DecisionOptionRef): Option[NoteKey] =
         val picks = CampaignAnswers.picks(
-          PendingTree(Vector.empty, ctx.answered),
+          ctx.answered,
           CampaignIds.planDecision(side))
         if ref == plan then Option.when(picks.exists(_ != plan))(notWithOthers)
         else Option.when(picks.contains(plan))(noOthers)

@@ -76,7 +76,7 @@ case object ConspiratorPrediction extends PhasePower:
         heading = Some("Conspirator: secretly write down who will win"),
         confirmVerb = Some("Write down"))),
       BuildOps((_, pending) => for
-        round <- PowerAnswers.amount(pending, roundDecisionId)
+        round <- PowerAnswers.amount(pending.answered, roundDecisionId)
           .toRight(AskOne.missing(roundDecisionId))
         forecast <- winner.required(pending.answered)
       yield Vector(WritePrediction(player, round, forecast)), required = true),

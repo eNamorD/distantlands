@@ -147,9 +147,8 @@ private[gamelog] final class StartLines(words: LogWords,
     * journal read and so stays here. */
   private def campaign(journal: LogJournal, run: Run, at: Int)
       : Option[Vector[LogSpan]] =
-    val pending = PendingTree(Vector.empty, journal.answers(run, at))
-    journal.readyAfter(at)
-      .flatMap(ready => CampaignSetup.declaredAt(ready, run.actor, pending))
+    journal.readyAfter(at).flatMap(ready =>
+      CampaignSetup.declaredAt(ready, run.actor, journal.answers(run, at)))
       .map((kind, defender) => campaignLine(kind, defender))
       .orElse(journal.ops(at).collectFirst {
         case OpStep(RecordCampaignResult(result), _, _) =>

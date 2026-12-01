@@ -1,7 +1,6 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
@@ -67,7 +66,7 @@ case object RovingTerror extends PaidAction(RovingTerrorCard.power):
   private def replace(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    PowerAnswers.one(pending.answered, decisionId) match
       case None => Right(Vector.empty)
       case Some(ref) => slots.chosen(catalog, ready, ref).toRight(
           OathViolation.InvalidEventOrder(
@@ -80,7 +79,7 @@ case object RovingTerror extends PaidAction(RovingTerrorCard.power):
       states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] =
     PowerSourceRef.of(source).map(card => (for
-      ref <- NoteSupport.answer(states, decisionId)
+      ref <- PowerAnswers.one(states.answered, decisionId)
       (before, _) <- states.previous
       move <- slots.chosen(catalog, before, ref)
       replacedCard <- move.replaced

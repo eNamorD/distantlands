@@ -71,8 +71,8 @@ case object VowOfPeaceContribution extends ContributingPower:
 
   /** This Campaign's defender, when that defender holds the Vow faceup. */
   private def protectedDefender(ctx: PowerCtx): Option[PlayerId] =
-    CampaignSetup.setup(ctx.state, ctx.actor,
-      PendingTree(ctx.nodePath, ctx.answered)).flatMap(_.defender match
+    CampaignSetup.setup(ctx.state, ctx.actor, ctx.answered)
+      .flatMap(_.defender match
         case CampaignDefender.Player(player) if holds(ctx.state, player) =>
           Some(player)
         case _ => None)

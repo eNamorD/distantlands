@@ -36,7 +36,8 @@ private[campaign] object CampaignConquest:
     ready.game.current.player(actor)
       .flatMap(PlayerForceKind.of(ready, _)).toRight(
       OathViolation.InvalidEventOrder("the Campaign's attacker is not in the game"))
-      .map(kind => CampaignAnswers.placements(pending, result.targetSites)
+      .map(kind => CampaignAnswers.placements(pending.answered,
+          result.targetSites)
         .filter(_._2 > 0).map { case (site, count) => Move(
           Piece.Warbands(kind, count),
           PositionedLocation(Location.PlayArea(actor)),

@@ -39,12 +39,11 @@ final class CampaignPlanChoice(catalog: ExecutableCatalog, val actor: PlayerId,
 
   def expand(offers: Vector[OfferedPlan], pass: OfferHost.Pass)
       : Vector[Operation] =
-    val pending = PendingTree(Vector.empty, pass.answered)
-    CampaignSetup.setup(pass.state, actor, pending).fold(
+    CampaignSetup.setup(pass.state, actor, pass.answered).fold(
       Vector.empty[Operation])(setup => CampaignPlans.userOf(setup, side) match {
       case None => banditPlans(setup, CampaignPlans.sorted(offers), pass)
       case Some(user) => userPass(setup, user, CampaignPlans.sorted(offers),
-        pending, pass)
+        pass)
     })
 
   private def applicationOf(setup: CampaignSetup, offered: OfferedPlan)
@@ -74,10 +73,10 @@ final class CampaignPlanChoice(catalog: ExecutableCatalog, val actor: PlayerId,
         application.offered.offer.source)), application))
 
   private def userPass(setup: CampaignSetup, user: PlayerId,
-      offers: Vector[OfferedPlan], pending: PendingTree, pass: OfferHost.Pass)
+      offers: Vector[OfferedPlan], pass: OfferHost.Pass)
       : Vector[Operation] =
     val decisionId = CampaignIds.planDecision(side)
-    val chosen = CampaignAnswers.picks(pending, decisionId)
+    val chosen = CampaignAnswers.picks(pass.answered, decisionId)
     def unavailable(offered: OfferedPlan, reason: OptionReason)
         : DecisionOption =
       DecisionOption.Unavailable(CampaignPlans.optionOf(offered), reason)
@@ -85,7 +84,7 @@ final class CampaignPlanChoice(catalog: ExecutableCatalog, val actor: PlayerId,
     // use one the attacker used (Imperial Tactics, CR p. 35).
     val attackerUsed: Set[DecisionOptionRef] =
       if side != CampaignPlanSide.Defender then Set.empty
-      else CampaignAnswers.picks(pending,
+      else CampaignAnswers.picks(pass.answered,
         CampaignIds.planDecision(CampaignPlanSide.Attacker)).toSet
     val unchosen = offers.filterNot(offered =>
       chosen.contains(CampaignPlans.refOf(offered.offer.source)))
@@ -124,7 +123,8 @@ final class CampaignPlanChoice(catalog: ExecutableCatalog, val actor: PlayerId,
     else Vector[Operation](
       Branch((_, _) => if !asked then Vector.empty
         else Vector(decision(decisionId, user, listed, chosen.size))),
-      Branch((_, tree) => CampaignAnswers.lastPick(tree, decisionId) match {
+      Branch((_, tree) =>
+        CampaignAnswers.lastPick(tree.answered, decisionId) match {
         case None => Vector.empty
         case Some(ref) => offers.find(offered =>
           CampaignPlans.refOf(offered.offer.source) == ref) match {

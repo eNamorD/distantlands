@@ -144,7 +144,7 @@ case object PeaceEnvoy extends DenizenPlan(PeaceEnvoyCard,
       PeaceEnvoy.decided(PowerSourceRef.Card(cardId))))
 
   private def attackerChose(ctx: PowerCtx): Boolean = CampaignAnswers.picks(
-    PendingTree(Vector.empty, ctx.answered), CampaignIds.attackerPlan)
+    ctx.answered, CampaignIds.attackerPlan)
     .contains(cardRef)
 
   /** The user and the enemy, when both are players whose pawns stand at

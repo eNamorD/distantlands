@@ -48,5 +48,5 @@ private[economy] object SuitSupplyWaiver:
 
   private def suitOf(ready: ReadyGame, pending: PendingTree,
       decisionId: String, catalog: ExecutableCatalog): Option[Suit] =
-    PowerAnswers.one(pending, decisionId)
+    PowerAnswers.one(pending.answered, decisionId)
       .flatMap(EffectiveSuit.traded(catalog, ready, pending.answered, _))

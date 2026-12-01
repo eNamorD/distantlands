@@ -13,7 +13,7 @@ class PowerAnswersSuite extends munit.FunSuite:
     chose("a", "second"))
 
   test("last reads a loop's latest answer, where one reads its first"):
-    assertEquals(PowerAnswers.one(PendingTree(Vector("0"), looped), "a"),
+    assertEquals(PowerAnswers.one(looped, "a"),
       Some(DecisionOptionRef.Button("first")))
     assertEquals(PowerAnswers.last(looped, "a"),
       Some(DecisionOptionRef.Button("second")))

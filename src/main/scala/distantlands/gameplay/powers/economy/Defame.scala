@@ -74,7 +74,7 @@ case object Defame extends SelectedModifier:
 
   private def discordSource(catalog: ExecutableCatalog,
       ready: ReadyGame, pending: PendingTree)
-      : Boolean = PowerAnswers.one(pending, TradeProcedure.decisionId)
+      : Boolean = PowerAnswers.one(pending.answered, TradeProcedure.decisionId)
     .flatMap(EffectiveSuit.traded(catalog, ready, pending.answered, _))
     .contains(Suit.Discord)
 

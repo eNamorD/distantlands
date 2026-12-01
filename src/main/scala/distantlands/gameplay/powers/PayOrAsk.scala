@@ -47,7 +47,7 @@ final case class PayOrAsk(power: PowerId, card: DenizenId,
 
   /** What the step's answer runs. */
   def outcome(paid: Vector[Operation], waived: Vector[Operation]): Branch =
-    Branch((_, pending) => PowerAnswers.one(pending, decisionId) match
+    Branch((_, pending) => PowerAnswers.one(pending.answered, decisionId) match
       case Some(PayOrAsk.pay) => paid
       case Some(_) => waived
       case None => Vector.empty)

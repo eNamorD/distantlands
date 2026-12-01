@@ -60,7 +60,7 @@ case object HighPriest extends PaidAction(HighPriestCard.power):
 
   private def move(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.amount(pending, decisionId)
+    PowerAnswers.amount(pending.answered, decisionId)
       .filter(amount => amount >= 1 && amount <= secrets(ready))
       .map(amount => Vector[CoreOperation](Take(Piece.Secrets(amount),
         player, Location.OnBanner(Banner.DarkestSecret),

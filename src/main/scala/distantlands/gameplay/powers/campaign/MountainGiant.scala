@@ -90,7 +90,7 @@ case object MountainGiant extends DenizenPlan(MountainGiantCard,
 
   override def endDiscard: PlanUse => Vector[Operation] = use =>
     Vector(Branch((_, pending) =>
-      if PowerAnswers.one(pending, MountainGiant.decisionId).contains(
+      if PowerAnswers.one(pending.answered, MountainGiant.decisionId).contains(
           PlanAmounts.button(MountainGiant.Three)) then
         PlanDiscard.afterCampaign(id, use, card)
       else Vector.empty))

@@ -46,5 +46,5 @@ case object Specialist extends DenizenPlan(SpecialistCard,
 
   /** Whether the attacker chose this plan in this Campaign. */
   private def chosen(ctx: PowerCtx): Boolean = CampaignAnswers.picks(
-    PendingTree(Vector.empty, ctx.answered), CampaignIds.attackerPlan)
+    ctx.answered, CampaignIds.attackerPlan)
     .contains(cardRef)

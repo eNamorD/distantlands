@@ -20,7 +20,7 @@ class EmptyChoicesSuite extends munit.FunSuite:
     * which is rejected. */
   private def refusing(refused: Set[DecisionOptionRef])(
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, pick) match
+    PowerAnswers.one(pending.answered, pick) match
       case Some(ref) if refused(ref) => Left(
         OathViolation.InvalidEventOrder(s"${ref.wireId} is refused"))
       case _ => Right(Vector.empty)
@@ -83,8 +83,7 @@ class EmptyChoicesSuite extends munit.FunSuite:
       powers)) match
       case _: WalkerOutcome.Finished => ()
       case other => fail(s"the walk did not finish: $other")
-    val answered = pending.copy(answered = Vector(answer))
-    assertEquals(PowerAnswers.one(answered, pick), None)
+    assertEquals(PowerAnswers.one(Vector(answer), pick), None)
     assertEquals(PowerAnswers.last(Vector(answer), pick), None)
 
   test("with one option usable it asks as before, with no Continue"):

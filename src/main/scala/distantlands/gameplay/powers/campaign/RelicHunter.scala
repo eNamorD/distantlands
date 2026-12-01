@@ -142,7 +142,7 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
   /** The targeted slots, from the plan's answer. */
   private def targetedSlots(pending: PendingTree)
       : Vector[DecisionOptionRef.SiteRelicSlot] =
-    PowerAnswers.many(pending, decisionId).toVector.flatten.collect {
+    PowerAnswers.many(pending.answered, decisionId).toVector.flatten.collect {
       case slot: DecisionOptionRef.SiteRelicSlot => slot }
 
   /** The targeted relics as they lie, before any is taken. */
