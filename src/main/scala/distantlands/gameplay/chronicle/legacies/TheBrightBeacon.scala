@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.{LookupMany, LookupOne}
+import distantlands.gameplay.{AskMany, AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
@@ -42,16 +42,12 @@ case object TheBrightBeacon extends ContributingPower:
     DecisionOptionRef.Button("dispossessed")
 
   /** The source: `true` for the Dispossessed. The box is offered first. */
-  private def source(holder: PlayerId) = LookupOne[Boolean](sourceId(holder),
-    fromDispossessed =>
-      if fromDispossessed then
-        DecisionOption.Button(dispossessed, "The Dispossessed")
-      else DecisionOption.Button(box, "Suited box"))
+  private def source(holder: PlayerId) = AskOne(sourceId(holder),
+    OptionKind.yesNo(dispossessed, "The Dispossessed", box, "Suited box"))
   private val sources: Vector[Boolean] = Vector(false, true)
-  /** The six newcomers, each with the pile it lies in. */
+  /** The six newcomers. */
   private def newcomers(holder: PlayerId) =
-    LookupMany[(DenizenId, Location)](cardsId(holder), (card, _) =>
-      DecisionOption.Denizen(DecisionOptionRef.Denizen(card)))
+    AskMany(cardsId(holder), OptionKind.denizen)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleBeacon)
   private val notes = NoteSet(noteId)
@@ -71,7 +67,7 @@ case object TheBrightBeacon extends ContributingPower:
   /** Whether the holder chose the Dispossessed. */
   def fromDispossessed(state: ReadyGame, pending: PendingTree): Boolean =
     ChronicleLegacyRules.beaconFromDispossessed(state).exists(holder =>
-      source(holder).chosen(pending.answered, sources).contains(true))
+      source(holder).chosen(pending.answered).contains(true))
 
   /** The peeks, the choice of six or the six taken, and the line. The
     * options are what this step read, so a walk resumed at the choice finds
@@ -84,16 +80,16 @@ case object TheBrightBeacon extends ContributingPower:
             (card, at) => Peek(holder, card, at))), required = true)).toVector ++
           (if cards.size <= Taken then taken(holder, cards)
           else Vector(
-            newcomers(holder).ask(holder, cards)(DecisionQuery.ChooseMany(
-              Taken, Taken, _,
-              heading = Some("The Bright Beacon: take six newcomers from " +
-                "the Dispossessed"),
-              confirm = Some(CountedConfirm("Take", "newcomer",
-                "newcomers")))),
+            newcomers(holder).ask(holder, cards.map(_._1))(
+              DecisionQuery.ChooseMany(Taken, Taken, _,
+                heading = Some("The Bright Beacon: take six newcomers " +
+                  "from the Dispossessed"),
+                confirm = Some(CountedConfirm("Take", "newcomer",
+                  "newcomers")))),
             Branch((_, pending) =>
-              val chosen = newcomers(holder).chosen(pending.answered, cards)
-                .getOrElse(Vector.empty)
-              taken(holder, cards.filter(chosen.contains))))))
+              val chosen = newcomers(holder).chosen(pending.answered)
+                .getOrElse(Vector.empty).toSet
+              taken(holder, cards.filter((card, _) => chosen(card)))))))
 
   /** The Dispossessed denizens with their pile: the older, then the newly
     * Dispossessed. */

@@ -1,9 +1,9 @@
 package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.{LookupOne, EmpireEndings}
+import distantlands.gameplay.{AskOne, EmpireEndings, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks}
+import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
 import distantlands.model._
@@ -41,11 +41,8 @@ case object RoyalLine extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** The Imperial to name the winner, or `None` to decline. */
-  private def naming(holder: PlayerId) = LookupOne[Option[PlayerId]](
-    decisionId(holder), {
-      case Some(player) => ChronicleTasks.playerOption(player)
-      case None => DecisionOption.Button(decline, "Decline")
-    })
+  private def naming(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.player.orButton(decline, "Decline"))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleWinner)
   private val notes = NoteSet(noteId)
@@ -71,7 +68,7 @@ case object RoyalLine extends ContributingPower:
         heading = Some("Royal Line: you may choose the winner"),
         confirmVerb = Some("Name"))),
       Branch((live, pending) => naming(holder)
-        .chosen(pending.answered, choices).flatten.toVector.flatMap(chosen =>
+        .chosen(pending.answered).flatten.toVector.flatMap(chosen =>
           named(live, holder, chancellor, result, chosen))))
     ).getOrElse(Vector.empty))
 

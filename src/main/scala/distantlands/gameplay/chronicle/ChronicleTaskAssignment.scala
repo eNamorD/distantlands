@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 /** Assign Tasks, the Sun's last step (CR p. 36, Chronicle rulings 1-3). The
@@ -20,11 +20,9 @@ object ChronicleTaskAssignment:
 
   private val givable: Vector[ChronicleTask] =
     Vector(ChronicleTask.World, ChronicleTask.Beacon)
-  private val giveTask = LookupOne[ChronicleTask](giveTaskDecisionId, {
-    case ChronicleTask.World =>
-      DecisionOption.Button(giveWorld, "Give the World task")
-    case _ => DecisionOption.Button(giveBeacon, "Give the Beacon task")
-  })
+  private val giveTask = AskOne(giveTaskDecisionId, OptionKind.buttons(
+    (ChronicleTask.World, giveWorld, "Give the World task"),
+    (ChronicleTask.Beacon, giveBeacon, "Give the Beacon task")))
   private val giveRecipient =
     ChronicleTasks.playerChoice(giveRecipientDecisionId)
 
@@ -60,7 +58,7 @@ object ChronicleTaskAssignment:
           recipient.ask(winner, seated)(DecisionQuery.ChooseOne(_,
             heading = Some(s"Give the $name task"),
             confirmVerb = Some("Give to"))),
-          BuildOps((_, pending) => recipient.required(pending.answered, seated)
+          BuildOps((_, pending) => recipient.required(pending.answered)
             .map(player => Vector(ChronicleTaskAssigned(task, player))),
             required = true),
           notes.gave(task, winner)))
@@ -78,8 +76,8 @@ object ChronicleTaskAssignment:
       giveRecipient.ask(holder, others)(DecisionQuery.ChooseOne(_,
         heading = Some("Choose who takes it"), confirmVerb = Some("Give to"))),
       BuildOps((_, pending) => for
-        task <- giveTask.required(pending.answered, givable)
-        player <- giveRecipient.required(pending.answered, others)
+        task <- giveTask.required(pending.answered)
+        player <- giveRecipient.required(pending.answered)
       yield Vector(ChronicleTaskAssigned(task, player)), required = true),
-      Branch((_, pending) => giveTask.chosen(pending.answered, givable).toVector
+      Branch((_, pending) => giveTask.chosen(pending.answered).toVector
         .map(notes.gave(_, holder))))

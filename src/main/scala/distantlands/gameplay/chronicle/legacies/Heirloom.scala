@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, RelicKeep}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
@@ -32,8 +32,8 @@ case object Heirloom extends ContributingPower:
 
   def decisionId(player: PlayerId): String =
     s"chronicle.throne.legacy.heirloom.${player.value}"
-  private def keeping(holder: PlayerId) = LookupOne[RelicId](decisionId(holder),
-    relic => DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
+  private def keeping(holder: PlayerId) =
+    AskOne(decisionId(holder), OptionKind.relic)
 
   val step: Operation = Branch((state, _) =>
     ChronicleLegacyRules.holder(state, HeirloomCard.id).toVector.flatMap(
@@ -46,7 +46,7 @@ case object Heirloom extends ContributingPower:
             keeping(holder).ask(holder, ids)(DecisionQuery.ChooseOne(_,
               heading = Some("Heirloom: keep a relic for the next game"),
               confirmVerb = Some("Keep"))),
-            Branch((_, pending) => keeping(holder).chosen(pending.answered, ids)
+            Branch((_, pending) => keeping(holder).chosen(pending.answered)
               .toVector.flatMap(keep(holder, _))))))
 
   private def keep(holder: PlayerId, relic: RelicId): Vector[Operation] =
