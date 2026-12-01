@@ -88,29 +88,17 @@ class ProjectionProtocolSuite extends munit.FunSuite:
     assertEquals(projection.tracks.map(_.round), Some(4))
     assertEquals(projection.temporaryHandPreview.map(_.cardId), Vector("known"))
 
-  test("a public preview round-trips, and a payload without one decodes to " +
-      "none"):
+  test("a public preview round-trips"):
     assertRoundTrips(projection.copy(publicPreview = Some(
       PublicPreviewProjection(Vector(
         PublicPreviewSection("Stack 1", Vector(known)),
         PublicPreviewSection("Stack 2", Vector(known.copy(cardId = "other")))))
       )))
-    val raw = ujson.read(GameProjectionCodec.encode(projection))
-    raw.obj.remove("publicPreview")
-    assertEquals(GameProjectionCodec.decode(ujson.write(raw)).map(
-      _.publicPreview), Right(None))
 
   test("the undo offer and the log revision round-trip"):
     assertRoundTrips(projection.copy(
       undo = Some(StepOfferProjection("Undo: p1 travelled to Buried Giant")),
       logRevision = Some(42L)))
-
-  test("a payload without an undo offer or a log revision decodes to none"):
-    val raw = ujson.read(GameProjectionCodec.encode(projection))
-    raw.obj.remove("undo")
-    raw.obj.remove("logRevision")
-    assertEquals(GameProjectionCodec.decode(ujson.write(raw))
-      .map(decoded => (decoded.undo, decoded.logRevision)), Right((None, None)))
 
   test("the consent parts of a projection round-trip"):
     assertRoundTrips(projection.copy(
@@ -188,7 +176,7 @@ class ProjectionProtocolSuite extends munit.FunSuite:
             "site-slot", "site:a:0", "Bury Known at Site A",
             replaces = Vector(known), buries = true))))))))
 
-  test("a preselected option round-trips, and is written only when set"):
+  test("a preselected option round-trips"):
     val plain = DecisionOptionProjection("site", "plains", "Plains")
     val kept = plain.copy(id = "hills", label = "Hills", preselected = true)
     val decision = projection.copy(walkerDecision = Some(
@@ -196,10 +184,8 @@ class ProjectionProtocolSuite extends munit.FunSuite:
         query = Some(DecisionQueryProjection.ChooseMany(Vector(plain, kept),
           1, 2)))))
     assertRoundTrips(decision)
-    assertEquals(GameProjectionCodec.encode(decision).split("preselected")
-      .length - 1, 1)
 
-  test("the Imperial Tactics offer panel round-trips, and is absent when unset"):
+  test("the Imperial Tactics offer panel round-trips"):
     val row = DecisionOptionProjection("denizen", "108", "Shield Wall", None,
       Vector("Defense"), Some("Defense"))
     assertRoundTrips(projection.copy(planAidPrompt = Some(
@@ -208,25 +194,10 @@ class ProjectionProtocolSuite extends munit.FunSuite:
           label = "Darkest Secret")),
         PlanAidOfferProjection(Vector("denizen:108"), Vector.empty, 2),
         PlanAidOfferProjection(favor = 1), favorHeld = 3, secretsHeld = 1))))
-    assert(!GameProjectionCodec.encode(projection).contains("planAidPrompt"))
-
-  test("a payload without consent parts decodes to none"):
-    val raw = ujson.read(GameProjectionCodec.encode(projection))
-    Vector("consentWaiting", "consentPrompt", "consentPreferences")
-      .foreach(raw.obj.remove)
-    assertEquals(GameProjectionCodec.decode(ujson.write(raw)).map(decoded =>
-      (decoded.consentWaiting, decoded.consentPrompt,
-        decoded.consentPreferences)), Right((None, None, Vector.empty)))
 
   test("the redo offer round-trips"):
     assertRoundTrips(projection.copy(
       redo = Some(StepOfferProjection("Redo: p1 travelled to Buried Giant"))))
-
-  test("a payload without a redo offer decodes to none"):
-    val raw = ujson.read(GameProjectionCodec.encode(projection))
-    raw.obj.remove("redo")
-    assertEquals(GameProjectionCodec.decode(ujson.write(raw)).map(_.redo),
-      Right(None))
 
   test("a region's discard cards round-trip, hidden and known alike"):
     val withPile = projection.copy(world = projection.world.map(region =>
@@ -248,41 +219,26 @@ class ProjectionProtocolSuite extends munit.FunSuite:
     assertRoundTrips(projection.copy(playerBoards = projection.playerBoards
       .map(_.copy(advisers = Vector(tracker)))))
 
-  test("a legacy's goal round-trips, and a card without one writes none"):
+  test("a legacy's goal round-trips"):
     val seer = known.copy(cardId = "L22", cardKind = "legacy",
       legacyGoal = Some(LegacyGoalProjection("darkest-secret",
         "Hold the Darkest Secret.")))
     val held = projection.copy(playerBoards = projection.playerBoards
       .map(_.copy(advisers = Vector(seer))))
     assertRoundTrips(held)
-    val raw = ujson.read(GameProjectionCodec.encode(projection))
-    assert(!raw("playerBoards")(0)("advisers").arr.exists(
-      _.obj.contains("legacyGoal")), raw)
 
-  test("a board's legacies and the public row round-trip, and a payload " +
-      "without them decodes to none"):
+  test("a board's legacies and the public row round-trip"):
     val seer = known.copy(cardId = "L22", cardKind = "legacy")
     val held = projection.copy(playerBoards = projection.playerBoards
       .map(_.copy(legacies = Vector(seer, hidden.copy(cardKind = "legacy")))),
       publicLegacies = Vector(seer.copy(cardId = "L17")))
     assertRoundTrips(held)
-    val raw = ujson.read(GameProjectionCodec.encode(held))
-    raw.obj.remove("publicLegacies")
-    raw("playerBoards").arr.foreach(_.obj.remove("legacies"))
-    assertEquals(GameProjectionCodec.decode(ujson.write(raw)).map(value =>
-      (value.publicLegacies, value.playerBoards.map(_.legacies))),
-      Right((Vector.empty, projection.playerBoards.map(_ => Vector.empty))))
 
-  test("the Reliquary round-trips, and a payload without it decodes to " +
-      "none"):
+  test("the Reliquary round-trips"):
     val relic = known.copy(cardId = "R19", cardKind = "relic")
     val held = projection.copy(reliquary =
       Vector(relic, hidden.copy(cardKind = "relic")))
     assertRoundTrips(held)
-    val raw = ujson.read(GameProjectionCodec.encode(held))
-    raw.obj.remove("reliquary")
-    assertEquals(GameProjectionCodec.decode(ujson.write(raw))
-      .map(_.reliquary), Right(Vector.empty))
 
   test("a board's bag figures and the Supply bands round-trip"):
     val withBag = projection.copy(
@@ -291,17 +247,6 @@ class ProjectionProtocolSuite extends munit.FunSuite:
       supplyBands = Vector(SupplyBandProjection(9, None, 6),
         SupplyBandProjection(4, Some(8), 5), SupplyBandProjection(0, Some(3), 4)))
     assertRoundTrips(withBag)
-
-  test("a payload without bag figures or bands decodes to zero and none"):
-    val raw = ujson.read(GameProjectionCodec.encode(projection))
-    raw.obj.remove("supplyBands")
-    raw("playerBoards").arr.foreach { board =>
-      Vector("bankedWarbands", "siteWarbands", "restSupplyBase")
-        .foreach(board.obj.remove) }
-    val decoded = GameProjectionCodec.decode(ujson.write(raw))
-    assertEquals(decoded.map(_.supplyBands), Right(Vector.empty))
-    assertEquals(decoded.map(_.playerBoards.map(_.bankedWarbands)),
-      Right(projection.playerBoards.map(_ => 0)))
 
   test("a board's own Supply bands round-trip"):
     val withBands = projection.copy(
@@ -347,13 +292,6 @@ class ProjectionProtocolSuite extends munit.FunSuite:
     val raw = ujson.read(GameProjectionCodec.encode(projection))
     raw("playerBoards").arr.foreach(board => board.obj.remove("supplyBands"))
     assert(GameProjectionCodec.decode(ujson.write(raw)).isLeft)
-
-  test("a payload without discard cards decodes to an empty pile"):
-    val raw = ujson.read(GameProjectionCodec.encode(projection))
-    raw("world").arr.foreach(region => region.obj.remove("discardCards"))
-    val decoded = GameProjectionCodec.decode(ujson.write(raw))
-    assertEquals(decoded.map(_.world.map(_.discardCards)),
-      Right(projection.world.map(_ => Vector.empty)))
 
   test("a region's empty site slots round-trip, and a region payload " +
       "without them is refused"):
@@ -495,25 +433,7 @@ class ProjectionProtocolSuite extends munit.FunSuite:
       projection.walkerDecision.map(_.copy(query = Some(many),
         presentation = "board"))))
 
-  test("a decision encoded before board decisions decodes with the old " +
-      "defaults"):
-    val many = DecisionQueryProjection.ChooseMany(
-      Vector(DecisionOptionProjection("site", "plains", "Plains")), 0, 1)
-    val carrying = projection.copy(walkerDecision =
-      projection.walkerDecision.map(_.copy(query = Some(many))))
-    val json = ujson.read(GameProjectionCodec.encode(carrying))
-    val decision = json("walkerDecision")
-    decision.obj.remove("presentation")
-    decision("query").obj.remove("tallies")
-    decision("query").obj.remove("summary")
-    decision("query").obj.remove("confirm")
-    decision("query")("options").arr.foreach { row =>
-      row.obj.remove("state"); row.obj.remove("reason") }
-    assertEquals(GameProjectionCodec.decode(ujson.write(json)),
-      Right(carrying))
-
-  test("a counted confirm label round-trips its zero form, and decodes " +
-      "without one"):
+  test("a counted confirm label round-trips its zero form"):
     val reveal = DecisionQueryProjection.ChooseMany(
       Vector(DecisionOptionProjection("relic", "r1", "Relic")), 0, 1,
       confirm = Some(CountedConfirmProjection("Reveal", "card", "cards",
@@ -521,26 +441,14 @@ class ProjectionProtocolSuite extends munit.FunSuite:
     val carrying = projection.copy(walkerDecision =
       projection.walkerDecision.map(_.copy(query = Some(reveal))))
     assertRoundTrips(carrying)
-    val json = ujson.read(GameProjectionCodec.encode(carrying))
-    json("walkerDecision")("query")("confirm").obj.remove("none")
-    json("walkerDecision")("query")("confirm").obj.remove("countsLocked")
-    assertEquals(GameProjectionCodec.decode(ujson.write(json)),
-      Right(projection.copy(walkerDecision = projection.walkerDecision.map(
-        _.copy(query = Some(reveal.copy(confirm = Some(
-          CountedConfirmProjection("Reveal", "card", "cards")))))))))
 
-  test("a choose-one's confirm verb round-trips, and decodes without one"):
+  test("a choose-one's confirm verb round-trips"):
     val travel = DecisionQueryProjection.ChooseOne(
       Vector(DecisionOptionProjection("site", "woods", "Deep Woods")),
       Some("Choose a Travel destination"), Some("Travel to"))
     val carrying = projection.copy(walkerDecision =
       projection.walkerDecision.map(_.copy(query = Some(travel))))
     assertRoundTrips(carrying)
-    val json = ujson.read(GameProjectionCodec.encode(carrying))
-    json("walkerDecision")("query").obj.remove("confirmVerb")
-    assertEquals(GameProjectionCodec.decode(ujson.write(json)),
-      Right(projection.copy(walkerDecision = projection.walkerDecision.map(
-        _.copy(query = Some(travel.copy(confirmVerb = None)))))))
 
   test("a distribute query round-trips its slots, suggestions and total"):
     def bank(id: String) = DecisionOptionProjection("favor-bank", id, id)
@@ -722,34 +630,7 @@ class ProjectionProtocolSuite extends munit.FunSuite:
     assertRoundTrips(projection.copy(playerBoards =
       projection.playerBoards.map(_.copy(adviserLimit = 2))))
 
-  test("a payload without an adviser limit or a replaced card decodes to the " +
-      "defaults"):
-    val replacing = DecisionOptionProjection("site-slot", "site:a:0",
-      "Replace Known at A", replaces = Vector(known))
-    val written = projection.copy(
-      playerBoards = projection.playerBoards.map(_.copy(adviserLimit = 2)),
-      walkerDecision = Some(WalkerDecisionProjection("search",
-        "cardplay.place.denizen.known", query = Some(
-          DecisionQueryProjection.ChooseOne(Vector(replacing))))))
-    def strip(value: ujson.Value, key: String): Unit = value match
-      case obj: ujson.Obj =>
-        obj.value.remove(key)
-        obj.value.values.foreach(strip(_, key))
-      case arr: ujson.Arr => arr.value.foreach(strip(_, key))
-      case _ => ()
-    val json = ujson.read(GameProjectionCodec.encode(written))
-    strip(json, "adviserLimit")
-    strip(json, "replaces")
-    assertEquals(GameProjectionCodec.decode(ujson.write(json)), Right(
-      written.copy(
-        playerBoards = projection.playerBoards.map(_.copy(adviserLimit = 3)),
-        walkerDecision = Some(WalkerDecisionProjection("search",
-          "cardplay.place.denizen.known", query = Some(
-            DecisionQueryProjection.ChooseOne(Vector(
-              replacing.copy(replaces = Vector.empty)))))))))
-
-  test("an option's band round-trips, and a payload without it decodes to " +
-      "none"):
+  test("an option's band round-trips"):
     val major = DecisionOptionProjection("button", "travel", "Travel",
       group = Some("major"))
     def parked(option: DecisionOptionProjection) = projection.copy(
@@ -758,19 +639,8 @@ class ProjectionProtocolSuite extends munit.FunSuite:
           DecisionQueryProjection.ChooseOne(Vector(option))))))
     val written = parked(major)
     assertRoundTrips(written)
-    def strip(value: ujson.Value): Unit = value match
-      case obj: ujson.Obj =>
-        obj.value.remove("group")
-        obj.value.values.foreach(strip)
-      case arr: ujson.Arr => arr.value.foreach(strip)
-      case _ => ()
-    val json = ujson.read(GameProjectionCodec.encode(written))
-    strip(json)
-    assertEquals(GameProjectionCodec.decode(ujson.write(json)),
-      Right(parked(major.copy(group = None))))
 
-  test("an option's variant round-trips, and a payload without it decodes " +
-      "to none"):
+  test("an option's variant round-trips"):
     val faceup = DecisionOptionProjection("adviser-play", "red:2:faceup",
       "Adviser slot 3, faceup", variant = Some("Faceup"))
     def parked(option: DecisionOptionProjection) = projection.copy(
@@ -779,13 +649,84 @@ class ProjectionProtocolSuite extends munit.FunSuite:
           DecisionQueryProjection.ChooseOne(Vector(option))))))
     val written = parked(faceup)
     assertRoundTrips(written)
-    def strip(value: ujson.Value): Unit = value match
-      case obj: ujson.Obj =>
-        obj.value.remove("variant")
-        obj.value.values.foreach(strip)
-      case arr: ujson.Arr => arr.value.foreach(strip)
-      case _ => ()
-    val json = ujson.read(GameProjectionCodec.encode(written))
-    strip(json)
-    assertEquals(GameProjectionCodec.decode(ujson.write(json)),
-      Right(parked(faceup.copy(variant = None))))
+
+  /** Every part the projection can carry, each optional one present, so the
+    * walk below reaches every field an encoder writes. */
+  private val everyPart =
+    val goal = known.copy(cardId = "L22", cardKind = "legacy",
+      legacyGoal = Some(LegacyGoalProjection("darkest-secret", "Hold it.")),
+      tracking = Some(TrackedPawnProjection("p2", PlayerColor.Red, "Red")))
+    val ask = ConsentAskProjection(Vector("p2"), Vector("Narrow Pass"),
+      alternatives = Vector(ConsentAlternativeProjection("p3",
+        Vector("Tyrant"), paying = false)),
+      payers = Vector(ConsentAlternativeProjection("p2", Vector("Toll"),
+        paying = true)))
+    val full = DecisionOptionProjection("site-slot", "site:a:0", "Replace",
+      card = Some(known), details = Vector("Defense"), badge = Some("2"),
+      state = "locked", reason = Some("Held"), replaces = Vector(known),
+      buries = true, variant = Some("Faceup"), group = Some("major"),
+      consent = Some(ask), preselected = true)
+    val many = DecisionQueryProjection.ChooseMany(Vector(full), 0, 1,
+      Some("Targets"),
+      tallies = Vector(DecisionTallyProjection("Force", "warbands",
+        Vector(DecisionTallyValueProjection("site", "plains", 2)), Some(4))),
+      summary = Some(DecisionSummaryProjection("Target", "site", "sites")),
+      confirm = Some(CountedConfirmProjection("Conquer", "target", "targets",
+        Some("Conquer nothing"), countsLocked = true)))
+    projection.copy(
+      playerBoards = projection.playerBoards.map(_.copy(advisers =
+        Vector(goal), legacies = Vector(goal))),
+      walkerDecision = projection.walkerDecision.map(_.copy(
+        query = Some(many))),
+      viewerPlayerId = Some("red"),
+      undo = Some(StepOfferProjection("Undo")),
+      redo = Some(StepOfferProjection("Redo")), logRevision = Some(4L),
+      consentWaiting = Some(ConsentWaitingProjection(Vector("p2"),
+        either = true, use = Some("Tyrant"))),
+      consentPrompt = Some(ConsentPromptProjection("p1", Vector("Pass"),
+        "Dunes", paying = true, use = Some("Tyrant"), adjust = "preferences")),
+      consentPreferences = Vector(ConsentPreferencesProjection("pass",
+        "Pass", Vector(ConsentPreferenceRowProjection("p1", "always")),
+        Some("card"), Some("banner"))),
+      chronicle = Some(ChronicleProjection("Crown", "cd34", Some(
+        ChronicleEntry("{}", "ab12", ChronicleSummary("Crown", Some(2), 20,
+          Vector(ChronicleScore("red-lineage", 3))))))),
+      planAidPrompt = Some(PlanAidPromptProjection("p3", "defender",
+        Vector(full), Vector(full), PlanAidOfferProjection(Vector("d:1")),
+        PlanAidOfferProjection(favor = 1), favorHeld = 3, secretsHeld = 1)),
+      publicLegacies = Vector(goal), reliquary = Vector(hidden),
+      publicPreview = Some(PublicPreviewProjection(Vector(
+        PublicPreviewSection("Stack", Vector(known))))))
+
+  /** The decoder requires every field the encoder writes, null or not: a
+    * payload missing one is refused at that field. The evolved Chronicle is
+    * the Chronicle wire's own, which a saved entry may leave fields out of,
+    * so the walk stops at it. */
+  test("a payload missing any field the encoder writes is refused there"):
+    assertRoundTrips(everyPart)
+    val encoded = ujson.read(GameProjectionCodec.encode(everyPart))
+    def fieldPaths(value: ujson.Value, path: String): Vector[String] =
+      value match
+        case _ if path == "$.chronicle.evolved" => Vector.empty
+        case row: ujson.Obj => row.value.toVector.flatMap((key, child) =>
+          s"$path.$key" +: fieldPaths(child, s"$path.$key"))
+        case list: ujson.Arr => list.value.toVector.zipWithIndex.flatMap(
+          (child, index) => fieldPaths(child, s"$path[$index]"))
+        case _ => Vector.empty
+    def removeField(value: ujson.Value, path: List[String]): Unit = path match
+      case key :: Nil => value.obj.remove(key)
+      case step :: rest =>
+        val child = step.indexOf('[') match
+          case -1 => value(step)
+          case at => step.drop(at).split("[\\[\\]]+").filter(_.nonEmpty)
+            .foldLeft(value(step.take(at)))((list, index) => list(index.toInt))
+        removeField(child, rest)
+      case Nil => ()
+    val all = fieldPaths(encoded, "$")
+    assert(all.size > 200, all.size)
+    all.foreach { path =>
+      val raw = ujson.read(GameProjectionCodec.encode(everyPart))
+      removeField(raw, path.stripPrefix("$.").split('.').toList)
+      assertEquals(GameProjectionCodec.decode(ujson.write(raw)).left.map(
+        _.path), Left(path), path)
+    }

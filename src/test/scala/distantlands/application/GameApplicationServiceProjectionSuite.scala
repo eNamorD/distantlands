@@ -168,8 +168,7 @@ class GameApplicationServiceProjectionSuite extends munit.FunSuite:
       wireSites.find(_("siteId").str == ancientCity.value),
       "Ancient City on the wire")("forces")
     assertEquals(wirePlayerForces.obj.keySet,
-      Set("forceKind", "count", "rulerKind", "rulerPlayerId", "label",
-        "colorToken"))
+      Set("forceKind", "count", "rulerPlayerId", "label", "colorToken"))
     assertEquals(wirePlayerForces("rulerPlayerId").str, p1.value)
     assertEquals(present(wireSites.find(_("siteId").str == brokenPeaks.value),
       "Broken Peaks on the wire")("forces"), ujson.Null)

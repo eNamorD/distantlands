@@ -16,13 +16,7 @@ private[protocol] object WorldProjectionCodec:
     color <- playerColor(value, "colorToken", path)
   yield SetupPlayerProjection(playerId, displayName, role, color)
 
-  def encodeCard(value: CardDetailsProjection): ujson.Value =
-    val card = encodeCardFields(value)
-    // A card with no goal writes none, so older readers see no new field.
-    value.legacyGoal.foreach(goal => card("legacyGoal") = ujson.Obj(
-      "key" -> goal.key, "text" -> goal.text))
-    card
-  private def encodeCardFields(value: CardDetailsProjection): ujson.Obj = ujson.Obj(
+  def encodeCard(value: CardDetailsProjection): ujson.Value = ujson.Obj(
     "cardId" -> value.cardId, "cardKind" -> value.cardKind, "name" -> value.name,
     "suit" -> stringOption(value.suit), "restrictions" -> stringOption(value.restrictions),
     "rulesText" -> stringOption(value.rulesText), "orientation" -> stringOption(value.orientation),
@@ -31,7 +25,9 @@ private[protocol] object WorldProjectionCodec:
     "hidden" -> value.hidden,
     "powers" -> encoded(value.powers)(encodePowerFace),
     "warbands" -> encoded(value.warbands)(encodeForces),
-    "tracking" -> option(value.tracking)(encodeTracked))
+    "tracking" -> option(value.tracking)(encodeTracked),
+    "legacyGoal" -> option(value.legacyGoal)(goal => ujson.Obj(
+      "key" -> goal.key, "text" -> goal.text)))
   def decodeCard(raw: ujson.Value, path: String): Result[CardDetailsProjection] = for
     value <- obj(raw, path)
     _ <- exact(value, Set("cardId", "cardKind", "name", "suit", "restrictions",
@@ -41,23 +37,22 @@ private[protocol] object WorldProjectionCodec:
     cardId <- string(value, "cardId", path)
     kind <- string(value, "cardKind", path)
     name <- string(value, "name", path)
-    suit <- optionalAbsent(value, "suit", path)(string)
-    restrictions <- optionalAbsent(value, "restrictions", path)(string)
-    rulesText <- optionalAbsent(value, "rulesText", path)(string)
-    orientation <- optionalAbsent(value, "orientation", path)(string)
-    side <- optionalAbsent(value, "side", path)(string)
-    favor <- intOr(value, "favor", path, 0)
-    secrets <- intOr(value, "secrets", path, 0)
-    relicValue <- optionalAbsent(value, "relicValue", path)(int)
-    defense <- optionalAbsent(value, "defense", path)(int)
+    suit <- optional(value, "suit", path)(string)
+    restrictions <- optional(value, "restrictions", path)(string)
+    rulesText <- optional(value, "rulesText", path)(string)
+    orientation <- optional(value, "orientation", path)(string)
+    side <- optional(value, "side", path)(string)
+    favor <- int(value, "favor", path)
+    secrets <- int(value, "secrets", path)
+    relicValue <- optional(value, "relicValue", path)(int)
+    defense <- optional(value, "defense", path)(int)
     hidden <- bool(value, "hidden", path)
-    powers <- default(value, "powers", path, Vector.empty[PowerFaceProjection])(
-      (raw, child) => array(raw, child).flatMap(traverse(_, child)(decodePowerFace)))
-    warbands <- default(value, "warbands", path,
-      Vector.empty[SiteForcesProjection])((raw, child) =>
-      array(raw, child).flatMap(traverse(_, child)(decodeForces)))
-    tracking <- optionalAbsent(value, "tracking", path)(decodeTracked)
-    goal <- optionalAbsent(value, "legacyGoal", path)(decodeGoal)
+    powerRaws <- array(value, "powers", path)
+    powers <- traverse(powerRaws, s"$path.powers")(decodePowerFace)
+    warbandRaws <- array(value, "warbands", path)
+    warbands <- traverse(warbandRaws, s"$path.warbands")(decodeForces)
+    tracking <- optional(value, "tracking", path)(decodeTracked)
+    goal <- optional(value, "legacyGoal", path)(decodeGoal)
   yield CardDetailsProjection(cardId, kind, name, suit, restrictions, rulesText,
     orientation, side, favor, secrets, relicValue, defense, hidden, powers,
     warbands, tracking, goal)
@@ -123,7 +118,7 @@ private[protocol] object WorldProjectionCodec:
     _ <- exact(value, Set("kind", "label", "description", "id"), path)
     kind <- string(value, "kind", path); label <- string(value, "label", path)
     description <- optionalString(value, "description", path)
-    id <- default(value, "id", path, "")(string)
+    id <- string(value, "id", path)
   yield SitePowerProjection(kind, label, description, id)
 
   private def encodeSiteCard(value: SiteCardProjection): ujson.Value = ujson.Obj(
@@ -132,49 +127,48 @@ private[protocol] object WorldProjectionCodec:
   private def decodeSiteCard(raw: ujson.Value, path: String): Result[SiteCardProjection] = for
     value <- obj(raw, path); _ <- exact(value, Set("denizenId", "label", "details"), path)
     id <- string(value, "denizenId", path); label <- string(value, "label", path)
-    details <- optionalAbsent(value, "details", path)(decodeCard)
+    details <- optional(value, "details", path)(decodeCard)
   yield SiteCardProjection(id, label, details)
 
   private def encodeRelics(value: SiteRelicsProjection): ujson.Value = ujson.Obj(
     "relics" -> encoded(value.relics)(encodeCard))
   private def decodeRelics(raw: ujson.Value, path: String): Result[SiteRelicsProjection] = for
     value <- obj(raw, path); _ <- exact(value, Set("relics"), path)
-    raws <- default(value, "relics", path, Vector.empty[ujson.Value])(array)
+    raws <- array(value, "relics", path)
     cards <- traverse(raws, s"$path.relics")(decodeCard)
   yield SiteRelicsProjection(cards)
 
-  /** The wire keeps the flat shape older clients read: kind, ruler and colour
-    * are each spelled out, and the decoder checks they name the same force.
+  /** Kind and colour are both spelled out, and the decoder checks they name
+    * the same force: an Exile's own colour, or "empire" or "bandit".
     */
   private def encodeForces(value: SiteForcesProjection): ujson.Value =
-    val (kind, ruler, player, color) = value match
+    val (kind, player, color) = value match
       case SiteForcesProjection.Exile(_, playerId, color, _) =>
-        ("exile", "player", Some(playerId), color.key)
-      case _: SiteForcesProjection.Imperial => ("imperial", "empire", None, "empire")
-      case _: SiteForcesProjection.Bandit => ("bandit", "bandit", None, "bandit")
-    ujson.Obj("forceKind" -> kind, "count" -> value.count, "rulerKind" -> ruler,
+        ("exile", Some(playerId), color.key)
+      case _: SiteForcesProjection.Imperial => ("imperial", None, "empire")
+      case _: SiteForcesProjection.Bandit => ("bandit", None, "bandit")
+    ujson.Obj("forceKind" -> kind, "count" -> value.count,
       "rulerPlayerId" -> stringOption(player), "label" -> value.label,
       "colorToken" -> color)
   private def decodeForces(raw: ujson.Value, path: String): Result[SiteForcesProjection] = for
     value <- obj(raw, path)
-    _ <- exact(value, Set("forceKind", "count", "rulerKind", "rulerPlayerId",
-      "label", "colorToken"), path)
+    _ <- exact(value, Set("forceKind", "count", "rulerPlayerId", "label",
+      "colorToken"), path)
     kind <- string(value, "forceKind", path); count <- int(value, "count", path)
-    ruler <- string(value, "rulerKind", path)
     player <- optionalString(value, "rulerPlayerId", path)
     label <- string(value, "label", path); color <- string(value, "colorToken", path)
     _ <- Either.cond(count > 0, (), distantlands.protocol.ProtocolDecodeFailure.InvalidValue(
       s"$path.count", "expected positive integer"))
-    forces <- ((kind, ruler, player, color) match {
-      case ("exile", "player", Some(playerId), _) =>
+    forces <- ((kind, player, color) match {
+      case ("exile", Some(playerId), _) =>
         playerColor(value, "colorToken", path).map(
           SiteForcesProjection.Exile(count, playerId, _, label))
-      case ("imperial", "empire", None, "empire") =>
+      case ("imperial", None, "empire") =>
         Right(SiteForcesProjection.Imperial(count, label))
-      case ("bandit", "bandit", None, "bandit") =>
+      case ("bandit", None, "bandit") =>
         Right(SiteForcesProjection.Bandit(count, label))
       case _ => Left(distantlands.protocol.ProtocolDecodeFailure.InvalidValue(path,
-        "force, ruler, and color tokens do not agree"))
+        "force and color tokens do not agree"))
     }): Result[SiteForcesProjection]
   yield forces
 
@@ -199,15 +193,15 @@ private[protocol] object WorldProjectionCodec:
     siteId <- string(value, "siteId", path); label <- string(value, "label", path)
     favor <- int(value, "looseFavor", path); secrets <- int(value, "looseSecrets", path)
     denizenCapacity <- int(value, "denizenCapacity", path)
-    relicCapacity <- int(value, "relicCapacity", path); defense <- intOr(value, "defense", path, 0)
-    recover <- optionalAbsent(value, "recoverDifficulty", path)(int)
-    forge <- optionalAbsent(value, "forgeCost", path) { (raw, child) => for
+    relicCapacity <- int(value, "relicCapacity", path); defense <- int(value, "defense", path)
+    recover <- optional(value, "recoverDifficulty", path)(int)
+    forge <- optional(value, "forgeCost", path) { (raw, child) => for
       cost <- obj(raw, child); _ <- exact(cost, Set("favor", "secrets"), child)
       favor <- int(cost, "favor", child); secrets <- int(cost, "secrets", child)
     yield ForgeCostProjection(favor, secrets) }
-    powerRaws <- default(value, "powers", path, Vector.empty[ujson.Value])(array)
+    powerRaws <- array(value, "powers", path)
     powers <- traverse(powerRaws, s"$path.powers")(decodePower)
-    forces <- optionalAbsent(value, "forces", path)(decodeForces)
+    forces <- optional(value, "forces", path)(decodeForces)
     festival <- bool(value, "festival", path)
     prints <- bool(value, "printsStartingResources", path)
     denizenRaws <- array(value, "denizens", path)
@@ -227,9 +221,9 @@ private[protocol] object WorldProjectionCodec:
     value <- obj(raw, path)
     _ <- exact(value, Set("regionId", "discardCount", "discardTopCardKind",
       "discardCards", "sites", "emptySlots"), path)
-    region <- string(value, "regionId", path); count <- intOr(value, "discardCount", path, 0)
-    top <- optionalAbsent(value, "discardTopCardKind", path)(string)
-    cardRaws <- default(value, "discardCards", path, Vector.empty[ujson.Value])(array)
+    region <- string(value, "regionId", path); count <- int(value, "discardCount", path)
+    top <- optional(value, "discardTopCardKind", path)(string)
+    cardRaws <- array(value, "discardCards", path)
     cards <- traverse(cardRaws, s"$path.discardCards")(decodeCard)
     raws <- array(value, "sites", path); sites <- traverse(raws, s"$path.sites")(decodeSite)
     emptySlots <- int(value, "emptySlots", path)
@@ -270,7 +264,7 @@ private[protocol] object WorldProjectionCodec:
     relicRaws <- array(value, "relics", path); relics <- traverse(relicRaws, s"$path.relics")(decodeCard)
     visionRaws <- array(value, "revealedVisions", path)
     visions <- traverse(visionRaws, s"$path.revealedVisions")(decodeCard)
-    bannerRaws <- default(value, "banners", path, Vector.empty[ujson.Value])(array)
+    bannerRaws <- array(value, "banners", path)
     banners <- traverse(bannerRaws, s"$path.banners") { (raw, child) => for
       row <- obj(raw, child); _ <- exact(row,
         Set("banner", "face", "holderPlayerId", "resources"), child)
@@ -278,13 +272,13 @@ private[protocol] object WorldProjectionCodec:
       holder <- optionalString(row, "holderPlayerId", child)
       resources <- int(row, "resources", child)
     yield BannerProjection(key, face, holder, resources) }
-    banked <- intOr(value, "bankedWarbands", path, 0)
-    atSites <- intOr(value, "siteWarbands", path, 0)
-    restBase <- intOr(value, "restSupplyBase", path, 0)
+    banked <- int(value, "bankedWarbands", path)
+    atSites <- int(value, "siteWarbands", path)
+    restBase <- int(value, "restSupplyBase", path)
     bandRaws <- array(value, "supplyBands", path)
     bands <- traverse(bandRaws, s"$path.supplyBands")(decodeBand)
-    limit <- intOr(value, "adviserLimit", path, 3)
-    legacyRaws <- default(value, "legacies", path, Vector.empty[ujson.Value])(array)
+    limit <- int(value, "adviserLimit", path)
+    legacyRaws <- array(value, "legacies", path)
     legacies <- traverse(legacyRaws, s"$path.legacies")(decodeCard)
   yield PlayerBoardProjection(player, warbands, favor, up, down, committed, total, supply,
     advisers, relics, visions, banners, banked, atSites, restBase, bands, limit,
