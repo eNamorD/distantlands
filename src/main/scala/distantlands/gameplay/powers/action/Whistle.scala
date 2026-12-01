@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{AskOne, LookupOne}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object WhistleCard extends Relic(RelicId("R08"), "Whistle", value = 6, defense = 1):
@@ -33,13 +33,7 @@ case object Whistle extends PaidAction(WhistleCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player whose pawn is pulled. */
-  private val pulling = LookupOne[PlayerId](decisionId, target =>
-    DecisionOption.Player(DecisionOptionRef.Player(target)))
-
-  /** The pulled player. Every player is a superset of the players offered. */
-  private def chosen(answered: Vector[Answered], ready: ReadyGame)
-      : Option[PlayerId] =
-    pulling.chosen(answered, ready.game.current.players.map(_.player))
+  private val pulling = AskOne(decisionId, OptionKind.player)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
@@ -53,7 +47,7 @@ case object Whistle extends PaidAction(WhistleCard.power):
 
   private def pullNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = PowerSourceRef.of(source).flatMap(card =>
-    chosen(states.answered, states.now) match
+    pulling.chosen(states.answered) match
       case Some(target) =>
         PawnMoves.pawnSite(states.now, target).toOption.map(site =>
           pulled(card, NoteArg.Player(target), NoteArg.Site(site)))
@@ -71,8 +65,7 @@ case object Whistle extends PaidAction(WhistleCard.power):
     if PawnMoves.atOtherSites(ready, player).isEmpty then Right(Vector.empty)
     else for
       here <- PawnMoves.pawnSite(ready, player)
-      target <- chosen(pending.answered, ready)
-        .toRight(AskOne.missing(decisionId))
+      target <- pulling.required(pending.answered)
       from <- PawnMoves.pawnSite(ready, target)
     yield Vector[CoreOperation](
       Move(Piece.Pawn(target), PositionedLocation(Location.Site(from)),

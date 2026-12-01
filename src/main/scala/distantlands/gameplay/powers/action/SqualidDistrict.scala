@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.LookupMany
+import distantlands.gameplay.{AskMany, OptionKind}
 import distantlands.gameplay.actions.CardPlay
 import distantlands.gameplay.actions.negotiation.FestivalDistrictCard
 import distantlands.model._
@@ -54,18 +54,19 @@ case object SqualidDistrict
           Facedown(slot, card)
       }
 
-  /** The facedown advisers `player` discards, each by its slot. */
-  private def discarding(player: PlayerId) = LookupMany[Facedown](decisionId,
-    held => DecisionOption.AdviserSlot(
-      DecisionOptionRef.AdviserSlot(player, held.slot)))
+  /** The facedown advisers discarded, each by its slot. */
+  private val discarding = AskMany(decisionId, OptionKind.adviserSlot)
+
+  private def slotOf(player: PlayerId, held: Facedown)
+      : DecisionOptionRef.AdviserSlot =
+    DecisionOptionRef.AdviserSlot(player, held.slot)
 
   /** The line, read from the step: what left the advisers and what the
-    * deck gave back. The advisers before the step are those offered. */
-  private def line(player: PlayerId)(states: NoteStates): Option[LogNote] =
+    * deck gave back. */
+  private def line(states: NoteStates): Option[LogNote] =
     val card = PowerSourceRef.Card(FestivalDistrictCard.id)
     states.previous.map { (before, after) =>
-      val chosen = discarding(player).chosen(states.answered,
-        facedown(before, player)).fold(0)(_.size)
+      val chosen = discarding.chosen(states.answered).fold(0)(_.size)
       if chosen == 0 then nothing(card)
       else
         val deckBefore = before.game.current.commonCards.worldDeck.size
@@ -80,20 +81,19 @@ case object SqualidDistrict
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
     Branch((live, _) => Option.when(facedown(live, player).nonEmpty)(
-      discarding(player).ask(player, facedown(live, player))(
+      discarding.ask(player, facedown(live, player).map(slotOf(player, _)))(
         DecisionQuery.ChooseMany(0, facedown(live, player).size, _,
           heading = Some(heading)))).toVector),
     BuildOps((live, pending) => swap(catalog, live, player, pending),
       required = true),
-    Note(id, line(player)))))
+    Note(id, line))))
 
   private def swap(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    val offered = facedown(ready, player)
-    val chosen = discarding(player).chosen(pending.answered, offered)
-      .getOrElse(Vector.empty)
-    val held = offered.filter(chosen.contains)
+    val chosen = discarding.chosen(pending.answered).getOrElse(Vector.empty)
+    val held = facedown(ready, player).filter(adviser =>
+      chosen.contains(slotOf(player, adviser)))
     for
       region <- CardPlay.discardRegion(ready, player).toRight(
         OathViolation.PawnSiteMissing(player))

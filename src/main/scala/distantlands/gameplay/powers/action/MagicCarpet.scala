@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -26,10 +26,8 @@ case object MagicCarpet extends PaidAction(MagicCarpetCard.power):
   val fateDecisionId: String = "power.magic-carpet.fate"
   val discard: DecisionOptionRef.Button = DecisionOptionRef.Button("discard")
   /** The player given the Carpet, or `None` to discard it. */
-  private val fate = LookupOne[Option[PlayerId]](fateDecisionId, {
-    case Some(taker) => DecisionOption.Player(DecisionOptionRef.Player(taker))
-    case None => DecisionOption.Button(discard, "Discard Magic Carpet")
-  })
+  private val fate = AskOne(fateDecisionId,
+    OptionKind.player.orButton(discard, "Discard Magic Carpet"))
   private val notes = NoteSet(id)
   val placed: NoteKey = PawnMoves.placedKey(notes, NoteKey.Used)
   val givenAway: NoteKey = notes.key("given", Vector(NotePart.Text("Given to "),
@@ -60,16 +58,13 @@ case object MagicCarpet extends PaidAction(MagicCarpetCard.power):
     * is then discarded. */
   private def fateNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] = PowerSourceRef.of(source).map(card =>
-    taker(states.answered, states.now) match
+    taker(states.answered) match
       case Some(taker) => givenAway(card, NoteArg.Player(taker))
       case None => discarded(card))
 
-  /** The player given the Carpet, if one was. Every seated player is a
-    * superset of the takers offered. */
-  private def taker(answered: Vector[Answered], ready: ReadyGame)
-      : Option[PlayerId] =
-    fate.chosen(answered, None +: ready.game.current.players.map(player =>
-      Some(player.player))).flatten
+  /** The player given the Carpet, if one was. */
+  private def taker(answered: Vector[Answered]): Option[PlayerId] =
+    fate.chosen(answered).flatten
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
     val takers = PawnMoves.atOtherSites(ready, player)
@@ -86,7 +81,7 @@ case object MagicCarpet extends PaidAction(MagicCarpetCard.power):
       relic <- held.relics.find(_.id == carpet).toRight(
         OathViolation.InvalidEventOrder(
           s"${carpet.value} is not held by ${player.value}"))
-    yield taker(pending.answered, ready) match
+    yield taker(pending.answered) match
       case Some(taker) => Vector[CoreOperation](
         Give(Piece.Card(carpet), player, Location.PlayArea(player),
           Location.PlayArea(taker)))

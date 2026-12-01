@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object LevelersCard extends Denizen(DenizenId("135"), "Levelers", Suit.Hearth):
@@ -30,8 +30,8 @@ case object Levelers extends PaidAction(LevelersCard.power):
   val destinationDecisionId: String = "power.levelers.destination"
   val Moved: Int = 2
   /** A favor bank, chosen by its suit. */
-  private def bank(decisionId: String) = LookupOne[Suit](decisionId, suit =>
-    DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+  private def bank(decisionId: String) =
+    AskOne(decisionId, OptionKind.favorBank)
   private val notes = NoteSet(id)
   val moved: NoteKey = notes.borrow(BankMoves.moved)
   /** "Every favor bank was empty." */
@@ -79,9 +79,8 @@ case object Levelers extends PaidAction(LevelersCard.power):
     case several => choice(sourceDecisionId, player, several,
       "Levelers: move 2 favor from a bank holding the most")
 
-  /** Every suit, a superset of the banks offered. */
   private def answered(pending: PendingTree, decisionId: String): Option[Suit] =
-    bank(decisionId).chosen(pending.answered, Suit.all)
+    bank(decisionId).chosen(pending.answered)
 
   /** The source: the only candidate, or the answer. */
   private def chosenSource(ready: ReadyGame, pending: PendingTree)

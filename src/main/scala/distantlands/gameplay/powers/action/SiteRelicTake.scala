@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.model._
 
 /** Taking a relic from a site, as Barbed Net and Skeleton Key do.
@@ -41,8 +41,7 @@ final class SiteRelicTake(power: PowerId, decisionId: String, heading: String,
   def narrated: Set[String] = Set(decisionId)
 
   /** A relic at the site to take. */
-  private val taking = LookupOne[RelicId](decisionId, relic =>
-    DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
+  private val taking = AskOne(decisionId, OptionKind.relic)
 
   def steps(player: PlayerId, source: DecisionOptionRef): Vector[Operation] =
     Vector[Operation](
@@ -80,12 +79,15 @@ final class SiteRelicTake(power: PowerId, decisionId: String, heading: String,
   private def take(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = here(ready, actor) match
     case Some((site, relics)) if relics.nonEmpty =>
-      taking.required(pending.answered, relics).map(relic =>
-        Vector[CoreOperation](Move(Piece.Card(relic),
-          PositionedLocation(Location.Site(site)),
-          PositionedLocation(Location.PlayArea(actor)),
-          resultingOrientation = Some(Orientation.FaceDown),
-          by = Some(actor))))
+      for
+        chosen <- taking.required(pending.answered)
+        relic <- Either.cond(relics.contains(chosen), chosen,
+          OathViolation.InvalidEventOrder(s"${DecisionOptionRef.Relic(chosen)
+            .wireId} is not a relic at the actor's site"))
+      yield Vector[CoreOperation](Move(Piece.Card(relic),
+        PositionedLocation(Location.Site(site)),
+        PositionedLocation(Location.PlayArea(actor)),
+        resultingOrientation = Some(Orientation.FaceDown), by = Some(actor)))
     case _ => Right(Vector.empty)
 
   /** The relic the take step gave the player. */
