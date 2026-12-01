@@ -339,24 +339,14 @@ object WalkerProcedureRegistry:
     TriggeredProcedureRef.ChronicleFinish ->
       Entry.withoutStartGates(ChronicleFinishProcedure.build))
 
-  /** Rejects start selections handed to an action that makes none.
-    *
-    * Silently ignoring them would let a client attach a Travel destination to
-    * a Recover and have the command succeed as though it had not.
-    */
-  private def noStartArgs(action: ActionRef, args: Vector[DecisionOptionRef])
-      : Either[OathViolation, Unit] = Either.cond(args.isEmpty, (),
-    OathViolation.InvalidEventOrder(
-      s"walker procedure ${action.key} takes no start selection, got " +
-        args.map(_.kind).mkString(", ")))
-
   /** `build`, for an action that makes no start selection, as a `Builder`
     * that rejects one. */
   private def withoutStartArgs(action: ActionRef,
       build: (ExecutableCatalog, ReadyGame, PlayerId)
         => Either[OathViolation, Operation]): Builder =
     (catalog, state, actor, args) =>
-      noStartArgs(action, args).flatMap(_ => build(catalog, state, actor))
+      ProcedureStart.noSelection(action.key, args)
+        .flatMap(_ => build(catalog, state, actor))
 
   /** Builds `procedure`'s tree for a fresh start: its start gates run.
     *

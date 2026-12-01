@@ -90,7 +90,8 @@ class SearchProcedureSuite extends munit.FunSuite:
   test("a start that names a selection is refused"):
     assertEquals(rejected(SearchProcedure.build(catalog, atAncientCity.ready,
       actor, Vector(DecisionOptionRef.Button("search:world")))),
-      OathViolation.InvalidEventOrder("search takes no start selection"))
+      OathViolation.InvalidEventOrder(
+        "search takes no start selection, got button/search:world"))
 
   test("a start with no playable source is refused, with the first " +
       "source's rejection"):

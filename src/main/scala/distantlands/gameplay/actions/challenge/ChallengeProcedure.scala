@@ -1,5 +1,6 @@
 package distantlands.gameplay.actions.challenge
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.{BannerRules, ProcedureNotes}
@@ -52,11 +53,13 @@ object ChallengeProcedure:
     * refuses the walk instead (`bannerQuestion`). */
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
-    noStartArgs(args).map(_ => tree(actor))
+    ProcedureStart.noSelection(ActionRef.Challenge.key, args)
+      .map(_ => tree(actor))
 
   def rebuild(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
-    noStartArgs(args).map(_ => tree(actor))
+    ProcedureStart.noSelection(ActionRef.Challenge.key, args)
+      .map(_ => tree(actor))
 
   /** The modifier decision, then the Challenge. "Start Challenge" previews
     * the Challenge, so it shows unavailable until the picks bring a banner
@@ -89,12 +92,6 @@ object ChallengeProcedure:
             BannerRules.resources(current, banner)
       }
     }
-
-  private def noStartArgs(args: Vector[DecisionOptionRef])
-      : Either[OathViolation, Unit] = Either.cond(args.isEmpty, (),
-    OathViolation.InvalidEventOrder(
-      s"walker procedure ${ActionRef.Challenge.key} takes no start selection, " +
-        s"got ${args.map(_.kind).mkString(", ")}"))
 
   private def challenge(actor: PlayerId): Operation = Sequence(Vector[Operation](
     Sequence(Vector[Operation](SpendSupply(actor, 1)),

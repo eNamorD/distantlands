@@ -1,5 +1,6 @@
 package distantlands.gameplay.actions.challenge
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.{BannerRules, ProcedureNotes}
@@ -33,14 +34,15 @@ object PlaceBannerResourceProcedure:
 
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
-    _ <- noStartArgs(args)
+    _ <- ProcedureStart.noSelection(ActionRef.PlaceBannerResource.key, args)
     _ <- Either.cond(heldBanners(state, actor).nonEmpty, (),
       OathViolation.NoPlayableOption(ActionRef.PlaceBannerResource.key))
   yield tree(actor)
 
   def rebuild(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
-    noStartArgs(args).map(_ => tree(actor))
+    ProcedureStart.noSelection(ActionRef.PlaceBannerResource.key, args)
+      .map(_ => tree(actor))
 
   /** Banners the actor holds and could put at least one resource on. */
   def heldBanners(state: ReadyGame, actor: PlayerId): Vector[Banner] =
@@ -48,12 +50,6 @@ object PlaceBannerResourceProcedure:
     current.player(actor).toVector.flatMap(player =>
       Banner.all.filter(banner => BannerRules.holder(current, banner)
         .contains(actor) && BannerRules.playerResources(state, player, banner) > 0))
-
-  private def noStartArgs(args: Vector[DecisionOptionRef])
-      : Either[OathViolation, Unit] = Either.cond(args.isEmpty, (),
-    OathViolation.InvalidEventOrder(
-      s"walker procedure ${ActionRef.PlaceBannerResource.key} takes no start " +
-        s"selection, got ${args.map(_.kind).mkString(", ")}"))
 
   private def tree(actor: PlayerId): Operation = Sequence(Vector[Operation](
     Branch((ready, _) => Vector(Decide(bannerDecisionId, actor,

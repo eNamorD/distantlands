@@ -88,8 +88,7 @@ case object Curfew extends ContributingPower:
           .toVector.map(source => Curfew.step.question(trader, source.wireId,
             s"Curfew: ${RulerToll.paying(ruler)} to trade with this card?",
             RulerToll.payOption(ready, trader, ruler,
-              RulerToll.favorTaken(operations, trader)),
-            Curfew.step.freeLabel))) +: operations :+
+              RulerToll.favorTaken(operations, trader))))) +: operations :+
           Curfew.step.outcome(paid, waived)
       case None => operations ++ Vector(
         BuildOps((ready, pending) => Right(

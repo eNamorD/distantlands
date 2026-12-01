@@ -1,5 +1,6 @@
 package distantlands.gameplay.actions.minor
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.gameplay.SpendableFavor
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.roles.Citizenship
@@ -29,7 +30,7 @@ object SelfExile:
       .fold(0)(_.board.warbands))
 
   val build: MinorActionProcedures.Build = (_, ready, actor, args) => for
-    _ <- MinorActionProcedures.started(args, ActionRef.SelfExile)
+    _ <- ProcedureStart.noSelection(ActionRef.SelfExile.key, args)
     _ <- Either.cond(Imperials.role(ready, actor).contains(Role.Citizen), (),
       MinorActionUnavailable("Only a Citizen exiles themself"))
     chancellor <- Imperials.chancellor(ready).toRight(

@@ -1,5 +1,6 @@
 package distantlands.gameplay.oathkeeper
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.model._
@@ -37,9 +38,7 @@ object OathkeeperProcedure:
 
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
-    _ <- Either.cond(args.isEmpty, (), OathViolation.InvalidEventOrder(
-      "the Oathkeeper procedure selects nothing, got " +
-        args.map(ref => s"${ref.kind}/${ref.wireId}").mkString(", ")))
+    _ <- ProcedureStart.noSelection("the Oathkeeper procedure", args)
     tree <- OathkeeperRules.outcome(state) match
       case OathkeeperOutcome.NoChange => Left(OathViolation.InvalidEventOrder(
         "no Oathkeeper change to perform"))

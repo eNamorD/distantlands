@@ -47,13 +47,13 @@ private[powers] object RulerToll:
     * rest of the cost either way. */
   def owed(step: PayOrAsk, ready: ReadyGame, payer: PlayerId,
       ruler: SiteRuler, operations: Vector[Operation], occasion: String,
-      heading: String, freeLabel: String): Vector[Operation] =
+      heading: String): Vector[Operation] =
     val paid = Vector(payment(payer, ruler),
       Note(step.power, note(step.card, payer, ruler)))
     PayOrAsk.letOffBy(ready, ruler, payer) match
       case Some(granter) => step.around(operations, payer, occasion,
         heading, payOption(ready, payer, ruler, favorTaken(operations, payer)),
-        freeLabel, paid, Vector(Note(step.power, _ => Some(waived(
+        paid, Vector(Note(step.power, _ => Some(waived(
           step.source, NoteArg.Player(granter))))))
       case None => operations ++ paid
 
@@ -63,7 +63,7 @@ private[powers] object RulerToll:
     * asked before any of its cost is paid, so the favor held now is the
     * favor the cost will find. */
   def payOption(ready: ReadyGame, payer: PlayerId, ruler: SiteRuler,
-      taken: Int = 0): DecisionOption =
+      taken: Int): DecisionOption =
     val option = DecisionOption.Button(PayOrAsk.pay, ruler match
       case SiteRuler.Player(owner) => s"Give $Favor favor to ${owner.value}"
       case _ => s"Burn $Favor favor")

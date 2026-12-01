@@ -81,11 +81,11 @@ class EndWakeProcedureSuite extends munit.FunSuite:
     assertEquals(rejected(endWake(state, p2)),
       WrongPlayer(p1, p2): OathViolation)
 
-  test("ending Wake selects nothing"):
+  test("ending Wake takes no start selection"):
     assertEquals(rules.startWalker(p1Wake.state, PhaseTransitionRef.EndWake, p1,
       Vector(DecisionOptionRef.Button("favor"))).left.toOption,
       Some(OathViolation.InvalidEventOrder(
-        "ending Wake selects nothing, got button/favor")))
+        "ending Wake takes no start selection, got button/favor")))
 
   test("the Wake menu offers End Wake exactly when the command accepts it"):
     // End Wake reads nothing about the board, so enemy pawns at the site do
