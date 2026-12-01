@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.{LookupMany, LookupOne}
+import distantlands.gameplay.{AskMany, AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.IronHand
 import distantlands.gameplay.powers.PlayerFacts
@@ -34,14 +34,11 @@ object OfferCitizenship:
   val accept: DecisionOptionRef.Button = DecisionOptionRef.Button("accept")
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
-  private val offer = LookupMany[PlayerId](offerDecisionId,
-    ChronicleTasks.playerOption)
+  private val offer = AskMany(offerDecisionId, OptionKind.player)
   /** An Exile's answer: `true` to become a Citizen. Decline is offered
     * first. */
-  private def response(exile: PlayerId) = LookupOne[Boolean](
-    answerDecisionId(exile), accepts =>
-      if accepts then DecisionOption.Button(accept, "Become a Citizen")
-      else DecisionOption.Button(decline, "Decline"))
+  private def response(exile: PlayerId) = AskOne(answerDecisionId(exile),
+    OptionKind.yesNo(accept, "Become a Citizen", decline, "Decline"))
   private val responses: Vector[Boolean] = Vector(false, true)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
@@ -73,7 +70,7 @@ object OfferCitizenship:
     * Exile accepted still finds the offer it answered. */
   val steps: Vector[Operation] = Vector(Branch((state, pending) =>
     ChronicleTasks.forHolder(state, ChronicleTask.Throne)(holder =>
-      val offeredTo = chosen(state, pending)
+      val offeredTo = chosen(pending)
       ChronicleTasks.seated(state).filter(player =>
           exiles(state).contains(player) || offeredTo.contains(player))
       match
@@ -85,21 +82,19 @@ object OfferCitizenship:
             confirm = Some(CountedConfirm("Offer Citizenship to", "Exile",
               "Exiles")))),
           Branch((live, pending) =>
-            answers(live, holder, chosen(live, pending)))))))
+            answers(live, holder, chosen(pending)))))))
 
   /** The seated Exiles, in seat order (ruling 21). */
   private def exiles(state: ReadyGame): Vector[PlayerId] =
     ChronicleTasks.seated(state).filter(player =>
       Imperials.role(state, player).contains(Role.Exile))
 
-  /** The players offered Citizenship, none before the offer is answered.
-    * Every candidate is seated. */
-  private def chosen(state: ReadyGame, pending: PendingTree): Vector[PlayerId] =
-    offer.chosen(pending.answered, ChronicleTasks.seated(state))
-      .getOrElse(Vector.empty)
+  /** The players offered Citizenship, none before the offer is answered. */
+  private def chosen(pending: PendingTree): Vector[PlayerId] =
+    offer.chosen(pending.answered).getOrElse(Vector.empty)
 
   private def accepted(pending: PendingTree, exile: PlayerId): Boolean =
-    response(exile).chosen(pending.answered, responses).contains(true)
+    response(exile).chosen(pending.answered).contains(true)
 
   private def answers(state: ReadyGame, holder: PlayerId,
       offeredTo: Vector[PlayerId]): Vector[Operation] =

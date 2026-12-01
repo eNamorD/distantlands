@@ -2,7 +2,7 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, TurnOrder}
+import distantlands.gameplay.{AskOne, OptionKind, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LegacyGoals}
@@ -39,13 +39,9 @@ case object Gatekeeper extends ContributingPower:
     s"chronicle.sun.legacy.gatekeeper.${player.value}"
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
-  /** An enemy's legacy to take, with its owner, or `None` to decline. */
-  private def taking(holder: PlayerId) = LookupOne[Option[(PlayerId, LegacyId)]](
-    decisionId(holder), {
-      case Some((_, legacy)) =>
-        DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy))
-      case None => DecisionOption.Button(decline, "Decline")
-    })
+  /** An enemy's legacy to take, or `None` to decline. */
+  private def taking(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.legacy.orButton(decline, "Decline"))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleSun)
   private val notes = NoteSet(noteId)
@@ -60,14 +56,16 @@ case object Gatekeeper extends ContributingPower:
       holder => takeable(catalog, state, holder) match
         case Vector() => Vector.empty
         case options =>
-          val choices = None +: options.map(Some(_))
+          val choices = None +: options.map((_, legacy) => Some(legacy))
           Vector(
             taking(holder).ask(holder, choices)(DecisionQuery.ChooseOne(_,
               heading = Some("Gatekeeper: you may take an active legacy " +
                 "from an enemy whose goal you meet"),
               confirmVerb = Some("Take"))),
+            // The owner is the one the question's options read.
             Branch((_, pending) => taking(holder)
-              .chosen(pending.answered, choices).flatten.toVector
+              .chosen(pending.answered).flatten.toVector
+              .flatMap(legacy => options.filter(_._2 == legacy))
               .flatMap(taken(holder, _, _))))))
 
   /** Each seated enemy's active legacies whose goal `holder` meets, with

@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.model._
 
@@ -62,9 +62,12 @@ object ProtectAndDispossess:
     faceup(state).grouped(stackSize).toVector
 
   /** A stack by its index, counting from 0; its button names it from 1. */
-  private val protection = LookupOne[Int](protectDecisionId, at =>
-    DecisionOption.Button(DecisionOptionRef.Button(s"protect-stack-${at + 1}"),
-      s"Protect Stack ${at + 1}"))
+  private val protection = AskOne(protectDecisionId, OptionKind[Int](
+    at => DecisionOption.Button(
+      DecisionOptionRef.Button(s"protect-stack-${at + 1}"),
+      s"Protect Stack ${at + 1}"),
+    { case DecisionOptionRef.Button(s"protect-stack-$number")
+        if number.toIntOption.exists(_ >= 1) => number.toInt - 1 }))
 
   private def protect(state: ReadyGame, holder: PlayerId): Vector[Operation] =
     val stacks = faceupStacks(state)
@@ -74,9 +77,8 @@ object ProtectAndDispossess:
         NoteArg.Cards(stack))))) ++ Vector(
       protection.ask(holder, stacks.indices.toVector)(DecisionQuery.ChooseOne(
         _, heading = Some("Protect a stack"))),
-      BuildOps((live, pending) => protection.required(pending.answered,
-        faceupStacks(live).indices.toVector).map(split(live, holder, _)),
-        required = true),
+      BuildOps((live, pending) => protection.required(pending.answered)
+        .map(split(live, holder, _)), required = true),
       Note(noteId, states => states.now.game.current.temporaryHands
         .get(holder).filter(_.nonEmpty).map(cards =>
           protectedStack.sourceless(NoteArg.Player(holder),

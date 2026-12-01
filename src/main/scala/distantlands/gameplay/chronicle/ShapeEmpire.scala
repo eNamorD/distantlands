@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.LookupMany
+import distantlands.gameplay.{AskMany, OptionKind}
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes}
 import distantlands.gameplay.chronicle.legacies.{Rival, RivalCard}
 import distantlands.model._
@@ -19,13 +19,10 @@ import distantlands.model._
 object ShapeEmpire:
   val removeDecisionId: String = "chronicle.shape-empire.remove"
   /** The sites that stay in the Empire. */
-  private val keep = LookupMany[SiteId](removeDecisionId, site =>
-    DecisionOption.Site(DecisionOptionRef.Site(site)))
-  /** The cards Rival's holder keeps from the discard, each with its
-    * discard. */
+  private val keep = AskMany(removeDecisionId, OptionKind.site)
+  /** The cards Rival's holder keeps from the discard. */
   private def rivalKeep(rival: PlayerId) =
-    LookupMany[(SiteId, SiteDenizenState, CoreOperation)](
-      Rival.decisionId(rival), (_, card, _) => option(card))
+    AskMany(Rival.decisionId(rival), siteCard)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
   private val notes = NoteSet(noteId)
@@ -86,7 +83,7 @@ object ShapeEmpire:
         heading = Some("Choose sites in the next Empire."),
         confirm = Some(CountedConfirm("Keep", "site", "sites")),
         selected = options)),
-      BuildOps((_, pending) => keep.required(pending.answered, sites)
+      BuildOps((_, pending) => keep.required(pending.answered)
         .map(kept => ruled.collect {
           case (site, count) if !kept.contains(site) =>
             Move(Piece.Warbands(kind, count),
@@ -115,16 +112,17 @@ object ShapeEmpire:
     else ChronicleLegacyRules.protector(state) match
       case None => discarding(cards)
       case Some(rival) => Vector(
-        rivalKeep(rival).ask(rival, cards)(DecisionQuery.ChooseMany(0,
-          cards.size, _,
-          heading = Some("Rival: you may keep any of these cards from " +
-            "being discarded"),
-          confirm = Some(CountedConfirm("Keep", "card", "cards",
-            Some("Keep none"))))),
+        rivalKeep(rival).ask(rival, cards.map((_, card, _) => idOf(card)))(
+          DecisionQuery.ChooseMany(0, cards.size, _,
+            heading = Some("Rival: you may keep any of these cards from " +
+              "being discarded"),
+            confirm = Some(CountedConfirm("Keep", "card", "cards",
+              Some("Keep none"))))),
         Branch((_, pending) =>
-          val kept = rivalKeep(rival).chosen(pending.answered, cards)
-            .getOrElse(Vector.empty)
-          val (keeping, lost) = cards.partition(kept.contains)
+          val kept = rivalKeep(rival).chosen(pending.answered)
+            .getOrElse(Vector.empty).toSet
+          val (keeping, lost) = cards.partition((_, card, _) =>
+            kept(idOf(card)))
           discarding(lost) ++ Option.when(keeping.nonEmpty)(Note(noteId, _ =>
             Some(Rival.protectedWith.sourceless(NoteArg.Player(rival),
               NoteArg.Number(keeping.size), NoteArg.Card(RivalCard.id)))))
@@ -138,12 +136,19 @@ object ShapeEmpire:
       cards.map((site, card, _) => Note(noteId, _ => Some(
         discarded.sourceless(NoteArg.Card(card.id), NoteArg.Site(site)))))
 
+  /** A site card, offered and read back by its id: a denizen or an
+    * edifice. */
+  val siteCard: OptionKind[Either[DenizenId, EdificeId]] =
+    OptionKind.denizen.or(OptionKind.edifice)
+
+  /** The id `card`'s option carries, as [[siteCard]] reads it. */
+  def idOf(card: SiteDenizenState): Either[DenizenId, EdificeId] = card match
+    case DenizenState(id, _, _) => Left(id)
+    case EdificeState(id, _, _) => Right(id)
+
   /** A site card as a decision option. */
-  def option(card: SiteDenizenState): DecisionOption = card match
-    case DenizenState(id, _, _) =>
-      DecisionOption.Denizen(DecisionOptionRef.Denizen(id))
-    case EdificeState(id, _, _) =>
-      DecisionOption.Edifice(DecisionOptionRef.Edifice(id))
+  def option(card: SiteDenizenState): DecisionOption =
+    siteCard.option(idOf(card))
 
   /** Where Shape Empire sends `card`, discarded from `site` in `region` by
     * `actor`: a denizen to the next region's discard, a ruined edifice to

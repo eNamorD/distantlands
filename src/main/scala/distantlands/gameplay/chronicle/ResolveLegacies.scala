@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.{ExecutableCatalog, FoundationCards}
-import distantlands.gameplay.{LookupMany, TurnOrder}
+import distantlands.gameplay.{AskMany, OptionKind, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.SteadfastCard
 import distantlands.model._
@@ -137,12 +137,11 @@ object ResolveLegacies:
     * Read when reached, so a reactivation can run it again (R19). */
   def cap(player: PlayerId, decisionId: String, notesOf: PowerId,
       cappedKey: NoteKey): Operation =
+    val discard = AskMany(decisionId, OptionKind.legacy)
     Branch((state, _) =>
       val active = ChronicleTasks.legaciesOf(state, player)
         .filter(_.active).map(_.id)
       val excess = active.size - MaxActive
-      val discard = LookupMany[LegacyId](decisionId, id =>
-        DecisionOption.Legacy(DecisionOptionRef.Legacy(id)))
       if excess <= 0 then Vector.empty
       else Vector(
         discard.ask(player, active)(DecisionQuery.ChooseMany(excess, excess, _,
@@ -151,7 +150,7 @@ object ResolveLegacies:
             ": you may keep three"),
           confirm = Some(CountedConfirm("Discard", "legacy", "legacies")))),
         Branch((_, pending) =>
-          val chosen = discard.chosen(pending.answered, active)
+          val chosen = discard.chosen(pending.answered)
             .getOrElse(Vector.empty)
           Vector(BuildOps((now, _) => Right(chosen.map(id => Move(
               Piece.Card(id),
@@ -227,7 +226,7 @@ object ResolveLegacies:
               heading = Some("Choose who takes the public legacy"),
               confirmVerb = Some("Give"))),
             Branch((_, pending) =>
-              taker.required(pending.answered, tied).fold(
+              taker.required(pending.answered).fold(
                 violation => Vector(ChronicleTasks.failing(violation)),
                 taken(legacy, _)))))
 

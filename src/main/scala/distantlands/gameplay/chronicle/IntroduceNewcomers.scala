@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.TheBrightBeacon
 import distantlands.model._
@@ -17,8 +17,8 @@ object IntroduceNewcomers:
   val draws: Vector[Int] = Vector(3, 2, 1)
   def suitDecisionId(count: Int): String = s"chronicle.beacon.suit.$count"
   /** The suit to draw `count` from. */
-  private def suit(count: Int) = LookupOne[Suit](suitDecisionId(count), suit =>
-    DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+  private def suit(count: Int) =
+    AskOne(suitDecisionId(count), OptionKind.favorBank)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleBeacon)
   private val notes = NoteSet(noteId)
@@ -75,7 +75,7 @@ object IntroduceNewcomers:
 
   /** The suits answered so far, in draw order. */
   private def chosen(answered: Vector[Answered]): Vector[Suit] =
-    draws.flatMap(suit(_).chosen(answered, Suit.all))
+    draws.flatMap(suit(_).chosen(answered))
 
   /** A broken card index refuses the walk rather than reading as an empty
     * table, which would box every card again. */
