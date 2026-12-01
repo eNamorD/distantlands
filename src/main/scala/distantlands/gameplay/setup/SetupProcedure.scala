@@ -1,5 +1,6 @@
 package distantlands.gameplay.setup
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.{AskOne, OptionKind, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
@@ -8,7 +9,6 @@ import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.setup.legacies.{LegacySetupPowers,
   QuestToDistantLands, SecretSociety, SetupLegacyRules, StartLines}
 import distantlands.model._
-import distantlands.model.OathViolation._
 
 /**
  * Declared Setup procedure tree for the walker (2026-09-21 Chronicle
@@ -123,8 +123,7 @@ object SetupProcedure:
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
-    Either.cond(args.isEmpty, (),
-      InvalidEventOrder("Setup selects nothing")).map(_ => tree(catalog, ready))
+    ProcedureStart.noSelection("Setup", args).map(_ => tree(catalog, ready))
 
   private def tree(catalog: ExecutableCatalog, ready: ReadyGame): Operation =
     val participants = turnOrder(ready)

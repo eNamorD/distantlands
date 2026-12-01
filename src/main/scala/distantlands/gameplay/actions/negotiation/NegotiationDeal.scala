@@ -49,8 +49,7 @@ object NegotiationDeal:
     * start reads it once and stores it ([[NegotiationStartFacts]]).
     */
   def eligible(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
-      restrictions: Vector[PowerUseRestriction] = Vector.empty)
-      : Vector[PlayerId] =
+      restrictions: Vector[PowerUseRestriction]): Vector[PlayerId] =
     val current = state.game.current
     val site = current.pawnSite(actor)
     current.players.map(_.player).filter(other => other != actor &&

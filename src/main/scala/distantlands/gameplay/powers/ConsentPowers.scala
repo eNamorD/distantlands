@@ -14,8 +14,8 @@ import distantlands.model.{PlayerId, PowerId, PowerSourceRef, ReadyGame}
   * `default` takes from the waivable `OperationRestrictions.printedRules`. The
   * grid, the stale-preference check and the log all look a power up here. */
 final class ConsentPowers(powers: Vector[ContributingPower],
-    operations: Vector[(PowerId, Waiver)] = Vector.empty,
-    payments: Vector[(PowerId, Waiver)] = Vector.empty):
+    operations: Vector[(PowerId, Waiver)],
+    payments: Vector[(PowerId, Waiver)]):
   private val waivers: Map[PowerId, Waiver] = (for
     power <- powers
     waiver <- power.contributions.values.flatten.collectFirst {

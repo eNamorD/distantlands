@@ -1,5 +1,6 @@
 package distantlands.gameplay.phases.rest
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.model.OathViolation._
 import distantlands.model._
@@ -24,7 +25,6 @@ object BeginRestProcedure:
     */
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
-    _ <- Either.cond(args.isEmpty, (), InvalidEventOrder(
-      "Begin Rest selects nothing"))
+    _ <- ProcedureStart.noSelection("Begin Rest", args)
     _ <- validateSupportedState(ready)
   yield Sequence(RestEntry.steps())

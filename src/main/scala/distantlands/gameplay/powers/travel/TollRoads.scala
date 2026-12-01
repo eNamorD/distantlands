@@ -280,8 +280,7 @@ case object TollRoads extends ContributingPower:
           TollRoads.step.question(route.player, route.destination.value,
             s"Toll Roads: ${RulerToll.paying(ruler)} to travel there?",
             RulerToll.payOption(ctx.state, route.player, ruler,
-              RulerToll.favorTaken(operations, route.player)),
-            TollRoads.step.freeLabel) +:
+              RulerToll.favorTaken(operations, route.player))) +:
             TravelRoute.beforeMove(operations, Vector(TollRoads.step.outcome(
               paid, Vector(Note(id, _ => Some(TollRoads.waived(
                 PowerSourceRef.Card(cardId), NoteArg.Player(route.player),

@@ -1,5 +1,6 @@
 package distantlands.gameplay.phases.rest
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.{NoteSupport, TurnOrder}
 import distantlands.model.OathViolation._
@@ -62,8 +63,7 @@ object FinishRestProcedure:
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
-    _ <- Either.cond(args.isEmpty, (), InvalidEventOrder(
-      "Finish Rest selects nothing"))
+    _ <- ProcedureStart.noSelection("Finish Rest", args)
     _ <- gate(ready, player)
   yield Sequence(Vector(
     BuildOps((state, _) => RestCleanup.operations(catalog, state, player),

@@ -1,5 +1,6 @@
 package distantlands.gameplay.phases.wake
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
@@ -61,8 +62,7 @@ object QuestFirstWakeProcedure:
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
     for
-      _ <- Either.cond(args.isEmpty, (), OathViolation.InvalidEventOrder(
-        "the first Wake's placement selects nothing"))
+      _ <- ProcedureStart.noSelection("the first Wake's placement", args)
     yield
       val hand = state.game.current.temporaryHands
         .getOrElse(actor, Vector.empty).collect { case id: DenizenId => id }

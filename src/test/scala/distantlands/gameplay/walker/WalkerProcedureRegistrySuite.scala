@@ -162,7 +162,7 @@ class WalkerProcedureRegistrySuite extends munit.FunSuite:
         // `isLeft` would pass for a guard that had been removed entirely.
         // Naming the selection is what proves this rejection is the guard.
         assertEquals(result, Left(OathViolation.InvalidEventOrder(
-          s"walker procedure ${action.key} takes no start selection, got site")))
+          s"${action.key} takes no start selection, got site/site:somewhere")))
       }
     }
 

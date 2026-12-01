@@ -50,7 +50,8 @@ class ConsentPowersSuite extends munit.FunSuite:
           (_, _) => NarrowPassSitePower.noTargetConsent(at))))))
 
   test("a power waivable only on its options is waivable"):
-    val only = new ConsentPowers(Vector(TargetBarrier))
+    val only = new ConsentPowers(Vector(TargetBarrier), Vector.empty,
+      Vector.empty)
     assertEquals(only.granter(ruled, TargetBarrier.id), Some(p2))
 
   test("Secret Police is waivable, its granter the player who rules its " +
