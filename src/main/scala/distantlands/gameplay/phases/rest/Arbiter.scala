@@ -2,7 +2,7 @@ package distantlands.gameplay.phases.rest
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, EmpireEndings}
+import distantlands.gameplay.{AskOne, EmpireEndings, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
@@ -75,11 +75,10 @@ object ArbiterStep:
     if amount > 0 then s"+$amount" else s"-${-amount}"
 
   /** The amount the holder modifies the die by, or `None` to decline. */
-  private def modifier(holder: PlayerId) = LookupOne[Option[Int]](
-    decisionId(holder), {
-      case Some(amount) => DecisionOption.Button(by(amount), label(amount))
-      case None => DecisionOption.Button(decline, "Decline")
-    })
+  private def modifier(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.buttons[Option[Int]](
+      (None, decline, "Decline") +: Amounts.map(amount =>
+        (Some(amount), by(amount), label(amount)))*))
   private val modifiers: Vector[Option[Int]] = None +: Amounts.map(Some(_))
 
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
@@ -91,7 +90,7 @@ object ArbiterStep:
         "no Arbiter's step is due"))
     yield
       def chosen(answered: Vector[Answered]): Option[Int] =
-        modifier(holder).latest(answered, modifiers).flatten
+        modifier(holder).latest(answered).flatten
       Sequence(Vector(
         modifier(holder).ask(holder, modifiers)(DecisionQuery.ChooseOne(_,
           heading = Some("Arbiter: modify the end die before it is " +

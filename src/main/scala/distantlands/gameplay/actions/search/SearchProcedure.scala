@@ -1,6 +1,7 @@
 package distantlands.gameplay.actions.search
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes, SearchRules}
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.ModifierPicks
@@ -129,21 +130,16 @@ object SearchProcedure:
     origin <- actorRegion(ready, actor)
   yield tree(catalog, actor, origin)
 
-  /** The pile a source answer names. */
-  def sourceOf(answer: DecisionAnswer): Either[OathViolation, SearchSource] =
-    (answer match
-      case DecisionAnswer.ChooseOneAnswer(ref) => SearchSource.fromRef(ref)
-      case _ => None).toRight(OathViolation.InvalidEventOrder(
-      "a Search source is the world deck or a discard pile"))
+  /** The pile searched: the world deck or a discard pile. */
+  private val searched = AskOne(sourceDecisionId,
+    OptionKind(SearchSource.option, Function.unlift(SearchSource.fromRef)))
 
   /** The pile the walk searches: the source answer's, or, when a power
     * removed the source decision (Spinning Bee), the actor's own
     * region's discard pile (catalog batch 6, slice 4). */
-  def sourcePicked(pending: PendingTree, origin: Region)
-      : Either[OathViolation, SearchSource] =
-    pending.answered.collectFirst {
-      case Answered(`sourceDecisionId`, answer, _) => sourceOf(answer)
-    }.getOrElse(Right(SearchSource.RegionalDiscard(origin)))
+  def sourcePicked(pending: PendingTree, origin: Region): SearchSource =
+    searched.chosen(pending.answered)
+      .getOrElse(SearchSource.RegionalDiscard(origin))
 
   /** The cards the keep answer in `answered` keeps, in the order kept;
     * empty before that answer. */
@@ -170,15 +166,15 @@ object SearchProcedure:
   /** The source pick and the Search from it. */
   private def afterModifiers(catalog: ExecutableCatalog, actor: PlayerId,
       origin: Region): Operation =
-    val pick = Decide(sourceDecisionId, actor, DecisionQuery.ChooseOne(
-      Vector(SearchSource.WorldDeck, SearchSource.RegionalDiscard(origin))
-        .map(SearchSource.option), heading = Some(heading),
-        confirmVerb = Some("Search")),
-      window = Some(PowerWindow.SearchSourceSelection))
+    val pick = searched.ask(actor,
+      Vector(SearchSource.WorldDeck, SearchSource.RegionalDiscard(origin)))(
+      DecisionQuery.ChooseOne(_, heading = Some(heading),
+        confirmVerb = Some("Search")))
+      .copy(window = Some(PowerWindow.SearchSourceSelection))
     // The walk reaches this after the source answer, or after the
     // decision a power put in its place.
     val search = Branch((_, pending) => Vector(
-      sourcePicked(pending, origin).fold(fail, body(catalog, actor, _))))
+      body(catalog, actor, sourcePicked(pending, origin))))
     Sequence(Vector(pick, search))
 
   /** The Search from `source`, once it is picked. */

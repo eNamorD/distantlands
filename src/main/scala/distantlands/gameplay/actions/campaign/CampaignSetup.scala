@@ -397,7 +397,3 @@ object CampaignAnswers:
   def lastPick(pending: PendingTree, decisionId: String): Option[DecisionOptionRef] =
     latest(pending, decisionId).collect:
       case DecisionAnswer.ChooseOneAnswer(ref) if ref != CampaignIds.finish => ref
-
-  def relocation(pending: PendingTree): Option[SiteId] =
-    latest(pending, CampaignIds.relocation).collect:
-      case DecisionAnswer.ChooseOneAnswer(DecisionOptionRef.Site(site)) => site

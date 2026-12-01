@@ -1,6 +1,7 @@
 package distantlands.gameplay.actions.recover
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.{ProcedureNotes, RecoverRules}
 import distantlands.gameplay.actions.cardplay.CardSlots
 import distantlands.gameplay.actions.dice.RollStep
@@ -218,11 +219,13 @@ object RecoverProcedure:
     // and the `Repeat` guard below all read these same two references.
     val continueOption = DecisionOptionRef.Button("continue")
     val stopOption = DecisionOptionRef.Button("stop")
+    // `true` to roll again, `false` to stop.
+    val rollAgain = AskOne(choiceDecisionId,
+      OptionKind.yesNo(continueOption, "Continue", stopOption, "Stop"))
 
+    // The `Repeat` asks once per pass, so the latest answer is this pass's.
     def stopped(pending: PendingTree): Boolean =
-      pending.answered.lastOption.exists:
-        case Answered(_, ChooseOneAnswer(selected), _) => selected == stopOption
-        case _ => false
+      rollAgain.latest(pending.answered).contains(false)
 
     // No `validate` closure guards this node, and that is not a lost check.
     // Its whole body rejected a continue-or-stop answer once the recovery had
@@ -230,12 +233,8 @@ object RecoverProcedure:
     // it in exactly that case, so on a rebuilt tree a stale choice answer
     // finds no matching `Decide` to resume at and is rejected before any
     // query is consulted.
-    val choiceDecide = Decide(
-      decisionId = choiceDecisionId,
-      owner = actor,
-      query = DecisionQuery.ChooseOne(Vector(
-        DecisionOption.Button(continueOption, "Continue"),
-        DecisionOption.Button(stopOption, "Stop")),
+    val choiceDecide = rollAgain.ask(actor, Vector(true, false))(
+      DecisionQuery.ChooseOne(_,
         // The panel's title, declared here with the button copy it frames
         // (plan ruling R4). The Roll park above it keeps a frontend literal
         // instead: a `Roll` node asks nothing, so it has no query to carry

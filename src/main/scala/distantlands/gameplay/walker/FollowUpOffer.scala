@@ -1,7 +1,7 @@
 package distantlands.gameplay.walker
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.PhasePowers
@@ -27,8 +27,13 @@ object FollowUpOffer:
 
   /** `true` to take the action, shown as `offered`, which may be
     * unavailable; Skip is offered second. */
-  private def taking(offered: DecisionOption) = LookupOne[Boolean](decisionId,
-    takes => if takes then offered else DecisionOption.Button(skip, "Skip"))
+  private def taking(offered: DecisionOption) = AskOne(decisionId,
+    OptionKind[Boolean](
+      takes => if takes then offered else DecisionOption.Button(skip, "Skip"),
+      {
+        case `take` => true
+        case `skip` => false
+      }))
   private val answers: Vector[Boolean] = Vector(true, false)
 
   def build(phasePowers: PhasePowers, powers: WalkerPowers)(
@@ -53,7 +58,7 @@ object FollowUpOffer:
           heading = Some(sourceName(catalog, entry.source)
             .fold(named)(name => s"$named · $name")))),
         Branch((_, pending) =>
-          if taking(offered).chosen(pending.answered, answers).contains(true)
+          if taking(offered).chosen(pending.answered).contains(true)
           then Vector(QueueProcedure(run, atFront = true))
           else Vector.empty))
 

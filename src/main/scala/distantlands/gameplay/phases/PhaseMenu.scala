@@ -1,7 +1,7 @@
 package distantlands.gameplay.phases
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.phases.wake.TakeWealthProcedure
@@ -42,8 +42,13 @@ import distantlands.model._
   */
 object PhaseMenu:
   val decisionId: String = "phase.menu"
-  /** The option the actor picks, as the entry it queues. */
-  private val pick = LookupOne[Offered](decisionId, _.option)
+  /** The option the actor picks among `listed`, by its reference: the
+    * Branch finds the entry it queues in the same `listed`, the menu as
+    * built, never one recomputed from a later state. */
+  private def pick(listed: Vector[Offered]) = AskOne(decisionId,
+    OptionKind[DecisionOptionRef](
+      listed.map(offered => offered.option.ref -> offered.option).toMap,
+      { case ref => ref }))
 
   /** One phase's menu: the procedure that asks it, the procedure that ends
     * the phase, which is always its last option, and its words. */
@@ -241,10 +246,11 @@ object PhaseMenu:
     yield
       val listed = offers(menu, catalog, ready, actor, phasePowers, powers)
       Sequence(Vector(
-        pick.ask(actor, listed)(DecisionQuery.ChooseOne(_,
-          heading = Some(menu.heading)))
+        pick(listed).ask(actor, listed.map(_.option.ref))(
+          DecisionQuery.ChooseOne(_, heading = Some(menu.heading)))
           .copy(presentation = DecisionPresentation.Panel),
-        Branch((_, pending) => pick.chosen(pending.answered, listed)
+        Branch((_, pending) => pick(listed).chosen(pending.answered)
+          .flatMap(ref => listed.find(_.option.ref == ref))
           .map(offered => QueueProcedure(offered.entry): Operation)
           .toVector)))
 
