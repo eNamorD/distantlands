@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.{AskMany, AskOne}
+import distantlands.gameplay.{LookupMany, LookupOne}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.IronHand
 import distantlands.gameplay.powers.PlayerFacts
@@ -34,11 +34,11 @@ object OfferCitizenship:
   val accept: DecisionOptionRef.Button = DecisionOptionRef.Button("accept")
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
-  private val offer = AskMany[PlayerId](offerDecisionId,
+  private val offer = LookupMany[PlayerId](offerDecisionId,
     ChronicleTasks.playerOption)
   /** An Exile's answer: `true` to become a Citizen. Decline is offered
     * first. */
-  private def response(exile: PlayerId) = AskOne[Boolean](
+  private def response(exile: PlayerId) = LookupOne[Boolean](
     answerDecisionId(exile), accepts =>
       if accepts then DecisionOption.Button(accept, "Become a Citizen")
       else DecisionOption.Button(decline, "Decline"))

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{LookupOne, EffectiveSuit, NoteSupport}
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
 import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier}
@@ -38,7 +38,7 @@ case object Defame extends SelectedModifier:
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("skip")
   val Burned: Int = 1
   /** The player to burn from, or `None` to skip. */
-  private val burnFrom = AskOne[Option[PlayerId]](decisionId, {
+  private val burnFrom = LookupOne[Option[PlayerId]](decisionId, {
     case Some(player) => DecisionOption.Player(DecisionOptionRef.Player(player))
     case None => DecisionOption.Button(skip, "Skip")
   })

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.dice.RollStep
 import distantlands.gameplay.powers.targeting.LostTongue
 import distantlands.model._
@@ -65,7 +65,7 @@ case object RelicThief extends PaidAction(RelicThiefCard.power):
   private final case class Target(owner: PlayerId, relic: RelicId)
 
   /** A relic to steal, with the player holding it. */
-  private val stealing = AskOne[Target](decisionId, target =>
+  private val stealing = LookupOne[Target](decisionId, target =>
     DecisionOption.Relic(DecisionOptionRef.Relic(target.relic)))
 
   /** The faceup relics of the other players at the player's site that Lost

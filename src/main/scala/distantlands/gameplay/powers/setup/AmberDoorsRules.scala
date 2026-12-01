@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.setup
 
 import distantlands.catalog.{Edifice, EdificeFace, ExecutableCatalog,
   Locked, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.{AskOne, LookupOne}
 import distantlands.gameplay.chronicle.ChronicleTasks
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
 import distantlands.gameplay.powers.LegacyDraws
@@ -137,7 +137,7 @@ case object AmberDoors extends DoorsRule:
   val discard: DecisionOptionRef.Button = DecisionOptionRef.Button("discard")
   /** Whether to discard every legacy and draw: `true` uses the Doors. Keep
     * is offered first. */
-  private def using(decisionId: String) = AskOne[Boolean](decisionId,
+  private def using(decisionId: String) = LookupOne[Boolean](decisionId,
     uses =>
       if uses then DecisionOption.Button(discard, "Discard them and draw 2")
       else DecisionOption.Button(keep, "Keep your legacies"))

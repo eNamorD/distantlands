@@ -2,7 +2,7 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.{AskOne, TurnOrder}
+import distantlands.gameplay.{LookupOne, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LineageScoring, RuinedTempleWin}
@@ -45,7 +45,7 @@ case object Chronicler extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** The holder's answer: `true` to declare. Decline is offered first. */
-  private def declaring(holder: PlayerId) = AskOne[Boolean](decisionId(holder),
+  private def declaring(holder: PlayerId) = LookupOne[Boolean](decisionId(holder),
     declares =>
       if declares then DecisionOption.Button(declare, "Declare")
       else DecisionOption.Button(decline, "Decline"))

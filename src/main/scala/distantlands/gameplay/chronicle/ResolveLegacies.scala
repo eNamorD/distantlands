@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.{ExecutableCatalog, FoundationCards}
-import distantlands.gameplay.{AskMany, TurnOrder}
+import distantlands.gameplay.{LookupMany, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.SteadfastCard
 import distantlands.model._
@@ -141,7 +141,7 @@ object ResolveLegacies:
       val active = ChronicleTasks.legaciesOf(state, player)
         .filter(_.active).map(_.id)
       val excess = active.size - MaxActive
-      val discard = AskMany[LegacyId](decisionId, id =>
+      val discard = LookupMany[LegacyId](decisionId, id =>
         DecisionOption.Legacy(DecisionOptionRef.Legacy(id)))
       if excess <= 0 then Vector.empty
       else Vector(

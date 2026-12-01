@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{LookupOne, EffectiveSuit, NoteSupport}
 import distantlands.gameplay.powerresolver.PhasePower
 import distantlands.model._
 
@@ -51,7 +51,7 @@ case object Hunger extends PhasePower:
       DecisionOptionRef.AdviserSlot(owner, slot)
 
   /** The adviser to bury. */
-  private val burial = AskOne[Candidate](decisionId, candidate =>
+  private val burial = LookupOne[Candidate](decisionId, candidate =>
     DecisionOption.AdviserSlot(candidate.ref))
 
   val cardId: DenizenId = HungerCard.id

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{AskOne, SiteRulers}
+import distantlands.gameplay.{AskOne, LookupOne, SiteRulers}
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
@@ -58,7 +58,7 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
         Imperials.isImperial(ready, state.player))
 
   /** Where the warbands go: an Imperial site, or an Imperial's board. */
-  private val destination = AskOne[Either[SiteId, PlayerId]](
+  private val destination = LookupOne[Either[SiteId, PlayerId]](
     destinationDecisionId, {
       case Left(other) => DecisionOption.Site(DecisionOptionRef.Site(other))
       case Right(board) =>

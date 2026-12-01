@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.roles.{Citizenship, RoleNotes}
 import distantlands.model._
@@ -34,7 +34,7 @@ case object MartialCulture extends DenizenPlan(MartialCultureCard,
   val become: DecisionOptionRef.Button = DecisionOptionRef.Button("become")
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
   /** The user's answer: `true` to become a Citizen, offered first. */
-  private val becoming = AskOne[Boolean](decisionId, becomes =>
+  private val becoming = LookupOne[Boolean](decisionId, becomes =>
     if becomes then DecisionOption.Button(become, "Become a Citizen")
     else DecisionOption.Button(decline, "Stay an Exile"))
   private val answers: Vector[Boolean] = Vector(true, false)

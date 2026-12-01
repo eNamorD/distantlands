@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -24,7 +24,7 @@ import distantlands.model._
 final class HeldRelicSpend(decisionId: String, heading: String,
     spend: (ReadyGame, PlayerId, RelicState) => Vector[CoreOperation]):
   /** The held relic to spend. */
-  private val spending = AskOne[RelicState](decisionId, relic =>
+  private val spending = LookupOne[RelicState](decisionId, relic =>
     DecisionOption.Relic(DecisionOptionRef.Relic(relic.id)))
 
   def steps(player: PlayerId): Vector[Operation] = Vector(

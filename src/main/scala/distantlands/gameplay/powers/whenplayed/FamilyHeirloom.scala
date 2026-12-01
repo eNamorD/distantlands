@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
@@ -43,7 +43,7 @@ case object FamilyHeirloom extends WhenPlayedPower:
 
   /** Whether the drawn relic is kept: `true` takes it. Take is offered
     * first. */
-  private val keeping = AskOne[Boolean](decisionId, keeps =>
+  private val keeping = LookupOne[Boolean](decisionId, keeps =>
     if keeps then DecisionOption.Button(keep, "Take the relic")
     else
       DecisionOption.Button(bottom, "Put it on the bottom of the relic deck"))

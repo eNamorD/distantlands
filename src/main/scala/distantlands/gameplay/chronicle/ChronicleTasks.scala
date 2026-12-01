@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 /** Who acts in the Chronicle, and the questions its steps share. */
@@ -30,8 +30,8 @@ object ChronicleTasks:
     DecisionOption.Player(DecisionOptionRef.Player(player))
 
   /** A choice of one player, under `decisionId`. */
-  def playerChoice(decisionId: String): AskOne[PlayerId] =
-    AskOne(decisionId, playerOption)
+  def playerChoice(decisionId: String): LookupOne[PlayerId] =
+    LookupOne(decisionId, playerOption)
 
   /** A node that refuses the walk, for a `Branch` that finds the state it
     * needs missing. */

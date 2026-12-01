@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.powerresolver.{Deferred, PowerCtx}
 import distantlands.gameplay.powers.RuledCards
@@ -51,7 +51,7 @@ case object WizardsConclave extends WhenPlayedPower:
 
   private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
   /** The tied leader who takes the Darkest Secret. */
-  private val taker = AskOne[PlayerId](decisionId, player =>
+  private val taker = LookupOne[PlayerId](decisionId, player =>
     DecisionOption.Player(DecisionOptionRef.Player(player)))
   private val banner = NoteArg.Banner(Banner.DarkestSecret)
 

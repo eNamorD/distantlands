@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.model._
@@ -71,7 +71,7 @@ abstract class CampaignFromSite(power: PrintedPower, card: DenizenId)
     * `refusal` gives. The answer names the site either way, so a reader
     * passes no reason. */
   private def origin(refusal: SiteId => Option[String] = _ => None) =
-    AskOne[SiteId](siteDecisionId, site =>
+    LookupOne[SiteId](siteDecisionId, site =>
       val shown = DecisionOption.Site(DecisionOptionRef.Site(site))
       refusal(site).fold[DecisionOption](shown)(reason =>
         DecisionOption.Unavailable(shown, OptionReason.Written(reason))))

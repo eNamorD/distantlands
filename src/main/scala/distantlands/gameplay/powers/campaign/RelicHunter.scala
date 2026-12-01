@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.{AskMany, NoteSupport}
+import distantlands.gameplay.{LookupMany, NoteSupport}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.actions.cardplay.CardSlots
 import distantlands.gameplay.powers.PowerAnswers
@@ -53,7 +53,7 @@ case object RelicHunter extends DenizenPlan(RelicHunterCard,
   val bottomDecisionId: String =
     CampaignProcedure.decisionPrefix + "relic-hunter.bottom"
   /** The targeted relics, by site and slot, to put on the bottom. */
-  private val bottoming = AskMany[(SiteId, Int)](bottomDecisionId,
+  private val bottoming = LookupMany[(SiteId, Int)](bottomDecisionId,
     (site, index) => DecisionOption.SiteRelicSlot(
       DecisionOptionRef.SiteRelicSlot(site, index)))
   val heading: String = "Relic Hunter: target which facedown relics, for " +

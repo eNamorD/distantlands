@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{AskOne, EffectiveSuit}
+import distantlands.gameplay.{LookupOne, EffectiveSuit}
 import distantlands.model._
 
 object HonorGuardCard extends Denizen(DenizenId("251"), "Honor Guard", Suit.Order) with AdviserOnly:
@@ -50,7 +50,7 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
   private final case class Candidate(owner: PlayerId, card: DenizenState)
 
   /** The faceup adviser to bury, with its owner. */
-  private val burial = AskOne[Candidate](decisionId, c =>
+  private val burial = LookupOne[Candidate](decisionId, c =>
     DecisionOption.Denizen(DecisionOptionRef.Denizen(c.card.id)))
 
   private def ordered(catalog: ExecutableCatalog,

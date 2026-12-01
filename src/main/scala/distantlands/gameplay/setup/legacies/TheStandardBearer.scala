@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   OfferResolution}
@@ -48,7 +48,7 @@ case object TheStandardBearer extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** A banner to take, or `None` to decline. */
-  private def taking(holder: PlayerId) = AskOne[Option[Banner]](
+  private def taking(holder: PlayerId) = LookupOne[Option[Banner]](
     decisionId(holder), {
       case Some(banner) =>
         DecisionOption.Banner(DecisionOptionRef.Banner(banner))

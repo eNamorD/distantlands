@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.{AskOne, EffectiveSuit}
+import distantlands.gameplay.{LookupOne, EffectiveSuit}
 import distantlands.gameplay.actions.{BannerRules, CardPlay}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.powers.banner.CardPowerBanners
@@ -50,13 +50,13 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
   /** The adviser question's heading, for the player's own advisers or the
     * banner holder's. */
   /** The adviser to discard. */
-  private val adviser = AskOne[DenizenId](decisionId, card =>
+  private val adviser = LookupOne[DenizenId](decisionId, card =>
     DecisionOption.Denizen(DecisionOptionRef.Denizen(card)))
 
   /** The target whose adviser to discard, unavailable while they have no
     * faceup adviser in `ready`. The option's ref is the player's either
     * way, so any state reads the answer. */
-  private def whose(ready: ReadyGame) = AskOne[PlayerId](playerDecisionId,
+  private def whose(ready: ReadyGame) = LookupOne[PlayerId](playerDecisionId,
     owner =>
       val option = DecisionOption.Player(DecisionOptionRef.Player(owner))
       if candidates(ready, owner).nonEmpty then option

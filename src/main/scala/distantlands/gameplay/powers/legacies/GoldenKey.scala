@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.action.PaidAction
@@ -36,7 +36,7 @@ object GoldenKeyCard extends Legacy(LegacyId("L12"), "Golden Key",
 case object GoldenKey extends PaidAction(GoldenKeyCard.power):
   val decisionId: String = "power.golden-key.relic"
   /** The Reliquary relic to take. */
-  private val taking = AskOne[RelicId](decisionId, relic =>
+  private val taking = LookupOne[RelicId](decisionId, relic =>
     DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
   private val notes = NoteSet(id)
   /** "{p3} took a relic from the Reliquary with {Golden Key}". */

@@ -1,7 +1,7 @@
 package distantlands.gameplay.oathkeeper
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.model._
 
@@ -25,7 +25,7 @@ import distantlands.model._
 object OathkeeperProcedure:
   val recipientDecisionId: String = "oathkeeper.recipient"
   /** The leader who takes the title. */
-  private val recipient = AskOne[PlayerId](recipientDecisionId, player =>
+  private val recipient = LookupOne[PlayerId](recipientDecisionId, player =>
     DecisionOption.Player(DecisionOptionRef.Player(player)))
 
   private val notes =

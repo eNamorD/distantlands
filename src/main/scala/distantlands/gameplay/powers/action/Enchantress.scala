@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 object EnchantressCard extends Denizen(DenizenId("96"), "Enchantress", Suit.Discord) with AdviserOnly:
@@ -49,7 +49,7 @@ case object Enchantress extends PaidAction(EnchantressCard.power):
   private final case class Candidate(owner: PlayerId, card: DenizenId)
 
   /** Another player's faceup adviser to swap with, and its owner. */
-  private val swapping = AskOne[Candidate](decisionId, c =>
+  private val swapping = LookupOne[Candidate](decisionId, c =>
     DecisionOption.Denizen(DecisionOptionRef.Denizen(c.card)))
 
   /** Every other player's faceup denizen advisers. */

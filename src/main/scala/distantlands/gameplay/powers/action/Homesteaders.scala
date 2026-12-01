@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powers.{PlayerFacts, SiteRoom}
 import distantlands.model._
 
@@ -45,7 +45,7 @@ case object Homesteaders extends PaidAction(HomesteadersCard.power):
     Note(this.id, movedNote(_, player, source)))))
 
   /** The faceup adviser to move. */
-  private val moving = AskOne[DenizenId](decisionId, card =>
+  private val moving = LookupOne[DenizenId](decisionId, card =>
     DecisionOption.Denizen(DecisionOptionRef.Denizen(card)))
 
   /** The player's faceup denizen advisers, in adviser order, while the

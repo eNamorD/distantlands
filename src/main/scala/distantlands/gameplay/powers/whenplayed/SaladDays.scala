@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.AskMany
+import distantlands.gameplay.LookupMany
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
@@ -39,7 +39,7 @@ case object SaladDays extends WhenPlayedPower:
       : Vector[CoreOperation] = suits.map(Gain.Favor(actor, _, Each))
 
   /** The banks to gain from. */
-  private val banking = AskMany[Suit](decisionId, suit =>
+  private val banking = LookupMany[Suit](decisionId, suit =>
     DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
 
   /** The three different stocked banks answered. The banks are as the

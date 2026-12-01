@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
@@ -30,7 +30,7 @@ object RuthlessCard extends Legacy(LegacyId("L29"), "Ruthless",
 case object Ruthless extends PaidAction(RuthlessCard.power):
   val decisionId: String = "power.ruthless.denizen"
   /** The card at the holder's site to bury, with its site. */
-  private val burial = AskOne[(SiteId, SiteDenizenState)](decisionId,
+  private val burial = LookupOne[(SiteId, SiteDenizenState)](decisionId,
     (_, card) => option(card))
   private val notes = NoteSet(id)
   /** "{p1} buried {card} with {Ruthless}". */

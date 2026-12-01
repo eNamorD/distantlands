@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
@@ -62,7 +62,7 @@ case object FalseProphet extends WhenPlayedPower:
       targets(ready, actor).nonEmpty
 
   /** The revealed Vision to put the warband on. */
-  private val target = AskOne[VisionId](decisionId, vision =>
+  private val target = LookupOne[VisionId](decisionId, vision =>
     DecisionOption.Vision(DecisionOptionRef.Vision(vision)))
 
   private def question(ready: ReadyGame, actor: PlayerId): Decide =

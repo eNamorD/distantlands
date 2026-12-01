@@ -1,7 +1,7 @@
 package distantlands.gameplay.phases.wake
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.setup.SetupAdviserSteps
@@ -37,7 +37,7 @@ object QuestFirstWakeProcedure:
   def revealDecisionId(player: PlayerId): String =
     s"${placeDecisionId(player)}.reveal"
   /** The site `player` places their pawn at. */
-  private def placing(player: PlayerId) = AskOne[SiteId](
+  private def placing(player: PlayerId) = LookupOne[SiteId](
     placeDecisionId(player), site =>
       DecisionOption.Site(DecisionOptionRef.Site(site)))
 

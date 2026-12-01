@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 object ConvoysCard extends Denizen(DenizenId("151"), "Convoys", Suit.Nomad) with SiteOnly:
@@ -39,7 +39,7 @@ case object Convoys extends PaidAction(ConvoysCard.power):
     DecisionOptionRef.Button(region.key)
 
   /** The region whose pile to move. */
-  private val moving = AskOne[Region](decisionId, region =>
+  private val moving = LookupOne[Region](decisionId, region =>
     DecisionOption.Button(ref(region),
       s"Move the ${SearchSource.name(pile(region))}"))
 

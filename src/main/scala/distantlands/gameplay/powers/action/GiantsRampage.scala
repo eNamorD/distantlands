@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Edifice, EdificeFace, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 object GiantsPathCard extends Edifice(EdificeId("E09"), Suit.Nomad):
@@ -54,7 +54,7 @@ case object GiantsRampage extends PaidAction(GiantsPathCard.ruined.power):
     NotePart.Text("No denizen could be buried.")))
 
   /** The faceup denizen to bury, with its site. */
-  private val burial = AskOne[(SiteId, DenizenState)](decisionId,
+  private val burial = LookupOne[(SiteId, DenizenState)](decisionId,
     (_, card) => DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id)))
 
   def rampageSite(ready: ReadyGame): Option[SiteId] =

@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 /** Assign Tasks, the Sun's last step (CR p. 36, Chronicle rulings 1-3). The
@@ -20,7 +20,7 @@ object ChronicleTaskAssignment:
 
   private val givable: Vector[ChronicleTask] =
     Vector(ChronicleTask.World, ChronicleTask.Beacon)
-  private val giveTask = AskOne[ChronicleTask](giveTaskDecisionId, {
+  private val giveTask = LookupOne[ChronicleTask](giveTaskDecisionId, {
     case ChronicleTask.World =>
       DecisionOption.Button(giveWorld, "Give the World task")
     case _ => DecisionOption.Button(giveBeacon, "Give the Beacon task")

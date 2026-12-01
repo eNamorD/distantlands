@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.model._
 
@@ -62,7 +62,7 @@ object ProtectAndDispossess:
     faceup(state).grouped(stackSize).toVector
 
   /** A stack by its index, counting from 0; its button names it from 1. */
-  private val protection = AskOne[Int](protectDecisionId, at =>
+  private val protection = LookupOne[Int](protectDecisionId, at =>
     DecisionOption.Button(DecisionOptionRef.Button(s"protect-stack-${at + 1}"),
       s"Protect Stack ${at + 1}"))
 

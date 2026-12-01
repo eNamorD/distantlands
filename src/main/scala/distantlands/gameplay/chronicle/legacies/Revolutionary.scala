@@ -2,7 +2,7 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal, Locked,
   PrintedPower}
-import distantlands.gameplay.AskMany
+import distantlands.gameplay.LookupMany
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ShapeEmpire}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
@@ -38,7 +38,7 @@ case object Revolutionary extends ContributingPower:
     s"chronicle.throne.legacy.revolutionary.${player.value}"
   /** The cards to discard, each as its option and its discard. */
   private def discarding(holder: PlayerId) =
-    AskMany[(DecisionOption, CoreOperation)](decisionId(holder), _._1)
+    LookupMany[(DecisionOption, CoreOperation)](decisionId(holder), _._1)
 
   private val noteId =
     ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)

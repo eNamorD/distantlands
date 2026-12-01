@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 object QuickExitCard extends Denizen(DenizenId("58"), "Quick Exit", Suit.Arcane):
@@ -50,7 +50,7 @@ case object QuickExit extends PaidAction(QuickExitCard.power):
     PawnMoves.othersAtSite(ready, actor).map(_.player)
 
   /** The pawn to place elsewhere, by its player. */
-  private val target = AskOne[PlayerId](targetDecisionId, target =>
+  private val target = LookupOne[PlayerId](targetDecisionId, target =>
     DecisionOption.Player(DecisionOptionRef.Player(target)))
 
   /** The chosen pawn's player. Every player is a superset of the targets

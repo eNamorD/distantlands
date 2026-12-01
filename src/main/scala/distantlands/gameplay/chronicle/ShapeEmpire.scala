@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskMany
+import distantlands.gameplay.LookupMany
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes}
 import distantlands.gameplay.chronicle.legacies.{Rival, RivalCard}
 import distantlands.model._
@@ -19,12 +19,12 @@ import distantlands.model._
 object ShapeEmpire:
   val removeDecisionId: String = "chronicle.shape-empire.remove"
   /** The sites that stay in the Empire. */
-  private val keep = AskMany[SiteId](removeDecisionId, site =>
+  private val keep = LookupMany[SiteId](removeDecisionId, site =>
     DecisionOption.Site(DecisionOptionRef.Site(site)))
   /** The cards Rival's holder keeps from the discard, each with its
     * discard. */
   private def rivalKeep(rival: PlayerId) =
-    AskMany[(SiteId, SiteDenizenState, CoreOperation)](
+    LookupMany[(SiteId, SiteDenizenState, CoreOperation)](
       Rival.decisionId(rival), (_, card, _) => option(card))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)

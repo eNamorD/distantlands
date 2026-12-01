@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers
 
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.{AskOne, LookupOne}
 import distantlands.model._
 
 /** The question a power asks to change the Oathkeeper goal, and the line
@@ -46,8 +46,8 @@ object OathkeeperGoalChoice:
   /** A choice of goal under `decisionId`, offered as `options` offers it:
     * ask it with `OathkeeperGoal.all`. */
   def choice(decisionId: String, ready: ReadyGame,
-      barred: Map[OathkeeperGoal, String]): AskOne[OathkeeperGoal] =
-    AskOne(decisionId, option(ready, barred))
+      barred: Map[OathkeeperGoal, String]): LookupOne[OathkeeperGoal] =
+    LookupOne(decisionId, option(ready, barred))
 
   /** The goal answered to `decisionId`, when the answer names one. */
   def chosen(pending: PendingTree, decisionId: String)

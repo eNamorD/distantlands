@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -32,7 +32,7 @@ case object Wolves extends PaidAction(WolvesCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player whose board loses a warband. */
-  private val prey = AskOne[PlayerId](decisionId, player =>
+  private val prey = LookupOne[PlayerId](decisionId, player =>
     DecisionOption.Player(DecisionOptionRef.Player(player)))
 
   private def players(ready: ReadyGame): Vector[PlayerId] =

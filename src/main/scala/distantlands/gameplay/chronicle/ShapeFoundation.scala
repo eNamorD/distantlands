@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.{ExecutableCatalog, FoundationCards}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.model._
 
@@ -87,7 +87,7 @@ object ShapeFoundation:
   /** The foundation to restore, or `None` to keep every face, each face
     * shown as `state` holds it. */
   private def choice(catalog: ExecutableCatalog, state: ReadyGame)
-      : AskOne[Option[FoundationNumber]] = AskOne(decisionId, {
+      : LookupOne[Option[FoundationNumber]] = LookupOne(decisionId, {
     case Some(number) => option(catalog, state, number)
     case None => DecisionOption.Button(keep, keepLabel)
   })

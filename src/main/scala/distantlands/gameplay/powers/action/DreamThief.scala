@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 object DreamThiefCard extends Denizen(DenizenId("70"), "Dream Thief", Suit.Arcane):
@@ -65,10 +65,10 @@ case object DreamThief extends PaidAction(DreamThiefCard.power):
   yield Slot(owner.player, slot, held.id)
 
   /** The first facedown adviser to swap. */
-  private val firstAdviser = AskOne[Slot](firstDecisionId, held =>
+  private val firstAdviser = LookupOne[Slot](firstDecisionId, held =>
     DecisionOption.AdviserSlot(held.ref))
   /** Another player's facedown adviser to swap the first with. */
-  private val secondAdviser = AskOne[Slot](secondDecisionId, held =>
+  private val secondAdviser = LookupOne[Slot](secondDecisionId, held =>
     DecisionOption.AdviserSlot(held.ref))
 
   private def askFirst(ready: ReadyGame, actor: PlayerId,

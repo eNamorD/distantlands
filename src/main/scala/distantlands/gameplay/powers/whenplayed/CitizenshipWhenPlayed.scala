@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers.whenplayed
 
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.ReliquaryDraws
 import distantlands.gameplay.roles.{Citizenship, RoleNotes}
@@ -57,7 +57,7 @@ abstract class CitizenshipWhenPlayed(val cardId: DenizenId, val id: PowerId,
 
   /** The Exile's answer: `true` to become a Citizen, offered first, as
     * `ready` allows. */
-  private def becoming(ready: ReadyGame) = AskOne[Boolean](decisionId,
+  private def becoming(ready: ReadyGame) = LookupOne[Boolean](decisionId,
     becomes =>
       if becomes then offer(ready)
       else DecisionOption.Button(decline, "Stay an Exile"))

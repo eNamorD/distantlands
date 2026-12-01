@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.setup
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powers.action.TempleOfAncestorsCard
 import distantlands.model._
 
@@ -27,7 +27,7 @@ case object RuinedTemple extends PlacedPawnEdificeRule:
   val keep: DecisionOptionRef.Button = DecisionOptionRef.Button("keep")
   val burn: DecisionOptionRef.Button = DecisionOptionRef.Button("burn")
   /** Whether to burn a secret: `true` pledges. Keep is offered first. */
-  private def pledging(decisionId: String) = AskOne[Boolean](decisionId,
+  private def pledging(decisionId: String) = LookupOne[Boolean](decisionId,
     burns =>
       if burns then DecisionOption.Button(burn, "Burn a secret")
       else DecisionOption.Button(keep, "Keep your secrets"))

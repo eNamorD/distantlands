@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskMany
+import distantlands.gameplay.LookupMany
 import distantlands.gameplay.chronicle.legacies.TheEar
 import distantlands.gameplay.operations.TheGrandScepterCard
 import distantlands.model._
@@ -12,7 +12,7 @@ import distantlands.model._
 object ReliquaryAndRelics:
   val discardDecisionId: String = "chronicle.stock-reliquary.discard"
   val reliquaryLimit: Int = 5
-  private val discard = AskMany[RelicId](discardDecisionId, id =>
+  private val discard = LookupMany[RelicId](discardDecisionId, id =>
     DecisionOption.Relic(DecisionOptionRef.Relic(id)))
 
   private val scepter = TheGrandScepterCard.id

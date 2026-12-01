@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -51,7 +51,7 @@ case object SiegeEngines extends PaidAction(SiegeEnginesCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The site whose warbands to kill. */
-  private val siege = AskOne[SiteId](decisionId, site =>
+  private val siege = LookupOne[SiteId](decisionId, site =>
     DecisionOption.Site(DecisionOptionRef.Site(site)))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,

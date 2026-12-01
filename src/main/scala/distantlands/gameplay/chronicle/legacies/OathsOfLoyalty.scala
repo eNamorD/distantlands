@@ -2,7 +2,7 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.AskMany
+import distantlands.gameplay.LookupMany
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, GatherDenizens}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
@@ -43,7 +43,7 @@ case object OathsOfLoyalty extends ContributingPower:
 
   def keepDecisionId(player: PlayerId): String =
     s"chronicle.world.legacy.oaths-of-loyalty.${player.value}"
-  private def keeping(holder: PlayerId) = AskMany[DenizenState](
+  private def keeping(holder: PlayerId) = LookupMany[DenizenState](
     keepDecisionId(holder), card =>
       DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id)))
 

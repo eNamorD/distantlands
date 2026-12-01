@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -26,7 +26,7 @@ case object MagicCarpet extends PaidAction(MagicCarpetCard.power):
   val fateDecisionId: String = "power.magic-carpet.fate"
   val discard: DecisionOptionRef.Button = DecisionOptionRef.Button("discard")
   /** The player given the Carpet, or `None` to discard it. */
-  private val fate = AskOne[Option[PlayerId]](fateDecisionId, {
+  private val fate = LookupOne[Option[PlayerId]](fateDecisionId, {
     case Some(taker) => DecisionOption.Player(DecisionOptionRef.Player(taker))
     case None => DecisionOption.Button(discard, "Discard Magic Carpet")
   })

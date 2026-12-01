@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.{Deferred, OperationRewrite,
   Transform}
@@ -58,7 +58,7 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
   val decisionId: String = CampaignProcedure.decisionPrefix + "wild-mounts"
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("skip")
   /** A Beast card to discard instead, or `None` to skip. */
-  private val swapping = AskOne[Option[DenizenId]](decisionId, {
+  private val swapping = LookupOne[Option[DenizenId]](decisionId, {
     case Some(card) => DecisionOption.Denizen(DecisionOptionRef.Denizen(card))
     case None => DecisionOption.Button(skip, "Skip Wild Mounts")
   })

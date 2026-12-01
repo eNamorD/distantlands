@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{LookupOne, EffectiveSuit, NoteSupport}
 import distantlands.gameplay.actions.{AdviserFace, CardPlay, CardPlayRules}
 import distantlands.gameplay.powerresolver.PhasePower
 import distantlands.gameplay.powers.{AdviserLimit, PlayerFacts}
@@ -53,16 +53,16 @@ case object HornedMask extends PhasePower:
   override def narratedDecisions: Set[String] = Set(denizenDecisionId)
 
   /** The denizen at the actor's site to take. */
-  private val taking = AskOne[DenizenState](denizenDecisionId, denizen =>
+  private val taking = LookupOne[DenizenState](denizenDecisionId, denizen =>
     DecisionOption.Denizen(DecisionOptionRef.Denizen(denizen.id)))
 
   /** The adviser to discard for room: every adviser, one that does not
     * count toward the limit in `ready` shown unavailable, since discarding
     * it frees no room. */
   private def discarding(ready: ReadyGame, actor: PlayerId)
-      : AskOne[AdviserState] =
+      : LookupOne[AdviserState] =
     val ignored = AdviserLimit.ignored(ready, actor).toSet
-    AskOne(discardDecisionId, adviser =>
+    LookupOne(discardDecisionId, adviser =>
       val option = adviser match
         case d: DenizenState =>
           DecisionOption.Denizen(DecisionOptionRef.Denizen(d.id))

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powers.setup.ForestHornCard
 import distantlands.gameplay.powers.whenplayed.RegionDiscard
 import distantlands.model._
@@ -44,7 +44,7 @@ case object ForestHorn extends PaidAction(ForestHornCard.intact.power):
     DecisionOptionRef.Button(s"region.${region.toString.toLowerCase}")
 
   /** The region whose non-Beast denizens to discard. */
-  private val region = AskOne[Region](decisionId, region =>
+  private val region = LookupOne[Region](decisionId, region =>
     DecisionOption.Button(button(region), region.toString))
 
   override def narratedDecisions: Set[String] = Set(decisionId)

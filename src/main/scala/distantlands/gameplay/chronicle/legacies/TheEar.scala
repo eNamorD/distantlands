@@ -2,7 +2,7 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ReliquaryAndRelics
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
@@ -41,7 +41,7 @@ case object TheEar extends ContributingPower:
 
   def decisionId(player: PlayerId): String =
     s"chronicle.throne.legacy.the-ear.${player.value}"
-  private def placing(holder: PlayerId) = AskOne[RelicId](decisionId(holder),
+  private def placing(holder: PlayerId) = LookupOne[RelicId](decisionId(holder),
     relic => DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
 
   private val noteId =

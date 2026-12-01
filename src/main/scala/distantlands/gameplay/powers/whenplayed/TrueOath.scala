@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   Locked, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.{AskOne, LookupOne}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.{OathkeeperGoalChoice, RuledCards}
 import distantlands.model._
@@ -74,7 +74,7 @@ case object TrueOath extends WhenPlayedPower:
 
   /** A goal to change to, as `ready` offers it, or `None` to keep the
     * current goal. */
-  private def changing(ready: ReadyGame) = AskOne[Option[OathkeeperGoal]](
+  private def changing(ready: ReadyGame) = LookupOne[Option[OathkeeperGoal]](
     decisionId, {
       case Some(goal) => OathkeeperGoalChoice.option(ready, Map.empty)(goal)
       case None => DecisionOption.Button(keep, "Keep the current goal")

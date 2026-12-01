@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.{AskOne, EffectiveSuit}
+import distantlands.gameplay.{AskOne, EffectiveSuit, LookupOne}
 import distantlands.gameplay.powers.SiteRoom
 import distantlands.model._
 
@@ -52,10 +52,10 @@ case object Resettle extends PaidAction(ResettleCard.power):
   private final case class Candidate(owner: PlayerId, card: DenizenId)
 
   /** A faceup Nomad adviser, with the player it advises. */
-  private val adviser = AskOne[Candidate](adviserDecisionId, candidate =>
+  private val adviser = LookupOne[Candidate](adviserDecisionId, candidate =>
     DecisionOption.Denizen(DecisionOptionRef.Denizen(candidate.card)))
   /** The site to move it to. */
-  private val destination = AskOne[SiteId](siteDecisionId, site =>
+  private val destination = LookupOne[SiteId](siteDecisionId, site =>
     DecisionOption.Site(DecisionOptionRef.Site(site)))
 
   /** Every player's faceup Nomad denizen advisers, in seat then adviser

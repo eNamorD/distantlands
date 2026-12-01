@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.powers.{PlayerFacts, RelicDraws}
 import distantlands.model._
 
@@ -31,7 +31,7 @@ object FaeMerchantCard extends Denizen(DenizenId("180"), "Fae Merchant", Suit.Be
 case object FaeMerchant extends PaidAction(FaeMerchantCard.power):
   val decisionId: String = "fae-merchant.relic"
   /** The relic to put on the bottom of the relic deck. */
-  private val returning = AskOne[RelicState](decisionId, relic =>
+  private val returning = LookupOne[RelicState](decisionId, relic =>
     DecisionOption.Relic(DecisionOptionRef.Relic(relic.id)))
   private val notes = NoteSet(id)
   val returned: NoteKey = notes.key("returned", Vector(NotePart.Arg(0),

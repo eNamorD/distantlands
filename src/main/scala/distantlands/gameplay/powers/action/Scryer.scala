@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 object ScryerCard extends Denizen(DenizenId("19"), "Scryer", Suit.Discord):
@@ -45,7 +45,7 @@ case object Scryer extends PaidAction(ScryerCard.power):
     DecisionOptionRef.Button(region.key)
 
   /** The region whose discard pile to peek at. */
-  private val pile = AskOne[Region](pileDecisionId, region =>
+  private val pile = LookupOne[Region](pileDecisionId, region =>
     DecisionOption.Button(ref(region), name(region).capitalize))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,

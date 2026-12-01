@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.model._
 
@@ -32,13 +32,13 @@ object BuildEdifice:
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("build-nothing")
 
   /** A card at a site to bury, or `None` to build nothing. */
-  private val burial = AskOne[Option[(SiteId, SiteDenizenState)]](
+  private val burial = LookupOne[Option[(SiteId, SiteDenizenState)]](
     cardDecisionId, {
       case Some((_, card)) => ShapeEmpire.option(card)
       case None => DecisionOption.Button(skip, "Build nothing")
     })
   /** Great Architect's pick. */
-  private val architectPick = AskOne[EdificeId](edificeDecisionId, id =>
+  private val architectPick = LookupOne[EdificeId](edificeDecisionId, id =>
     DecisionOption.Edifice(DecisionOptionRef.Edifice(id)))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)

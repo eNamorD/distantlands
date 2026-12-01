@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport, PowerAccess}
+import distantlands.gameplay.{AskOne, LookupOne, NoteSupport, PowerAccess}
 import distantlands.gameplay.actions.campaign.{CampaignIds,
   CampaignProcedure, CampaignSetup}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
@@ -63,7 +63,7 @@ case object VowOfUnion extends ContributingPower:
   val noBoardWarbands: String = "No warbands on your board"
   /** The direction: `Some(intoSites)` to move warbands, `None` to move
     * none. "To your sites" is shown unavailable with `board` empty. */
-  private def moving(board: Int) = AskOne[Option[Boolean]](
+  private def moving(board: Int) = LookupOne[Option[Boolean]](
     directionDecisionId, {
       case Some(false) =>
         DecisionOption.Button(toBoard, "Move warbands to your board")

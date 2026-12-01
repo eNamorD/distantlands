@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
@@ -57,11 +57,11 @@ case object SingingMask extends PaidAction(SingingMaskCard.power):
     Set(cardDecisionId, directionDecisionId, amountDecisionId)
 
   /** A card at the pawn's site, with its suit. */
-  private val picking = AskOne[(SiteDenizenState, Suit)](cardDecisionId,
+  private val picking = LookupOne[(SiteDenizenState, Suit)](cardDecisionId,
     (card, _) => siteCards.option(card))
   /** The way favor moves for `suit`: `true` onto the People's Favor, which
     * is offered first. */
-  private def direction(suit: Suit) = AskOne[Boolean](directionDecisionId,
+  private def direction(suit: Suit) = LookupOne[Boolean](directionDecisionId,
     ontoBanner =>
       if ontoBanner then
         DecisionOption.Button(toBanner, "Move favor to the People's Favor")

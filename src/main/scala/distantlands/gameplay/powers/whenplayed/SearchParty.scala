@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{ModifierPicks, PowerCtx}
 import distantlands.gameplay.powers.PowerAnswers
@@ -80,7 +80,7 @@ case object SearchParty extends WhenPlayedPower:
   /** The region whose discard pile is peeked at; a pile empty in `ready`
     * is unavailable. Its button names the region alone, so a reader may
     * pass any state. */
-  private def pile(ready: ReadyGame) = AskOne[Region](pileDecisionId,
+  private def pile(ready: ReadyGame) = LookupOne[Region](pileDecisionId,
     region =>
       val button = DecisionOption.Button(pileRef(region),
         SearchSource.name(SearchSource.RegionalDiscard(region)).capitalize)

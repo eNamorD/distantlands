@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.model._
 
 object FirebrandCard extends Denizen(DenizenId("233"), "Firebrand", Suit.Hearth):
@@ -26,7 +26,7 @@ case object Firebrand extends PaidAction(FirebrandCard.power):
   val Moved: Int = 1
   val burn: DecisionOptionRef.Button = DecisionOptionRef.Button("burn")
   /** The bank to add favor from, or `None` to burn from the banner. */
-  private val firing = AskOne[Option[Suit]](decisionId, {
+  private val firing = LookupOne[Option[Suit]](decisionId, {
     case Some(suit) =>
       DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))
     case None => DecisionOption.Button(burn,

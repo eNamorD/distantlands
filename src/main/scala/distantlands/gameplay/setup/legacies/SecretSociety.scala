@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.{AskMany, AskOne}
+import distantlands.gameplay.{LookupMany, LookupOne}
 import distantlands.gameplay.actions.{CardPlay, ProcedureNotes, VisionRules}
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
@@ -38,7 +38,7 @@ case object SecretSociety extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** A Vision to take, or `None` to decline. */
-  private def taking(holder: PlayerId) = AskOne[Option[VisionId]](
+  private def taking(holder: PlayerId) = LookupOne[Option[VisionId]](
     decisionId(holder), {
       case Some(id) => DecisionOption.Vision(DecisionOptionRef.Vision(id))
       case None => DecisionOption.Button(decline, "Decline")
@@ -69,7 +69,7 @@ case object SecretSociety extends ContributingPower:
     s"${decisionId(player)}.discard"
 
   /** `player`'s advisers to discard, by slot, under `id`. */
-  private def discarding(player: PlayerId, id: String) = AskMany[Int](id,
+  private def discarding(player: PlayerId, id: String) = LookupMany[Int](id,
     slot => DecisionOption.AdviserSlot(
       DecisionOptionRef.AdviserSlot(player, slot)))
 

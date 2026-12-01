@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.{AskOne, LookupOne}
 import distantlands.gameplay.chronicle.{ChronicleTasks, LegacyGoals,
   ResolveLegacies}
 import distantlands.gameplay.chronicle.legacies.{IronHand, IronHandCard}
@@ -53,7 +53,7 @@ object TheMouthCard extends Legacy(LegacyId("L34"), "The Mouth",
 case object TheMouth extends PaidAction(TheMouthCard.power):
   val decisionId: String = "power.the-mouth.legacy"
   /** The legacy to activate. */
-  private val activating = AskOne[LegacyId](decisionId, legacy =>
+  private val activating = LookupOne[LegacyId](decisionId, legacy =>
     DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy)))
   /** The cap's question. One id for every holder, since only the walk's
     * actor answers it, so the power can narrate it by its exact id. */

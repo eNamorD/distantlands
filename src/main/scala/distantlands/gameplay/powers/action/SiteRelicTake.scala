@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.model._
 
 /** Taking a relic from a site, as Barbed Net and Skeleton Key do.
@@ -41,7 +41,7 @@ final class SiteRelicTake(power: PowerId, decisionId: String, heading: String,
   def narrated: Set[String] = Set(decisionId)
 
   /** A relic at the site to take. */
-  private val taking = AskOne[RelicId](decisionId, relic =>
+  private val taking = LookupOne[RelicId](decisionId, relic =>
     DecisionOption.Relic(DecisionOptionRef.Relic(relic)))
 
   def steps(player: PlayerId, source: DecisionOptionRef): Vector[Operation] =

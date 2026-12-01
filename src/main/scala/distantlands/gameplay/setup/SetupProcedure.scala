@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.{AskOne, TurnOrder}
+import distantlands.gameplay.{LookupOne, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.chronicle.legacies.OathsOfLoyalty
@@ -109,11 +109,11 @@ object SetupProcedure:
     s"${SetupPawnPlacement.prefix}${player.value}"
 
   /** The Reliquary relic the Chancellor takes. */
-  private val reliquaryRelic = AskOne[RelicId](reliquaryDecisionId, id =>
+  private val reliquaryRelic = LookupOne[RelicId](reliquaryDecisionId, id =>
     DecisionOption.Relic(DecisionOptionRef.Relic(id)))
 
   /** `player`'s starting site, or `None` to stay off the map (R30). */
-  private def startingSite(player: PlayerId) = AskOne[Option[SiteId]](
+  private def startingSite(player: PlayerId) = LookupOne[Option[SiteId]](
     pawnDecisionId(player), {
       case Some(site) => DecisionOption.Site(DecisionOptionRef.Site(site))
       case None => DecisionOption.Button(QuestToDistantLands.stayOff,

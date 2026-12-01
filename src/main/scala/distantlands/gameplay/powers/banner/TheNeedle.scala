@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.banner
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
@@ -40,7 +40,7 @@ case object TheNeedle extends ExecutedTrigger:
   val keep: DecisionOptionRef.Button = DecisionOptionRef.Button("keep")
   val flip: DecisionOptionRef.Button = DecisionOptionRef.Button("flip")
   /** Whether to flip `banner`: `true` flips it. Keep is offered first. */
-  private def flipping(banner: Banner) = AskOne[Boolean](decisionId(banner),
+  private def flipping(banner: Banner) = LookupOne[Boolean](decisionId(banner),
     flips =>
       if flips then DecisionOption.Button(flip, "Flip it")
       else DecisionOption.Button(keep, "Keep this side"))

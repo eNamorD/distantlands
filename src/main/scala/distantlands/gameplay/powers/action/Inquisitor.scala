@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.{CardPlay, VisionRules}
 import distantlands.model._
 
@@ -80,10 +80,10 @@ case object Inquisitor extends PaidAction(InquisitorCard.power):
       DecisionOptionRef.AdviserSlot(owner, slot)
 
   /** The facedown Vision to guess, with who holds it and where. */
-  private val suspect = AskOne[Target](visionDecisionId, target =>
+  private val suspect = LookupOne[Target](visionDecisionId, target =>
     DecisionOption.AdviserSlot(target.ref))
   /** The Vision guessed, with its name. */
-  private val guessing = AskOne[(VisionId, String)](guessDecisionId,
+  private val guessing = LookupOne[(VisionId, String)](guessDecisionId,
     (vision, name) => DecisionOption.Button(guess(vision), name))
 
   /** The facedown Visions held by players whose pawn is at the player's

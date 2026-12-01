@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.model._
 
@@ -25,7 +25,7 @@ object AmberFlameCard extends Relic(RelicId("R32"), "Amber Flame", value = 26, d
 case object AmberFlame extends PaidAction(AmberFlameCard.power):
   val decisionId: String = "power.amber-flame.banner"
   /** The banner to burn from. */
-  private val burning = AskOne[Banner](decisionId, banner =>
+  private val burning = LookupOne[Banner](decisionId, banner =>
     DecisionOption.Banner(DecisionOptionRef.Banner(banner)))
   val Burned: Int = 1
   private val notes = NoteSet(id)

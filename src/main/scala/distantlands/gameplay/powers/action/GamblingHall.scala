@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.actions.dice.RollStep
 import distantlands.model._
 
@@ -31,7 +31,7 @@ case object GamblingHall extends PaidAction(GamblingHallCard.power):
   val pool: PoolKey = PoolKey("gambling-hall")
   val decisionId: String = "gambling-hall.bank"
   /** The bank to gain favor from. */
-  private val bank = AskOne[Suit](decisionId, suit =>
+  private val bank = LookupOne[Suit](decisionId, suit =>
     DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
 
   /** Its own line: the roll and its total, in place of "Used Gambling Hall"

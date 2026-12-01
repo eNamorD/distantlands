@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
 import distantlands.gameplay.powers.economy.HallowedSpringCard
@@ -33,7 +33,7 @@ case object HidingPlace extends ContributingPower:
     s"chronicle.throne.hiding-place.${player.value}"
 
   /** A relic to keep, or `None` to decline. */
-  private def keeping(ruler: PlayerId) = AskOne[Option[RelicId]](
+  private def keeping(ruler: PlayerId) = LookupOne[Option[RelicId]](
     decisionId(ruler), {
       case Some(relic) => DecisionOption.Relic(DecisionOptionRef.Relic(relic))
       case None => DecisionOption.Button(decline, "Decline")

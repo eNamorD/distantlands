@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.model._
 
@@ -43,7 +43,7 @@ case object GreatHerd extends WhenPlayedPower:
       option: DecisionOption)
 
   /** The Nomad card to swap with, or `None` to keep Great Herd. */
-  private val swapping = AskOne[Option[Candidate]](decisionId, {
+  private val swapping = LookupOne[Option[Candidate]](decisionId, {
     case Some(candidate) => candidate.option
     case None => DecisionOption.Button(keep, "Keep Great Herd")
   })

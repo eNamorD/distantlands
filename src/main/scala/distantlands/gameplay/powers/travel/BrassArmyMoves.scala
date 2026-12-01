@@ -3,7 +3,7 @@ package distantlands.gameplay.powers.travel
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
   ExecutedTrigger}
 import distantlands.gameplay.powers.campaign.BrassArmyCard
-import distantlands.gameplay.{AskOne, PowerAccess}
+import distantlands.gameplay.{LookupOne, PowerAccess}
 import distantlands.model._
 
 /** Brass Army (relic R25)'s restriction: "Whenever your pawn moves (travel
@@ -31,7 +31,7 @@ case object BrassArmyMoves extends ExecutedTrigger:
     DecisionOptionRef.Button("brass-army.flip")
   /** Whether to flip a secret: `true` flips one, `false` buries the relic.
     * Bury is offered first. */
-  private val flipping = AskOne[Boolean](decisionId, flips =>
+  private val flipping = LookupOne[Boolean](decisionId, flips =>
     if flips then DecisionOption.Button(flip, "Flip a secret facedown")
     else DecisionOption.Button(bury, "Bury Brass Army"))
   private val answers: Vector[Boolean] = Vector(false, true)

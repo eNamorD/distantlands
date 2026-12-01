@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
@@ -37,7 +37,7 @@ case object Populist extends ContributingPower:
 
   /** `holder`'s answer: `true` to divide, the Divide button worded by
     * `label`. Decline is offered first. */
-  private def division(holder: PlayerId, label: String) = AskOne[Boolean](
+  private def division(holder: PlayerId, label: String) = LookupOne[Boolean](
     decisionId(holder), divides =>
       if divides then DecisionOption.Button(divide, label)
       else DecisionOption.Button(decline, "Decline"))

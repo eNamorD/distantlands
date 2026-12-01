@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.RuledCards
 import distantlands.gameplay.powers.cardplay.FavorBankChoice
@@ -42,7 +42,7 @@ case object FabledFeast extends WhenPlayedPower:
     NotePart.Text(" ruled no Hearth card.")))
 
   /** The bank to take from. */
-  private val bank = AskOne[Suit](decisionId, suit =>
+  private val bank = LookupOne[Suit](decisionId, suit =>
     DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
 
   /** The question, when two or more banks hold favor. */

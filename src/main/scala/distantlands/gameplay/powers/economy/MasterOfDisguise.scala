@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   ModifierMark, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution,
   ModifierPicks, OfferReason, PowerCtx}
 import distantlands.gameplay.powers.SelectedModifier
@@ -45,7 +45,7 @@ case object MasterOfDisguise extends SelectedModifier, AsksOnSelection:
   /** Why it is unavailable once another modifier is picked. */
   val notFirst: String = "Only as your first modifier"
   /** The player whose advisers the holder acts with. */
-  private val disguise = AskOne[PlayerId](decisionId, player =>
+  private val disguise = LookupOne[PlayerId](decisionId, player =>
     DecisionOption.Player(DecisionOptionRef.Player(player)))
 
   private val notes = NoteSet(id)

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.recover.UndergroundLibraryCard
 import distantlands.model._
 
@@ -54,11 +54,11 @@ case object UndergroundLibrary
   final case class HeldRelic(slot: Int, relic: RelicState)
 
   /** The relic in the region to take. */
-  private val taking = AskOne[SiteRelic](takeDecisionId, found =>
+  private val taking = LookupOne[SiteRelic](takeDecisionId, found =>
     DecisionOption.SiteRelicSlot(
       DecisionOptionRef.SiteRelicSlot(found.site, found.index)))
   /** The relic `player` gives in its place. */
-  private def giving(player: PlayerId) = AskOne[HeldRelic](giveDecisionId,
+  private def giving(player: PlayerId) = LookupOne[HeldRelic](giveDecisionId,
     held => DecisionOption.RelicSlot(
       DecisionOptionRef.RelicSlot(player, held.slot)))
 

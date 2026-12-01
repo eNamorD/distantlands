@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{AskOne, EffectiveSuit}
+import distantlands.gameplay.{LookupOne, EffectiveSuit}
 import distantlands.model._
 
 object CrystalVialCard extends Relic(RelicId("R21"), "Crystal Vial", value = 71, defense = 1):
@@ -33,7 +33,7 @@ case object CrystalVial extends PaidAction(CrystalVialCard.power):
       card: BuryableCard, from: Location, tokens: Tokens)
 
   /** The card to bury. */
-  private val burial = AskOne[Candidate](decisionId, _.option)
+  private val burial = LookupOne[Candidate](decisionId, _.option)
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 

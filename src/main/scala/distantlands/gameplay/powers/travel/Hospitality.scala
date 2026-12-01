@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{AskOne, EffectiveSuit, PowerAccess}
+import distantlands.gameplay.{AskOne, EffectiveSuit, LookupOne, PowerAccess}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform}
 import distantlands.model._
@@ -93,7 +93,7 @@ case object Hospitality extends ContributingPower:
       case Vector(only) => Vector(gain(guest, _ => Some(only)))
       case _ =>
         // An empty bank is offered unavailable, as it stands in `ready`.
-        val bank = AskOne[Suit](decisionId, option(ready, _))
+        val bank = LookupOne[Suit](decisionId, option(ready, _))
         Vector(
           bank.ask(guest, banks)(DecisionQuery.ChooseOne(_,
             heading = Some(heading))),

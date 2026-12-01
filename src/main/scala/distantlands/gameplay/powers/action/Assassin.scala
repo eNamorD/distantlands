@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.{AskOne, EffectiveSuit}
+import distantlands.gameplay.{LookupOne, EffectiveSuit}
 import distantlands.gameplay.actions.CardPlay
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution}
 import distantlands.gameplay.powers.rest.HolderAdviserLimit
@@ -68,7 +68,7 @@ case object Assassin extends PaidAction(AssassinCard.power)
   private final case class Candidate(owner: PlayerId, card: DenizenState)
 
   /** The adviser to discard, with its owner. */
-  private val target = AskOne[Candidate](decisionId, candidate =>
+  private val target = LookupOne[Candidate](decisionId, candidate =>
     DecisionOption.Denizen(DecisionOptionRef.Denizen(candidate.card.id)))
 
   /** The faceup denizen advisers of the players at the player's site, the

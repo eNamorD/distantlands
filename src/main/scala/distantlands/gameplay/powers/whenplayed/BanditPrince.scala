@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
-import distantlands.gameplay.AskMany
+import distantlands.gameplay.LookupMany
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.actions.VowOfWanderingRule
@@ -90,7 +90,7 @@ case object BanditPrince extends WhenPlayedPower:
       else if fits.isEmpty then Vector.empty
       else
         // A site whose bandits alone outnumber the bank is shown unavailable.
-        val replacing = AskMany[SiteId](decisionId, site =>
+        val replacing = LookupMany[SiteId](decisionId, site =>
           if fits.contains(site) then DecisionOption.Site(ref(site))
           else DecisionOption.Unavailable(DecisionOption.Site(ref(site)),
             OptionReason.Written(needs(bandits(live, site), banked))))

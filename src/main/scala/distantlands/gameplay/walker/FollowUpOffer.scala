@@ -1,7 +1,7 @@
 package distantlands.gameplay.walker
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.PhasePowers
@@ -27,7 +27,7 @@ object FollowUpOffer:
 
   /** `true` to take the action, shown as `offered`, which may be
     * unavailable; Skip is offered second. */
-  private def taking(offered: DecisionOption) = AskOne[Boolean](decisionId,
+  private def taking(offered: DecisionOption) = LookupOne[Boolean](decisionId,
     takes => if takes then offered else DecisionOption.Button(skip, "Skip"))
   private val answers: Vector[Boolean] = Vector(true, false)
 

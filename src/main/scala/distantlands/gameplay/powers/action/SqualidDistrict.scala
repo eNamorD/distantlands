@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskMany
+import distantlands.gameplay.LookupMany
 import distantlands.gameplay.actions.CardPlay
 import distantlands.gameplay.actions.negotiation.FestivalDistrictCard
 import distantlands.model._
@@ -55,7 +55,7 @@ case object SqualidDistrict
       }
 
   /** The facedown advisers `player` discards, each by its slot. */
-  private def discarding(player: PlayerId) = AskMany[Facedown](decisionId,
+  private def discarding(player: PlayerId) = LookupMany[Facedown](decisionId,
     held => DecisionOption.AdviserSlot(
       DecisionOptionRef.AdviserSlot(player, held.slot)))
 

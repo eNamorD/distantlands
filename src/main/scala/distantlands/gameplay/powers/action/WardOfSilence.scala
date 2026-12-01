@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{AskOne, LookupOne, NoteSupport}
 import distantlands.gameplay.operations.Costs
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.PowerAnswers
@@ -82,7 +82,7 @@ case object WardOfSilence extends PaidAction(WardOfSilenceCard.power):
         "Ward of Silence: flip secrets of a player at your site"))))
 
   /** The player whose secrets to flip, offered by their seat. */
-  private val warding = AskOne[PlayerState](targetDecisionId, option)
+  private val warding = LookupOne[PlayerState](targetDecisionId, option)
 
   private def option(target: PlayerState): DecisionOption =
     val shown = DecisionOption.Player(DecisionOptionRef.Player(target.player))

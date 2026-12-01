@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.search
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.AsksOnSelection
 import distantlands.model._
 
@@ -43,11 +43,11 @@ case object Bracken extends SearchDiscards, AsksOnSelection:
   val top: DecisionOptionRef.Button = DecisionOptionRef.Button("top")
   val bottom: DecisionOptionRef.Button = DecisionOptionRef.Button("bottom")
   /** The region whose discard pile takes the discards. */
-  private val pile = AskOne[Region](pileDecision, region =>
+  private val pile = LookupOne[Region](pileDecision, region =>
     DecisionOption.Button(pileRef(region),
       SearchSource.name(SearchSource.RegionalDiscard(region))))
   /** The end of the pile they go to. */
-  private val position = AskOne[StackPosition](positionDecision, {
+  private val position = LookupOne[StackPosition](positionDecision, {
     case StackPosition.Top => DecisionOption.Button(top, "Top")
     case _ => DecisionOption.Button(bottom, "Bottom")
   })

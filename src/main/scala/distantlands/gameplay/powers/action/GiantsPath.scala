@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.powerresolver.{IgnoresOwnLock, QueuedStarts}
 import distantlands.gameplay.powers.SiteRoom
 import distantlands.model._
@@ -34,7 +34,7 @@ case object GiantsPath extends PaidAction(GiantsPathCard.intact.power)
     NotePart.Text(" now stand at "), NotePart.Arg(1), NotePart.Text(".")))
 
   /** The site to move the Path to. */
-  private val destination = AskOne[SiteId](decisionId, site =>
+  private val destination = LookupOne[SiteId](decisionId, site =>
     DecisionOption.Site(DecisionOptionRef.Site(site)))
 
   private def pathSite(ready: ReadyGame): Option[SiteId] =

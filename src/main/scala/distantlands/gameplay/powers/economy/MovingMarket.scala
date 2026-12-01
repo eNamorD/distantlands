@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower, SiteOnly}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
 import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier, SiteRoom}
@@ -47,7 +47,7 @@ case object MovingMarket extends SelectedModifier:
   val Gained: Int = 1
   /** The empty slot, a site and its slot index, to move the card to, or
     * `None` to skip. */
-  private val moving = AskOne[Option[(SiteId, Int)]](decisionId, {
+  private val moving = LookupOne[Option[(SiteId, Int)]](decisionId, {
     case Some((site, index)) =>
       DecisionOption.SiteSlot(DecisionOptionRef.SiteSlot(site, index))
     case None => DecisionOption.Button(skip, "Skip")

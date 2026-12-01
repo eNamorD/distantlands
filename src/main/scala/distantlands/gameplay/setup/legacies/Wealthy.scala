@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.{AskMany, AskOne, TurnOrder}
+import distantlands.gameplay.{LookupMany, LookupOne, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   OfferResolution}
@@ -46,14 +46,14 @@ case object Wealthy extends ContributingPower:
 
   /** Where the holder takes favor from: `true` for two players, offered
     * first, `false` for the shared bank. */
-  private def source(holder: PlayerId) = AskOne[Boolean](decisionId(holder),
+  private def source(holder: PlayerId) = LookupOne[Boolean](decisionId(holder),
     twoPlayers =>
       if twoPlayers then DecisionOption.Button(fromPlayers,
         "Take 1 favor from two players")
       else DecisionOption.Button(fromBank,
         "Take 3 favor from the shared bank"))
   /** The two players the holder takes 1 favor from. */
-  private def takenFrom(holder: PlayerId) = AskMany[PlayerId](
+  private def takenFrom(holder: PlayerId) = LookupMany[PlayerId](
     playersDecisionId(holder), player =>
       DecisionOption.Player(DecisionOptionRef.Player(player)))
 

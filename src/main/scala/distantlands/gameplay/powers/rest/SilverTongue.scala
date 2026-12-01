@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.rest
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.powerresolver._
 import distantlands.model._
 
@@ -46,7 +46,7 @@ case object SilverTongue extends PhasePower with ContributingPower:
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] =
-    val bank = AskOne[Suit](choiceDecisionId(ready, player), suit =>
+    val bank = LookupOne[Suit](choiceDecisionId(ready, player), suit =>
       DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
     Right(Sequence(Vector(Branch((state, _) =>
       stocked(catalog, state, player) match {

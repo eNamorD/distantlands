@@ -1,6 +1,6 @@
 package distantlands.gameplay.chronicle
 
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.{ProcedureNotes, VisionRules}
 import distantlands.gameplay.powers.OathkeeperGoalChoice
 import distantlands.model._
@@ -14,7 +14,7 @@ object SwearOath:
   val goalDecisionId: String = "chronicle.swear-oath.goal"
   /** Which Vision won, when the winner met several at once. */
   val visionDecisionId: String = "chronicle.swear-oath.vision"
-  private val vision = AskOne[VisionId](visionDecisionId, id =>
+  private val vision = LookupOne[VisionId](visionDecisionId, id =>
     DecisionOption.Vision(DecisionOptionRef.Vision(id)))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)

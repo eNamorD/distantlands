@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.{AskMany, AskOne}
+import distantlands.gameplay.{LookupMany, LookupOne}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
@@ -42,7 +42,7 @@ case object TheBrightBeacon extends ContributingPower:
     DecisionOptionRef.Button("dispossessed")
 
   /** The source: `true` for the Dispossessed. The box is offered first. */
-  private def source(holder: PlayerId) = AskOne[Boolean](sourceId(holder),
+  private def source(holder: PlayerId) = LookupOne[Boolean](sourceId(holder),
     fromDispossessed =>
       if fromDispossessed then
         DecisionOption.Button(dispossessed, "The Dispossessed")
@@ -50,7 +50,7 @@ case object TheBrightBeacon extends ContributingPower:
   private val sources: Vector[Boolean] = Vector(false, true)
   /** The six newcomers, each with the pile it lies in. */
   private def newcomers(holder: PlayerId) =
-    AskMany[(DenizenId, Location)](cardsId(holder), (card, _) =>
+    LookupMany[(DenizenId, Location)](cardsId(holder), (card, _) =>
       DecisionOption.Denizen(DecisionOptionRef.Denizen(card)))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleBeacon)

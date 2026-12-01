@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.AskMany
+import distantlands.gameplay.LookupMany
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.model._
 
@@ -55,7 +55,7 @@ case object AutumnWind extends WhenPlayedPower:
 
   private val gathering = PositionedLocation(Location.CardGathering)
   /** The piles that take an extra card. */
-  private val extras = AskMany[Region](decisionId, region =>
+  private val extras = LookupMany[Region](decisionId, region =>
     DecisionOption.DiscardPile(DecisionOptionRef.DiscardPile(region)))
 
   def effect(ctx: PowerCtx): Vector[Operation] = Vector(Branch((live, _) =>

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.chronicle.legacies.TheEarCard
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.action.PaidAction
@@ -24,7 +24,7 @@ import distantlands.model._
 case object TheEarAction extends PaidAction(TheEarCard.power):
   val decisionId: String = "power.the-ear.site"
   /** The site whose relics to peek at. */
-  private val peeking = AskOne[SiteId](decisionId, site =>
+  private val peeking = LookupOne[SiteId](decisionId, site =>
     DecisionOption.Site(DecisionOptionRef.Site(site)))
   private val notes = NoteSet(id)
   /** "{p2} peeked at the relics at {site} with {The Ear}". */

@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers.campaign
 
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.operations.TheGrandScepterCard
 import distantlands.gameplay.roles.{Citizenship, CouncilSeat}
@@ -32,7 +32,7 @@ case object GrandScepterPlan extends BattlePlan:
   val spare: DecisionOptionRef.Button = DecisionOptionRef.Button("spare")
   /** The user's answer: `true` to exile `enemy`, offered first with the
     * Council Seat's warning read from `ready`. */
-  private def exiling(ready: ReadyGame, enemy: PlayerId) = AskOne[Boolean](
+  private def exiling(ready: ReadyGame, enemy: PlayerId) = LookupOne[Boolean](
     decisionId, exiles =>
       if exiles then CouncilSeat.warned(ready, enemy,
         DecisionOption.Button(exile, s"Exile ${enemy.value}"))

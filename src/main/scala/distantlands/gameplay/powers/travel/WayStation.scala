@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.{AskOne, CardRule}
+import distantlands.gameplay.{LookupOne, CardRule}
 import distantlands.gameplay.operations.SupplyStrip
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   FoldPhase, PowerCtx, Transform}
@@ -91,7 +91,7 @@ case object WayStation extends ContributingPower:
         WayStation.Favor) then operations
     else
       // `true` pays the favor; Supply, when affordable, is offered first.
-      val paying = AskOne[Boolean](WayStation.decisionId, favor =>
+      val paying = LookupOne[Boolean](WayStation.decisionId, favor =>
         if favor then DecisionOption.Button(WayStation.favorOption,
           ruler match
             case SiteRuler.Player(owner) => s"Give 1 favor to ${owner.value}"

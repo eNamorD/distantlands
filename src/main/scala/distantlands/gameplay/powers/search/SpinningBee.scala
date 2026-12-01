@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.search
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.{CardPlay, SearchRules}
 import distantlands.gameplay.actions.search.SearchProcedure
 import distantlands.gameplay.powerresolver.{Contribution, ModifierPicks,
@@ -69,7 +69,7 @@ case object SpinningBee extends SelectedModifier:
     NotePart.Text(", and discarded them all")))
 
   /** The declared suit. */
-  private val declaring = AskOne[Suit](suitDecisionId, suit =>
+  private val declaring = LookupOne[Suit](suitDecisionId, suit =>
     DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
 
   /** "Declare a suit", asked of `actor`: the six favor banks, in suit

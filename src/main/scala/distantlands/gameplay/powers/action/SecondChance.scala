@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{LookupOne, EffectiveSuit, NoteSupport}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -49,7 +49,7 @@ case object SecondChance extends PaidAction(SecondChanceCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player whose warband to kill. */
-  private val target = AskOne[PlayerId](decisionId, player =>
+  private val target = LookupOne[PlayerId](decisionId, player =>
     DecisionOption.Player(DecisionOptionRef.Player(player)))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,

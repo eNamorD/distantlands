@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.action.PaidAction
@@ -38,7 +38,7 @@ object PeacemakerCard extends Legacy(LegacyId("L04"), "Peacemaker",
 case object Peacemaker extends PaidAction(PeacemakerCard.power):
   val decisionId: String = "power.peacemaker.banner"
   /** The held banner to return. */
-  private val returning = AskOne[Banner](decisionId, banner =>
+  private val returning = LookupOne[Banner](decisionId, banner =>
     DecisionOption.Banner(DecisionOptionRef.Banner(banner)))
   private val notes = NoteSet(id)
   /** "{p2} returned the {People's Favor} with {Peacemaker}". */

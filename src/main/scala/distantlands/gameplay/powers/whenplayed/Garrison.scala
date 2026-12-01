@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower, SiteOnly}
-import distantlands.gameplay.{AskMany, PowerAccess}
+import distantlands.gameplay.{LookupMany, PowerAccess}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.actions.VowOfWanderingRule
@@ -35,7 +35,7 @@ case object Garrison extends WhenPlayedPower:
     PowerAccess.ruledSites(ready, actor).toVector.sortBy(_.value)
 
   /** The sites that each receive a warband. */
-  private val receiving = AskMany[SiteId](decisionId, site =>
+  private val receiving = LookupMany[SiteId](decisionId, site =>
     DecisionOption.Site(DecisionOptionRef.Site(site)))
 
   private def gain(ready: ReadyGame, actor: PlayerId)

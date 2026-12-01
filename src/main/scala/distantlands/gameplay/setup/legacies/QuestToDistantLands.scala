@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
 import distantlands.model._
@@ -41,7 +41,7 @@ case object QuestToDistantLands extends ContributingPower:
     s"${swapDecisionId(player)}.give"
 
   /** A Dispossessed denizen to take, or `None` to decline. */
-  private def taking(player: PlayerId) = AskOne[Option[DenizenId]](
+  private def taking(player: PlayerId) = LookupOne[Option[DenizenId]](
     swapDecisionId(player), {
       case Some(card) => DecisionOption.Denizen(DecisionOptionRef.Denizen(card))
       case None => DecisionOption.Button(decline, "Decline")
@@ -52,7 +52,7 @@ case object QuestToDistantLands extends ContributingPower:
     case Adviser(slot: Int)
     case Hand(card: DenizenId)
 
-  private def giving(player: PlayerId) = AskOne[Giving](giveDecisionId(player),
+  private def giving(player: PlayerId) = LookupOne[Giving](giveDecisionId(player),
     {
       case Giving.Adviser(slot) => DecisionOption.AdviserSlot(
         DecisionOptionRef.AdviserSlot(player, slot))

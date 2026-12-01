@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.model._
 
 object SleightOfHandCard extends Denizen(DenizenId("17"), "Sleight of Hand", Suit.Discord) with AdviserOnly:
@@ -34,7 +34,7 @@ case object SleightOfHand extends PaidAction(SleightOfHandCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player to rob, offered by their seat. */
-  private val robbing = AskOne[PlayerState](decisionId, target =>
+  private val robbing = LookupOne[PlayerState](decisionId, target =>
     DecisionOption.Player(DecisionOptionRef.Player(target.player)))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,

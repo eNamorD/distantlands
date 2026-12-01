@@ -2,7 +2,7 @@ package distantlands.gameplay.phases.rest
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.{AskOne, EmpireEndings}
+import distantlands.gameplay.{LookupOne, EmpireEndings}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
@@ -75,7 +75,7 @@ object ArbiterStep:
     if amount > 0 then s"+$amount" else s"-${-amount}"
 
   /** The amount the holder modifies the die by, or `None` to decline. */
-  private def modifier(holder: PlayerId) = AskOne[Option[Int]](
+  private def modifier(holder: PlayerId) = LookupOne[Option[Int]](
     decisionId(holder), {
       case Some(amount) => DecisionOption.Button(by(amount), label(amount))
       case None => DecisionOption.Button(decline, "Decline")

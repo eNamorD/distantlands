@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.{AskOne, EmpireEndings}
+import distantlands.gameplay.{LookupOne, EmpireEndings}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
@@ -41,7 +41,7 @@ case object RoyalLine extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** The Imperial to name the winner, or `None` to decline. */
-  private def naming(holder: PlayerId) = AskOne[Option[PlayerId]](
+  private def naming(holder: PlayerId) = LookupOne[Option[PlayerId]](
     decisionId(holder), {
       case Some(player) => ChronicleTasks.playerOption(player)
       case None => DecisionOption.Button(decline, "Decline")

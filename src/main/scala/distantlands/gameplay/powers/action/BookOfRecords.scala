@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.actions.BannerRules
 import distantlands.model._
 
@@ -27,7 +27,7 @@ case object BookOfRecords extends PaidAction(BookOfRecordsCard.power):
   val decisionId: String = "power.book-of-records.banner"
   val Most: Int = 2
   /** The banner to take from. */
-  private val taking = AskOne[Banner](decisionId, banner =>
+  private val taking = LookupOne[Banner](decisionId, banner =>
     DecisionOption.Banner(DecisionOptionRef.Banner(banner)))
   private val notes = NoteSet(id)
   /** "{Red} took {2 favor} from {Blue}'s {People's Favor}." */

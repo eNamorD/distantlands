@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.wake
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.phases.rest.RestEntry
 import distantlands.gameplay.powerresolver.{PhasePower, QueuedStarts}
 import distantlands.gameplay.powers.action.{PaidAction, PawnMoves}
@@ -37,7 +37,7 @@ case object TrackerAction extends PaidAction(TrackerCard.action):
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
   /** The enemy whose pawn is tracked. */
-  private val target = AskOne[PlayerId](decisionId, player =>
+  private val target = LookupOne[PlayerId](decisionId, player =>
     DecisionOption.Player(DecisionOptionRef.Player(player)))
 
   /** Every seated player: the targets offered, and more. */

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 object IvoryEyeCard extends Relic(RelicId("R16"), "Ivory Eye", value = 79, defense = 2):
@@ -62,7 +62,7 @@ case object IvoryEye extends PaidAction(IvoryEyeCard.power):
     def ref: DecisionOptionRef.AdviserSlot = optionFor(owner, slot)
 
   /** The facedown adviser to peek at. */
-  private val peeking = AskOne[Target](decisionId, target =>
+  private val peeking = LookupOne[Target](decisionId, target =>
     DecisionOption.AdviserSlot(target.ref))
 
   private def targets(ready: ReadyGame): Vector[Target] = for

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -39,7 +39,7 @@ case object WhisperingLeaves extends PaidAction(WhisperingLeavesCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player who places favor on it. */
-  private val target = AskOne[PlayerId](decisionId, player =>
+  private val target = LookupOne[PlayerId](decisionId, player =>
     DecisionOption.Player(DecisionOptionRef.Player(player)))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,

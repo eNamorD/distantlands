@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.TheBrightBeacon
 import distantlands.model._
@@ -17,7 +17,7 @@ object IntroduceNewcomers:
   val draws: Vector[Int] = Vector(3, 2, 1)
   def suitDecisionId(count: Int): String = s"chronicle.beacon.suit.$count"
   /** The suit to draw `count` from. */
-  private def suit(count: Int) = AskOne[Suit](suitDecisionId(count), suit =>
+  private def suit(count: Int) = LookupOne[Suit](suitDecisionId(count), suit =>
     DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleBeacon)

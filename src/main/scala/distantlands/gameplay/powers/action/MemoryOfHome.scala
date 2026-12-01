@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.model._
 
 object MemoryOfHomeCard extends Denizen(DenizenId("49"), "Memory of Home", Suit.Hearth):
@@ -30,7 +30,7 @@ case object MemoryOfHome extends PaidAction(MemoryOfHomeCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The bank to empty, chosen by its suit. */
-  private val bank = AskOne[Suit](decisionId, suit =>
+  private val bank = LookupOne[Suit](decisionId, suit =>
     DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,

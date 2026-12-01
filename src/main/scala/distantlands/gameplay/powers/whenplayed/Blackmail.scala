@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.action.PawnMoves
 import distantlands.gameplay.powers.targeting.LostTongue
@@ -58,9 +58,9 @@ case object Blackmail extends WhenPlayedPower:
   private val lostTongue = LostTongue
 
   /** The relic to take. */
-  private val demand = AskOne[Target](relicDecisionId, _.option)
+  private val demand = LookupOne[Target](relicDecisionId, _.option)
   /** The holder's answer: `true` gives the favor. Give is offered first. */
-  private val paying = AskOne[Boolean](answerDecisionId, pays =>
+  private val paying = LookupOne[Boolean](answerDecisionId, pays =>
     if pays then DecisionOption.Button(pay, s"Give $Price favor")
     else DecisionOption.Button(handOver, "Hand over the relic"))
   private val answers: Vector[Boolean] = Vector(true, false)

@@ -1,7 +1,7 @@
 package distantlands.gameplay.phases
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.phases.wake.TakeWealthProcedure
@@ -43,7 +43,7 @@ import distantlands.model._
 object PhaseMenu:
   val decisionId: String = "phase.menu"
   /** The option the actor picks, as the entry it queues. */
-  private val pick = AskOne[Offered](decisionId, _.option)
+  private val pick = LookupOne[Offered](decisionId, _.option)
 
   /** One phase's menu: the procedure that asks it, the procedure that ends
     * the phase, which is always its last option, and its words. */

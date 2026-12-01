@@ -2,7 +2,7 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.{AskOne, TurnOrder}
+import distantlands.gameplay.{LookupOne, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LegacyGoals}
@@ -40,7 +40,7 @@ case object Gatekeeper extends ContributingPower:
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
   /** An enemy's legacy to take, with its owner, or `None` to decline. */
-  private def taking(holder: PlayerId) = AskOne[Option[(PlayerId, LegacyId)]](
+  private def taking(holder: PlayerId) = LookupOne[Option[(PlayerId, LegacyId)]](
     decisionId(holder), {
       case Some((_, legacy)) =>
         DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy))

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{AskOne, EffectiveSuit}
+import distantlands.gameplay.{LookupOne, EffectiveSuit}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.model._
 
@@ -45,7 +45,7 @@ case object TwinBrother extends WhenPlayedPower:
   private final case class Candidate(owner: PlayerId, card: DenizenId)
 
   /** The adviser to swap with, or `None` to keep Twin Brother. */
-  private val swapping = AskOne[Option[Candidate]](decisionId, {
+  private val swapping = LookupOne[Option[Candidate]](decisionId, {
     case Some(candidate) =>
       DecisionOption.Denizen(DecisionOptionRef.Denizen(candidate.card))
     case None => DecisionOption.Button(keep, "Keep Twin Brother")

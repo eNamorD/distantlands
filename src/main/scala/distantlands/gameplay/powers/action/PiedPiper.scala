@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.gameplay.actions.AdviserFace
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
@@ -93,7 +93,7 @@ case object PiedPiper extends PaidAction(PiedPiperCard.power)
     ready.game.current.players.filter(_.player != actor)
 
   /** The player Pied Piper moves to, offered by their seat. */
-  private val receiving = AskOne[PlayerState](decisionId, receiver =>
+  private val receiving = LookupOne[PlayerState](decisionId, receiver =>
     DecisionOption.Player(DecisionOptionRef.Player(receiver.player)))
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =

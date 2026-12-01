@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.{AskOne, LookupOne}
 import distantlands.model._
 
 object WhistleCard extends Relic(RelicId("R08"), "Whistle", value = 6, defense = 1):
@@ -33,7 +33,7 @@ case object Whistle extends PaidAction(WhistleCard.power):
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   /** The player whose pawn is pulled. */
-  private val pulling = AskOne[PlayerId](decisionId, target =>
+  private val pulling = LookupOne[PlayerId](decisionId, target =>
     DecisionOption.Player(DecisionOptionRef.Player(target)))
 
   /** The pulled player. Every player is a superset of the players offered. */

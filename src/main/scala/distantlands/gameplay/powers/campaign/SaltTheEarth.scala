@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.model._
 
@@ -37,7 +37,7 @@ case object SaltTheEarth extends DenizenPlan(SaltTheEarthCard,
     * decision. */
   val decisionId: String = CampaignProcedure.decisionPrefix + "salt-the-earth"
   /** The targeted site to salt. */
-  private val salted = AskOne[SiteId](decisionId, site =>
+  private val salted = LookupOne[SiteId](decisionId, site =>
     DecisionOption.Site(DecisionOptionRef.Site(site)))
   private val notes = NoteSet(id)
   override def noteKeys: Vector[NoteKey] = notes.declared

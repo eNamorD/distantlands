@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{AskOne, NoteSupport}
+import distantlands.gameplay.{LookupOne, NoteSupport}
 import distantlands.model._
 
 object CharmingFriendCard extends Denizen(DenizenId("131"), "Charming Friend", Suit.Hearth) with AdviserOnly:
@@ -25,7 +25,7 @@ case object CharmingFriend extends PaidAction(CharmingFriendCard.power):
   val decisionId: String = "power.charming-friend.target"
   val Taken: Int = 1
   /** The player to take a favor from. */
-  private val target = AskOne[PlayerState](decisionId, p =>
+  private val target = LookupOne[PlayerState](decisionId, p =>
     DecisionOption.Player(DecisionOptionRef.Player(p.player)))
   private val notes = NoteSet(id)
   val nobody: NoteKey = notes.key("used.none", Vector(

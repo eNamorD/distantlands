@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{LookupOne, EffectiveSuit, NoteSupport}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -40,7 +40,7 @@ case object BedOfRoots extends PaidAction(BedOfRootsCard.power):
     NotePart.Text(" had no faceup adviser.")))
 
   /** The adviser to bury. */
-  private val burial = AskOne[DenizenState](decisionId, card =>
+  private val burial = LookupOne[DenizenState](decisionId, card =>
     DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id)))
 
   /** The player's faceup denizen advisers, in adviser order. */

@@ -1,7 +1,7 @@
 package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.AskOne
+import distantlands.gameplay.LookupOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.setup.legacies.{SetupLegacyRules, WorldCrafter}
 import distantlands.model._
@@ -86,7 +86,7 @@ object ImperialMaps:
     * worded by `label`. An answer names the option's ref, which the label
     * never changes, so a reader may word the ends by `endLabel`. */
   private[setup] def endChoice(id: String, label: AtlasEnd => String)
-      : AskOne[AtlasEnd] = AskOne(id, end =>
+      : LookupOne[AtlasEnd] = LookupOne(id, end =>
     DecisionOption.Button(AtlasPlacement.endOption(end), label(end)))
 
   /** The end `id`'s answer chose, or Recent when the Atlas held one site

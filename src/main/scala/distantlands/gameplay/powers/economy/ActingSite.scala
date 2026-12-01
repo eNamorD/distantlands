@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.{AskOne, PowerAccess}
+import distantlands.gameplay.{LookupOne, PowerAccess}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution,
   ModifierPicks,
   OfferReason, PowerCtx, Transform}
@@ -95,7 +95,7 @@ object ActingSite:
   val elsewhere: String = "Already acting as if at another site"
   val pickedHere: String = "A modifier you picked is at your pawn site"
   /** The site its user acts as if at. */
-  private val place = AskOne[SiteId](PowerAccess.asIfDecision, site =>
+  private val place = LookupOne[SiteId](PowerAccess.asIfDecision, site =>
     DecisionOption.Site(DecisionOptionRef.Site(site)))
 
   /** The sites in play other than `actor`'s pawn site that hold a card
