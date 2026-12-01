@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object DreamThiefCard extends Denizen(DenizenId("70"), "Dream Thief", Suit.Arcane):
@@ -65,53 +65,62 @@ case object DreamThief extends PaidAction(DreamThiefCard.power):
   yield Slot(owner.player, slot, held.id)
 
   /** The first facedown adviser to swap. */
-  private val firstAdviser = LookupOne[Slot](firstDecisionId, held =>
-    DecisionOption.AdviserSlot(held.ref))
+  private val firstAdviser = AskOne(firstDecisionId, OptionKind.adviserSlot)
   /** Another player's facedown adviser to swap the first with. */
-  private val secondAdviser = LookupOne[Slot](secondDecisionId, held =>
-    DecisionOption.AdviserSlot(held.ref))
+  private val secondAdviser = AskOne(secondDecisionId, OptionKind.adviserSlot)
 
   private def askFirst(ready: ReadyGame, actor: PlayerId,
       source: DecisionOptionRef): Vector[Operation] =
     val found = facedown(ready)
     if found.map(_.owner).distinct.size < 2 then
       Vector(Note(id, _ => PowerSourceRef.of(source).map(nothing(_))))
-    else Vector(firstAdviser.ask(actor, found)(DecisionQuery.ChooseOne(_,
-      heading = Some("Dream Thief: choose a facedown adviser to swap"))))
+    else Vector(firstAdviser.ask(actor, found.map(_.ref))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Dream Thief: choose a facedown adviser to swap"))))
 
   private def first(ready: ReadyGame, pending: PendingTree): Option[Slot] =
-    firstAdviser.chosen(pending.answered, facedown(ready))
-
-  /** The facedown advisers the second question offers. */
-  private def others(ready: ReadyGame, chosen: Slot): Vector[Slot] =
-    facedown(ready).filter(_.owner != chosen.owner)
+    firstAdviser.chosen(pending.answered).flatMap(ref =>
+      facedown(ready).find(_.ref == ref))
 
   private def askSecond(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
     first(ready, pending).toVector.map(chosen => secondAdviser.ask(actor,
-      others(ready, chosen))(DecisionQuery.ChooseOne(_,
+      facedown(ready).filter(_.owner != chosen.owner).map(_.ref))(
+      DecisionQuery.ChooseOne(_,
         heading = Some("Dream Thief: choose another player's facedown " +
           "adviser to swap it with"))))
 
   /** No first answer means fewer than two players held a facedown adviser. */
   private def swap(ready: ReadyGame, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    first(ready, pending) match
+    firstAdviser.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(one) => secondAdviser
-        .required(pending.answered, others(ready, one)).map(other =>
-          Vector(Swap(one.card, PositionedLocation(Location.PlayArea(
-            one.owner)), other.card, PositionedLocation(Location.PlayArea(
-            other.owner)))))
+      case Some(ref) => swapOf(ready, pending, ref)
+
+  private def swapOf(ready: ReadyGame, pending: PendingTree,
+      firstRef: DecisionOptionRef.AdviserSlot)
+      : Either[OathViolation, Vector[CoreOperation]] =
+    for
+      one <- facedown(ready).find(_.ref == firstRef).toRight(OathViolation
+        .InvalidEventOrder(s"${firstRef.wireId} is not a facedown adviser"))
+      answered <- secondAdviser.required(pending.answered)
+      other <- facedown(ready).find(held => held.ref == answered &&
+        held.owner != one.owner).toRight(OathViolation.InvalidEventOrder(
+          s"${answered.wireId} is not another player's facedown adviser"))
+    yield Vector(Swap(one.card, PositionedLocation(Location.PlayArea(
+      one.owner)), other.card, PositionedLocation(Location.PlayArea(
+      other.owner))))
 
   /** The two cards, read where they stood before the swap. No answer means
     * nothing could be swapped, whose line the first `Branch` already wrote. */
   private def swappedNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
+    firstRef <- firstAdviser.chosen(states.answered)
+    secondRef <- secondAdviser.chosen(states.answered)
     step <- states.previous
-    one <- firstAdviser.chosen(states.answered, facedown(step._1))
-    other <- secondAdviser.chosen(states.answered, facedown(step._1))
+    one <- facedown(step._1).find(_.ref == firstRef)
+    other <- facedown(step._1).find(_.ref == secondRef)
   yield swapped(card, NoteArg.Player(actor), NoteArg.Player(one.owner),
     NoteArg.Card(one.card), NoteArg.Player(other.owner),
     NoteArg.Card(other.card))

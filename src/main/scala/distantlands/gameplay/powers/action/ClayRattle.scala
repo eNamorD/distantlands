@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object ClayRattleCard extends Relic(RelicId("R47"), "Clay Rattle", value = 45, defense = 2):
@@ -34,16 +34,17 @@ case object ClayRattle extends PaidAction(ClayRattleCard.power):
     SearchSource.WorldDeck +: Region.all.map(SearchSource.RegionalDiscard(_))
 
   /** The pile to shuffle. */
-  private val shuffling = LookupOne[SearchSource](decisionId, SearchSource.option)
+  private val shuffling = AskOne(decisionId, OptionKind(SearchSource.option,
+    Function.unlift(SearchSource.fromRef)))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector(
     shuffling.ask(player, piles)(DecisionQuery.ChooseOne(_,
       heading = Some("Clay Rattle: shuffle a pile"))),
-    Branch((_, pending) => shuffling.chosen(pending.answered, piles).toVector
+    Branch((_, pending) => shuffling.chosen(pending.answered).toVector
       .map(source => Shuffle(ShufflePile.Search(source)))),
     Note(id, states => for
       card <- PowerSourceRef.of(source)
-      pile <- shuffling.chosen(states.answered, piles)
+      pile <- shuffling.chosen(states.answered)
     yield shuffled(card, NoteArg.Player(player), NoteArg.Pile(pile))))))

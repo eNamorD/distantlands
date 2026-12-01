@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.model._
 
 object FirebrandCard extends Denizen(DenizenId("233"), "Firebrand", Suit.Hearth):
@@ -26,12 +26,8 @@ case object Firebrand extends PaidAction(FirebrandCard.power):
   val Moved: Int = 1
   val burn: DecisionOptionRef.Button = DecisionOptionRef.Button("burn")
   /** The bank to add favor from, or `None` to burn from the banner. */
-  private val firing = LookupOne[Option[Suit]](decisionId, {
-    case Some(suit) =>
-      DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))
-    case None => DecisionOption.Button(burn,
-      "Burn 1 favor from the People's Favor")
-  })
+  private val firing = AskOne(decisionId, OptionKind.favorBank.orButton(burn,
+    "Burn 1 favor from the People's Favor"))
   private val notes = NoteSet(id)
   /** "{Red} moved {1 favor} from {the Order bank} to the {People's Favor}." */
   val moved: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -77,7 +73,7 @@ case object Firebrand extends PaidAction(FirebrandCard.power):
   private def chosen(ready: ReadyGame, pending: PendingTree)
       : Option[Option[Suit]] = options(ready) match
     case Vector(only) => Some(only)
-    case found => firing.chosen(pending.answered, found)
+    case _ => firing.chosen(pending.answered)
 
   private def effect(ready: ReadyGame, pending: PendingTree,
       player: PlayerId): Vector[CoreOperation] = chosen(ready, pending) match

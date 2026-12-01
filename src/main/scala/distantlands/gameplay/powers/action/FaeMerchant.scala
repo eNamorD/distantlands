@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powers.{PlayerFacts, RelicDraws}
 import distantlands.model._
 
@@ -31,8 +31,7 @@ object FaeMerchantCard extends Denizen(DenizenId("180"), "Fae Merchant", Suit.Be
 case object FaeMerchant extends PaidAction(FaeMerchantCard.power):
   val decisionId: String = "fae-merchant.relic"
   /** The relic to put on the bottom of the relic deck. */
-  private val returning = LookupOne[RelicState](decisionId, relic =>
-    DecisionOption.Relic(DecisionOptionRef.Relic(relic.id)))
+  private val returning = AskOne(decisionId, OptionKind.relic)
   private val notes = NoteSet(id)
   val returned: NoteKey = notes.key("returned", Vector(NotePart.Arg(0),
     NotePart.Text(" put "), NotePart.Arg(1),
@@ -64,15 +63,19 @@ case object FaeMerchant extends PaidAction(FaeMerchantCard.power):
   yield returned(card, NoteArg.Player(player), NoteArg.Card(relic))
 
   /** The relics the player holds, in play-area order. */
-  private def held(state: ReadyGame, player: PlayerId): Vector[RelicState] =
+  private def held(state: ReadyGame, player: PlayerId): Vector[RelicId] =
     PlayerFacts.player(state, player).toOption.toVector.flatMap(_.relics)
+      .map(_.id)
 
   /** Buries the chosen relic. No answer means the search left the decision
     * no relic to offer, so nothing goes back. */
   private def putBack(state: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PlayerFacts.player(state, player).map(holder => returning
-      .chosen(pending.answered, holder.relics).toVector.flatMap(relic =>
-        Bury.standard(BuryableCard.Relic(relic.id),
-          PositionedLocation(Location.PlayArea(player)), None, 0,
-          relic.tokens.secrets, player)))
+    val chosen = returning.chosen(pending.answered)
+    PlayerFacts.player(state, player).map(holder => chosen.toVector.flatMap {
+      id =>
+        val secrets = holder.relics.find(_.id == id).fold(0)(_.tokens.secrets)
+        Bury.standard(BuryableCard.Relic(id),
+          PositionedLocation(Location.PlayArea(player)), None, 0, secrets,
+          player)
+    })

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{AskOne, LookupOne, SiteRulers}
+import distantlands.gameplay.{AskOne, OptionKind, SiteRulers}
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
@@ -58,12 +58,8 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
         Imperials.isImperial(ready, state.player))
 
   /** Where the warbands go: an Imperial site, or an Imperial's board. */
-  private val destination = LookupOne[Either[SiteId, PlayerId]](
-    destinationDecisionId, {
-      case Left(other) => DecisionOption.Site(DecisionOptionRef.Site(other))
-      case Right(board) =>
-        DecisionOption.Player(DecisionOptionRef.Player(board))
-    })
+  private val destination = AskOne(destinationDecisionId,
+    OptionKind.site.or(OptionKind.player))
 
   /** Where the warbands at `site` may go. */
   private def destinations(ready: ReadyGame, site: SiteId)
@@ -101,16 +97,14 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
         Branch((live, _) => Vector(destination.ask(player,
           destinations(live, site))(DecisionQuery.ChooseOne(_,
             heading = Some("Imperial Seal: move them where?"))))),
-        BuildOps((live, pending) => moved(live, site, pending),
-          required = true),
+        BuildOps((_, pending) => moved(site, pending), required = true),
         Note(id, movedNote(_, site, source), covers = true))))
 
-  private def moved(ready: ReadyGame, site: SiteId, pending: PendingTree)
+  private def moved(site: SiteId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
     count <- PowerAnswers.amount(pending, countDecisionId)
       .toRight(AskOne.missing(countDecisionId))
-    chosen <- destination.required(pending.answered,
-      destinations(ready, site))
+    chosen <- destination.required(pending.answered)
     to = chosen.fold(Location.Site(_), Location.PlayArea(_))
   yield Vector(Move(Piece.Warbands(ForceKind.Imperial, count),
     PositionedLocation(Location.Site(site)), PositionedLocation(to)))
@@ -122,7 +116,7 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
     (before, _) <- states.previous
     count = imperialAt(before, site) - imperialAt(states.now, site)
     if count > 0
-    to <- destination.chosen(states.answered, destinations(before, site))
+    to <- destination.chosen(states.answered)
   yield to match
     case Left(other) =>
       toSite(card, NoteArg.Number(count), NoteArg.Site(other))

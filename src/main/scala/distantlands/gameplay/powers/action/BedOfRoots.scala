@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.{LookupOne, EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport, OptionKind}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -40,8 +40,7 @@ case object BedOfRoots extends PaidAction(BedOfRootsCard.power):
     NotePart.Text(" had no faceup adviser.")))
 
   /** The adviser to bury. */
-  private val burial = LookupOne[DenizenState](decisionId, card =>
-    DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id)))
+  private val burial = AskOne(decisionId, OptionKind.denizen)
 
   /** The player's faceup denizen advisers, in adviser order. */
   private def candidates(ready: ReadyGame, player: PlayerId)
@@ -60,7 +59,7 @@ case object BedOfRoots extends PaidAction(BedOfRootsCard.power):
     Note(this.id, buriedNote(_, player, source), covers = true))))
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
-    Vector(burial.ask(player, candidates(ready, player))(
+    Vector(burial.ask(player, candidates(ready, player).map(_.id))(
       DecisionQuery.ChooseOne(_,
         heading = Some("Bed of Roots: bury one of your faceup advisers to " +
           "gain 2 secrets"))).copy(passWhenEmpty = true))
@@ -69,11 +68,15 @@ case object BedOfRoots extends PaidAction(BedOfRootsCard.power):
   private def bury(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    burial.chosen(pending.answered, candidates(ready, player)) match
+    burial.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(chosen) =>
-        val suit = EffectiveSuit.of(catalog, ready, chosen.id)
+      case Some(card) =>
         for
+          chosen <- candidates(ready, player).find(_.id == card)
+            .toRight(OathViolation.InvalidEventOrder(
+              s"${DecisionOptionRef.Denizen(card).wireId} is not a faceup " +
+                "adviser Bed of Roots can bury"))
+          suit = EffectiveSuit.of(catalog, ready, chosen.id)
           _ <- Either.cond(chosen.tokens.favor == 0 || suit.isDefined, (),
             OathViolation.InvalidEventOrder(
               s"no suit is known for ${chosen.id.value}"))

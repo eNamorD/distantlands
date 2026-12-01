@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.{LookupOne, EffectiveSuit}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.gameplay.actions.{BannerRules, CardPlay}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.powers.banner.CardPowerBanners
@@ -47,27 +47,20 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
     "Armed Mob: discard a faceup adviser of which player?"
   val noAdviser: String = "No faceup adviser to discard"
 
-  /** The adviser question's heading, for the player's own advisers or the
-    * banner holder's. */
   /** The adviser to discard. */
-  private val adviser = LookupOne[DenizenId](decisionId, card =>
-    DecisionOption.Denizen(DecisionOptionRef.Denizen(card)))
+  private val adviser = AskOne(decisionId, OptionKind.denizen)
 
   /** The target whose adviser to discard, unavailable while they have no
     * faceup adviser in `ready`. The option's ref is the player's either
     * way, so any state reads the answer. */
-  private def whose(ready: ReadyGame) = LookupOne[PlayerId](playerDecisionId,
-    owner =>
-      val option = DecisionOption.Player(DecisionOptionRef.Player(owner))
+  private def whose(ready: ReadyGame) = AskOne(playerDecisionId,
+    OptionKind.player.shownAs((owner, option) =>
       if candidates(ready, owner).nonEmpty then option
       else DecisionOption.Unavailable(option,
-        OptionReason.Written(noAdviser)))
+        OptionReason.Written(noAdviser))))
 
-  /** Every seated player: a superset of the targets, for reading the
-    * player answer. */
-  private def seated(ready: ReadyGame): Vector[PlayerId] =
-    ready.game.current.players.map(_.player)
-
+  /** The adviser question's heading, for the player's own advisers or the
+    * banner holder's. */
   def adviserHeading(own: Boolean): String =
     if own then "Armed Mob: discard one of your faceup advisers"
     else "Armed Mob: discard a faceup adviser of the Darkest Secret's holder"
@@ -143,7 +136,7 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
     * target. */
   private def owner(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Option[PlayerId] =
-    whose(ready).chosen(pending.answered, seated(ready)) match
+    whose(ready).chosen(pending.answered) match
       case Some(chosen) => Some(chosen)
       case None => targets(ready, actor) match
         case Vector(only) => Some(only)
@@ -153,19 +146,21 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
   private def discard(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    (for
-      target <- owner(ready, actor, pending)
-      offered = candidates(ready, target)
-      id <- adviser.chosen(pending.answered, offered.map(_.id))
-      chosen <- offered.find(_.id == id)
-    yield discardOf(catalog, ready, actor, target, chosen))
-      .getOrElse(Right(Vector.empty))
+    adviser.chosen(pending.answered) match
+      case None => Right(Vector.empty)
+      case Some(card) => discardOf(catalog, ready, actor, pending, card)
 
   private def discardOf(catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId, target: PlayerId,
-      chosen: DenizenState)
+      ready: ReadyGame, actor: PlayerId,
+      pending: PendingTree, card: DenizenId)
       : Either[OathViolation, Vector[CoreOperation]] =
     for
+      target <- owner(ready, actor, pending).toRight(
+        OathViolation.InvalidEventOrder("no player is an Armed Mob target"))
+      chosen <- candidates(ready, target).find(_.id == card)
+        .toRight(OathViolation.InvalidEventOrder(
+          s"${DecisionOptionRef.Denizen(card).wireId} is not an adviser " +
+            "Armed Mob can discard"))
       suit <- EffectiveSuit.of(catalog, ready, chosen.id)
         .toRight(OathViolation.UnknownWorldCard(chosen.id))
       region <- ready.game.current.pawnSite(actor)
@@ -180,22 +175,15 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
   private def discardedNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).flatMap(card =>
-      adviser.chosen(states.answered, advisersBefore(states)) match
+      adviser.chosen(states.answered) match
         case Some(chosen) => discardedLine(states, actor, card, chosen)
         case None => Some(unansweredLine(states, actor, card)))
-
-  /** Every player's advisers before the discard: a superset of the
-    * advisers offered, for reading the adviser answer. */
-  private def advisersBefore(states: NoteStates): Vector[DenizenId] =
-    states.previous.toVector.flatMap((before, _) =>
-      before.game.current.players.flatMap(_.advisers.collect {
-        case card: DenizenState => card.id }))
 
   /** Why nothing was discarded: no target, a target with nothing to lose,
     * or two such targets. */
   private def unansweredLine(states: NoteStates, actor: PlayerId,
       card: PowerSourceRef): LogNote =
-    whose(states.now).chosen(states.answered, seated(states.now)) match
+    whose(states.now).chosen(states.answered) match
       case Some(chosen) => bare(card, NoteArg.Player(chosen))
       case None => targets(states.now, actor) match
         case Vector() => nobody(card)

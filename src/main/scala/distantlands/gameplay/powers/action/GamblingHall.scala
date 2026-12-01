@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.dice.RollStep
 import distantlands.model._
 
@@ -31,8 +31,7 @@ case object GamblingHall extends PaidAction(GamblingHallCard.power):
   val pool: PoolKey = PoolKey("gambling-hall")
   val decisionId: String = "gambling-hall.bank"
   /** The bank to gain favor from. */
-  private val bank = LookupOne[Suit](decisionId, suit =>
-    DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit)))
+  private val bank = AskOne(decisionId, OptionKind.favorBank)
 
   /** Its own line: the roll and its total, in place of "Used Gambling Hall"
     * and the generic "Rolled" line. */
@@ -63,7 +62,7 @@ case object GamblingHall extends PaidAction(GamblingHallCard.power):
     for
       card <- PowerSourceRef.of(source)
       step <- states.previous
-      suit <- bank.chosen(states.answered, Suit.all)
+      suit <- bank.chosen(states.answered)
       amount = NoteSupport.favor(step, player)
       if amount > 0
     yield NoteSupport.toBank(step, player)(gained(card,
@@ -84,7 +83,6 @@ case object GamblingHall extends PaidAction(GamblingHallCard.power):
       : Either[OathViolation, Vector[CoreOperation]] =
     val total = RollResults.score(state, pool)
     if total <= 0 then Right(Vector.empty)
-    else bank.chosen(pending.answered, Suit.all).toRight(
+    else bank.chosen(pending.answered).toRight(
       OathViolation.InvalidEventOrder("no Gambling Hall bank is recorded"))
-      .map(suit =>
-      Vector(Gain.Favor(player, suit, total)))
+      .map(suit => Vector(Gain.Favor(player, suit, total)))
