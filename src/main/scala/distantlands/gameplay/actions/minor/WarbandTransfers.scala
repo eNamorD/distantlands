@@ -1,5 +1,6 @@
 package distantlands.gameplay.actions.minor
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.{ImperialLaws, ProcedureNotes}
 import distantlands.model._
@@ -53,7 +54,7 @@ object WarbandTransfers:
 
   val build: MinorActionProcedures.Build = (_, ready, actor, args) =>
     for
-      _ <- MinorActionProcedures.started(args, ActionRef.TransferWarbands)
+      _ <- ProcedureStart.noSelection(ActionRef.TransferWarbands.key, args)
       _ <- Either.cond(Imperials.isImperial(ready, actor), (),
         MinorActionUnavailable("Only an Imperial player transfers warbands"))
       _ <- Either.cond(partners(ready, actor).nonEmpty, (),

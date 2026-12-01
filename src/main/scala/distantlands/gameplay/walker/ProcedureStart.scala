@@ -10,4 +10,5 @@ object ProcedureStart:
     * of the refusal, "the World" or "search". */
   def noSelection(name: String, args: Vector[DecisionOptionRef])
       : Either[OathViolation, Unit] = Either.cond(args.isEmpty, (),
-    OathViolation.InvalidEventOrder(s"$name takes no start selection"))
+    OathViolation.InvalidEventOrder(s"$name takes no start selection, got " +
+      args.map(ref => s"${ref.kind}/${ref.wireId}").mkString(", ")))

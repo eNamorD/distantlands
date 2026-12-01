@@ -1,5 +1,6 @@
 package distantlands.gameplay.phases.rest
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
 import distantlands.gameplay.EmpireEndings
@@ -78,8 +79,7 @@ object ArbiterStep:
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
     for
-      _ <- Either.cond(args.isEmpty, (), OathViolation.InvalidEventOrder(
-        "Arbiter's step selects nothing"))
+      _ <- ProcedureStart.noSelection("Arbiter's step", args)
       holder <- due(state).toRight(OathViolation.InvalidEventOrder(
         "no Arbiter's step is due"))
     yield

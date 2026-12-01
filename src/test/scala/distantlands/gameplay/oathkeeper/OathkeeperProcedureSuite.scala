@@ -136,5 +136,5 @@ class OathkeeperProcedureSuite extends munit.FunSuite:
     assertEquals(OathkeeperProcedure.build(catalog,
       Table.start.warbandsAt(DunesSite, p3, 1).ready, p1,
       Vector(DecisionOptionRef.Site(AncientCitySite.id))),
-      Left(OathViolation.InvalidEventOrder("the Oathkeeper procedure selects " +
-        "nothing, got site/site:ancient-city")))
+      Left(OathViolation.InvalidEventOrder("the Oathkeeper procedure takes no " +
+        "start selection, got site/site:ancient-city")))

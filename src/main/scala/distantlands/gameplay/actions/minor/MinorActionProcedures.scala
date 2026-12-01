@@ -1,12 +1,13 @@
 package distantlands.gameplay.actions.minor
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.actions.{ImperialLaws, ProcedureNotes,
   VowOfWanderingRule}
 import distantlands.model._
-import distantlands.model.OathViolation.{InvalidEventOrder,
-  MinorActionUnavailable, PawnSiteMissing}
+import distantlands.model.OathViolation.{MinorActionUnavailable,
+  PawnSiteMissing}
 
 /** The three minor actions that were legacy commands (walker-driven game
   * loop design, "The minor actions"): Peek Site Relics, Reveal Owned Relic
@@ -61,7 +62,7 @@ object MinorActionProcedures:
 
   val buildPeek: Build = (_, ready, actor, args) =>
     for
-      _ <- started(args, ActionRef.PeekSiteRelics)
+      _ <- ProcedureStart.noSelection(ActionRef.PeekSiteRelics.key, args)
       site <- pawnSite(ready, actor)
       _ <- Either.cond(site.relics.nonEmpty, (),
         MinorActionUnavailable("the pawn's site has no relics"))
@@ -71,7 +72,7 @@ object MinorActionProcedures:
 
   val buildReveal: Build = (_, ready, actor, args) =>
     for
-      _ <- started(args, ActionRef.RevealOwnedRelic)
+      _ <- ProcedureStart.noSelection(ActionRef.RevealOwnedRelic.key, args)
       _ <- Either.cond(facedownRelics(ready, actor).nonEmpty, (),
         MinorActionUnavailable("no facedown relic to reveal"))
     yield revealTree(ready, actor)
@@ -81,7 +82,7 @@ object MinorActionProcedures:
 
   val buildMove: Build = (_, ready, actor, args) =>
     for
-      _ <- started(args, ActionRef.MoveWarbands)
+      _ <- ProcedureStart.noSelection(ActionRef.MoveWarbands.key, args)
       _ <- pawnSite(ready, actor)
       blocked = Vector(toSite, toBoard).flatMap(way =>
         most(ready, actor, way).left.toOption)
@@ -286,10 +287,3 @@ object MinorActionProcedures:
       .flatMap(_ => sitedPawn(ready, actor).map(_._2).toRight(
         MinorActionUnavailable("pawn site is not in play")))
 
-  /** The legacy handler's gate: a start takes no selection. Foundation
-    * faces gate nothing here. */
-  private[minor] def started(args: Vector[DecisionOptionRef],
-      action: ActionRef): Either[OathViolation, Unit] =
-    Either.cond(args.isEmpty, (), InvalidEventOrder(
-      s"walker procedure ${action.key} takes no start selection, got " +
-        args.map(_.kind).mkString(", ")))
