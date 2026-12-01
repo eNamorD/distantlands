@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, EffectiveSuit}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.model._
 
 object HonorGuardCard extends Denizen(DenizenId("251"), "Honor Guard", Suit.Order) with AdviserOnly:
@@ -49,9 +49,8 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
 
   private final case class Candidate(owner: PlayerId, card: DenizenState)
 
-  /** The faceup adviser to bury, with its owner. */
-  private val burial = LookupOne[Candidate](decisionId, c =>
-    DecisionOption.Denizen(DecisionOptionRef.Denizen(c.card.id)))
+  /** The faceup adviser to bury. */
+  private val burial = AskOne(decisionId, OptionKind.denizen)
 
   private def ordered(catalog: ExecutableCatalog,
       ready: ReadyGame, owner: PlayerState): Boolean =
@@ -76,23 +75,27 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     candidates(catalog, ready, actor) match
       case Vector() => Vector.empty
-      case found => Vector(burial.ask(actor, found)(DecisionQuery.ChooseOne(_,
-        heading = Some("Honor Guard: bury a faceup adviser of a player at " +
-          "your site with no Order adviser"))))
+      case found => Vector(burial.ask(actor, found.map(_.card.id))(
+        DecisionQuery.ChooseOne(_,
+          heading = Some("Honor Guard: bury a faceup adviser of a player " +
+            "at your site with no Order adviser"))))
 
   /** No answer means no adviser could be buried. */
   private def bury(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    burial.chosen(pending.answered, candidates(catalog, ready, actor)) match
+    burial.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(chosen) => buryOf(catalog, ready, actor, chosen)
+      case Some(card) => buryOf(catalog, ready, actor, card)
 
   private def buryOf(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
-      chosen: Candidate): Either[OathViolation, Vector[CoreOperation]] =
-    val suit = EffectiveSuit.of(catalog, ready, chosen.card.id)
+      card: DenizenId): Either[OathViolation, Vector[CoreOperation]] =
     for
+      chosen <- candidates(catalog, ready, actor).find(_.card.id == card)
+        .toRight(OathViolation.InvalidEventOrder(
+          s"${card.value} is not an adviser Honor Guard can bury"))
+      suit = EffectiveSuit.of(catalog, ready, chosen.card.id)
       _ <- Either.cond(chosen.card.tokens.favor == 0 || suit.isDefined, (),
         OathViolation.InvalidEventOrder(
           s"no suit is known for ${chosen.card.id.value}"))
@@ -104,9 +107,15 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
   private def buriedNote(catalog: ExecutableCatalog,
       states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
-    PowerSourceRef.of(source).map(card => (for
-      (before, _) <- states.previous
-      chosen <- burial.chosen(states.answered,
-        candidates(catalog, before, actor))
-    yield buried(card, NoteArg.Player(actor), NoteArg.Card(chosen.card.id),
-      NoteArg.Player(chosen.owner))).getOrElse(spared(card)))
+    PowerSourceRef.of(source).flatMap(card =>
+      burial.chosen(states.answered) match
+        case None => Some(spared(card))
+        case Some(chosen) => buriedLine(catalog, states, actor, card, chosen))
+
+  private def buriedLine(catalog: ExecutableCatalog,
+      states: NoteStates, actor: PlayerId,
+      card: PowerSourceRef, chosen: DenizenId): Option[LogNote] = for
+    step <- states.previous
+    found <- candidates(catalog, step._1, actor).find(_.card.id == chosen)
+  yield buried(card, NoteArg.Player(actor), NoteArg.Card(found.card.id),
+    NoteArg.Player(found.owner))

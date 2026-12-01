@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.model._
 
 object CharmingFriendCard extends Denizen(DenizenId("131"), "Charming Friend", Suit.Hearth) with AdviserOnly:
@@ -25,8 +25,7 @@ case object CharmingFriend extends PaidAction(CharmingFriendCard.power):
   val decisionId: String = "power.charming-friend.target"
   val Taken: Int = 1
   /** The player to take a favor from. */
-  private val target = LookupOne[PlayerState](decisionId, p =>
-    DecisionOption.Player(DecisionOptionRef.Player(p.player)))
+  private val target = AskOne(decisionId, OptionKind.player)
   private val notes = NoteSet(id)
   val nobody: NoteKey = notes.key("used.none", Vector(
     NotePart.Text("No player could be robbed.")))
@@ -48,9 +47,7 @@ case object CharmingFriend extends PaidAction(CharmingFriendCard.power):
   private def charmNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).map(card =>
-      // Every player now: a superset of the players offered.
-      target.chosen(states.answered, states.now.game.current.players).map(
-        _.player) match
+      target.chosen(states.answered) match
         case Some(target) =>
           val amount = states.previous.fold(0)(NoteSupport.favor(_, actor))
           if amount > 0 then NoteSupport.toBank(states, actor)(
@@ -63,15 +60,21 @@ case object CharmingFriend extends PaidAction(CharmingFriendCard.power):
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     val found = PawnMoves.othersAtSite(ready, actor)
     if found.isEmpty then Vector.empty
-    else Vector(target.ask(actor, found)(DecisionQuery.ChooseOne(_,
-      heading = Some(
+    else Vector(target.ask(actor, found.map(_.player))(
+      DecisionQuery.ChooseOne(_, heading = Some(
         "Charming Friend: take a favor from a player at your site"))))
 
   private def charm(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
     val found = PawnMoves.othersAtSite(ready, actor)
     if found.isEmpty then Right(Vector.empty)
-    else target.required(pending.answered, found).map(target =>
+    else for
+      chosen <- target.required(pending.answered)
+      target <- found.find(_.player == chosen)
+        .toRight(OathViolation.InvalidEventOrder(
+          s"${DecisionOptionRef.Player(chosen).wireId} is not a legal " +
+            "Charming Friend target"))
+    yield
       if target.board.favor == 0 then Vector.empty
       else Vector(Take(Piece.Favor(Taken), actor,
-        Location.PlayArea(target.player), Location.PlayArea(actor))))
+        Location.PlayArea(target.player), Location.PlayArea(actor)))

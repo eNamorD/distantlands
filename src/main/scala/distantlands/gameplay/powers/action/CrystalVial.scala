@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{LookupOne, EffectiveSuit}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.model._
 
 object CrystalVialCard extends Relic(RelicId("R21"), "Crystal Vial", value = 71, defense = 1):
@@ -29,11 +29,27 @@ case object CrystalVial extends PaidAction(CrystalVialCard.power):
   val buried: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
     NotePart.Text(" buried "), NotePart.Arg(1), NotePart.Text(".")))
 
-  private[action] final case class Candidate(option: DecisionOption,
-      card: BuryableCard, from: Location, tokens: Tokens)
+  private[action] final case class Candidate(card: BuryableCard,
+      from: Location, tokens: Tokens)
 
-  /** The card to bury. */
-  private val burial = LookupOne[Candidate](decisionId, _.option)
+  /** The card to bury, offered by its own reference. */
+  private val burial = AskOne(decisionId, OptionKind[BuryableCard](
+    {
+      case BuryableCard.Denizen(id) =>
+        DecisionOption.Denizen(DecisionOptionRef.Denizen(id))
+      case BuryableCard.Vision(id) =>
+        DecisionOption.Vision(DecisionOptionRef.Vision(id))
+      case BuryableCard.Edifice(id) =>
+        DecisionOption.Edifice(DecisionOptionRef.Edifice(id))
+      case BuryableCard.Relic(id) =>
+        DecisionOption.Relic(DecisionOptionRef.Relic(id))
+    },
+    {
+      case DecisionOptionRef.Denizen(id) => BuryableCard.Denizen(id)
+      case DecisionOptionRef.Vision(id) => BuryableCard.Vision(id)
+      case DecisionOptionRef.Edifice(id) => BuryableCard.Edifice(id)
+      case DecisionOptionRef.Relic(id) => BuryableCard.Relic(id)
+    }))
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
@@ -49,35 +65,32 @@ case object CrystalVial extends PaidAction(CrystalVialCard.power):
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
     step <- states.previous
-    chosen <- burial.chosen(states.answered, candidates(step._1, actor))
-  yield buried(card, NoteArg.Player(actor), NoteArg.Card(chosen.card.id))
+    chosen <- burial.chosen(states.answered)
+    if candidates(step._1, actor).exists(_.card == chosen)
+  yield buried(card, NoteArg.Player(actor), NoteArg.Card(chosen.id))
 
   private def candidates(ready: ReadyGame, actor: PlayerId): Vector[Candidate] =
     val current = ready.game.current
     val advisers = current.player(actor).toVector
       .flatMap(_.advisers.map {
-        case d: DenizenState => Candidate(
-          DecisionOption.Denizen(DecisionOptionRef.Denizen(d.id)),
-          BuryableCard.Denizen(d.id), Location.PlayArea(actor), d.tokens)
-        case v: VisionState => Candidate(
-          DecisionOption.Vision(DecisionOptionRef.Vision(v.id)),
-          BuryableCard.Vision(v.id), Location.PlayArea(actor), Tokens.empty)
+        case d: DenizenState => Candidate(BuryableCard.Denizen(d.id),
+          Location.PlayArea(actor), d.tokens)
+        case v: VisionState => Candidate(BuryableCard.Vision(v.id),
+          Location.PlayArea(actor), Tokens.empty)
       })
     val here = ready.game.current.pawnSite(actor).toVector.flatMap(site =>
       current.map.sites.get(site).toVector.flatMap(_.denizens.map {
-        case d: DenizenState => Candidate(
-          DecisionOption.Denizen(DecisionOptionRef.Denizen(d.id)),
-          BuryableCard.Denizen(d.id), Location.Site(site), d.tokens)
-        case e: EdificeState => Candidate(
-          DecisionOption.Edifice(DecisionOptionRef.Edifice(e.id)),
-          BuryableCard.Edifice(e.id), Location.Site(site), e.tokens)
+        case d: DenizenState => Candidate(BuryableCard.Denizen(d.id),
+          Location.Site(site), d.tokens)
+        case e: EdificeState => Candidate(BuryableCard.Edifice(e.id),
+          Location.Site(site), e.tokens)
       }))
     advisers ++ here
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     val found = candidates(ready, actor)
     if found.isEmpty then Vector.empty
-    else Vector(burial.ask(actor, found)(DecisionQuery.ChooseOne(_,
+    else Vector(burial.ask(actor, found.map(_.card))(DecisionQuery.ChooseOne(_,
       heading = Some(
         "Crystal Vial: bury an adviser of yours or a card at your site"))))
 
@@ -87,7 +100,10 @@ case object CrystalVial extends PaidAction(CrystalVialCard.power):
     val found = candidates(ready, actor)
     if found.isEmpty then Right(Vector.empty)
     else for
-      chosen <- burial.required(pending.answered, found)
+      buried <- burial.required(pending.answered)
+      chosen <- found.find(_.card == buried).toRight(OathViolation
+        .InvalidEventOrder(
+          s"${buried.id.value} is not a card the Vial can bury"))
       suit = EffectiveSuit.of(catalog, ready, chosen.card.id)
       _ <- Either.cond(chosen.tokens.favor == 0 || suit.isDefined, (),
         OathViolation.InvalidEventOrder(

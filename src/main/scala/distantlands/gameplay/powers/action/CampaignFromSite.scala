@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.model._
@@ -48,11 +48,9 @@ abstract class CampaignFromSite(power: PrintedPower, card: DenizenId)
         heading = Some(s"$name: choose the site to campaign at"),
         confirmVerb = Some("Campaign at")))
       .copy(passWhenEmpty = true))),
-    Branch((live, pending) => origin()
-      .chosen(pending.answered, inPlay(live)).toVector.map(site =>
-        QueueProcedure(entry(player, site), atFront = true))),
-    Note(id, states => origin().chosen(states.answered, inPlay(states.now))
-      .map(site =>
+    Branch((_, pending) => origin().chosen(pending.answered).toVector
+      .map(site => QueueProcedure(entry(player, site), atFront = true))),
+    Note(id, states => origin().chosen(states.answered).map(site =>
         campaignAt(PowerSourceRef.Card(card), NoteArg.Site(site)))))))
 
   override def refusal(catalog: ExecutableCatalog, ready: ReadyGame,
@@ -71,14 +69,9 @@ abstract class CampaignFromSite(power: PrintedPower, card: DenizenId)
     * `refusal` gives. The answer names the site either way, so a reader
     * passes no reason. */
   private def origin(refusal: SiteId => Option[String] = _ => None) =
-    LookupOne[SiteId](siteDecisionId, site =>
-      val shown = DecisionOption.Site(DecisionOptionRef.Site(site))
+    AskOne(siteDecisionId, OptionKind.site.shownAs((site, shown) =>
       refusal(site).fold[DecisionOption](shown)(reason =>
-        DecisionOption.Unavailable(shown, OptionReason.Written(reason))))
-
-  /** Every site in play: a superset of `sites`, for reading the answer. */
-  private def inPlay(ready: ReadyGame): Vector[SiteId] =
-    ready.game.current.map.inPlay
+        DecisionOption.Unavailable(shown, OptionReason.Written(reason)))))
 
 object CampaignFromSite:
   /** Why a site's Campaign would not start, in the player's words, about

@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.LookupOne
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object ConvoysCard extends Denizen(DenizenId("151"), "Convoys", Suit.Nomad) with SiteOnly:
@@ -39,9 +39,9 @@ case object Convoys extends PaidAction(ConvoysCard.power):
     DecisionOptionRef.Button(region.key)
 
   /** The region whose pile to move. */
-  private val moving = LookupOne[Region](decisionId, region =>
-    DecisionOption.Button(ref(region),
-      s"Move the ${SearchSource.name(pile(region))}"))
+  private val moving = AskOne(decisionId, OptionKind.buttons(
+    Region.all.map(region => (region, ref(region),
+      s"Move the ${SearchSource.name(pile(region))}"))*))
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
@@ -70,7 +70,9 @@ case object Convoys extends PaidAction(ConvoysCard.power):
   private def move(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
     to <- home(ready, actor).toRight(OathViolation.PawnSiteMissing(actor))
-    from <- moving.required(pending.answered, others(ready, actor))
+    from <- moving.chosen(pending.answered)
+      .filter(others(ready, actor).contains)
+      .toRight(AskOne.missing(decisionId))
   yield ready.game.current.commonCards.discard(from).map(card => Move(
     Piece.Card(card), PositionedLocation(Location.RegionalDiscard(from)),
     PositionedLocation(Location.RegionalDiscard(to), StackPosition.Top)))
@@ -79,6 +81,6 @@ case object Convoys extends PaidAction(ConvoysCard.power):
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
     to <- home(states.now, actor)
-    // Every region: a superset of the regions offered.
-    from <- moving.chosen(states.answered, Region.all)
+    from <- moving.chosen(states.answered)
+      .filter(others(states.now, actor).contains)
   yield moved(card, NoteArg.Pile(pile(from)), NoteArg.Pile(pile(to)))

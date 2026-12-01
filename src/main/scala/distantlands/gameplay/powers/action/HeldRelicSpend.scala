@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
@@ -24,8 +24,7 @@ import distantlands.model._
 final class HeldRelicSpend(decisionId: String, heading: String,
     spend: (ReadyGame, PlayerId, RelicState) => Vector[CoreOperation]):
   /** The held relic to spend. */
-  private val spending = LookupOne[RelicState](decisionId, relic =>
-    DecisionOption.Relic(DecisionOptionRef.Relic(relic.id)))
+  private val spending = AskOne(decisionId, OptionKind.relic)
 
   def steps(player: PlayerId): Vector[Operation] = Vector(
     Branch((live, _) => ask(live, player)),
@@ -48,11 +47,16 @@ final class HeldRelicSpend(decisionId: String, heading: String,
     PlayerFacts.player(ready, player).toOption.toVector.flatMap(_.relics)
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
-    Vector(spending.ask(player, held(ready, player))(DecisionQuery.ChooseOne(_,
-      heading = Some(heading))).copy(passWhenEmpty = true))
+    Vector(spending.ask(player, held(ready, player).map(_.id))(
+      DecisionQuery.ChooseOne(_, heading = Some(heading)))
+      .copy(passWhenEmpty = true))
 
   /** No answer means the search left no relic to offer. */
   private def spent(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    Right(spending.chosen(pending.answered, held(ready, player)).toVector
-      .flatMap(spend(ready, player, _)))
+    spending.chosen(pending.answered) match
+      case None => Right(Vector.empty)
+      case Some(chosen) => held(ready, player).find(_.id == chosen)
+        .toRight(OathViolation.InvalidEventOrder(
+          s"${chosen.value} is not a relic the player holds"))
+        .map(spend(ready, player, _))

@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{LookupOne, NoteSupport}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.BannerRules
 import distantlands.model._
 
@@ -27,8 +27,7 @@ case object BookOfRecords extends PaidAction(BookOfRecordsCard.power):
   val decisionId: String = "power.book-of-records.banner"
   val Most: Int = 2
   /** The banner to take from. */
-  private val taking = LookupOne[Banner](decisionId, banner =>
-    DecisionOption.Banner(DecisionOptionRef.Banner(banner)))
+  private val taking = AskOne(decisionId, OptionKind.banner)
   private val notes = NoteSet(id)
   /** "{Red} took {2 favor} from {Blue}'s {People's Favor}." */
   val took: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -76,19 +75,25 @@ case object BookOfRecords extends PaidAction(BookOfRecordsCard.power):
       : Either[OathViolation, Vector[CoreOperation]] =
     val found = banners(ready, actor)
     if found.isEmpty then Right(Vector.empty)
-    else taking.required(pending.answered, found).map(banner =>
+    else for
+      banner <- taking.required(pending.answered)
+      _ <- Either.cond(found.contains(banner), (),
+        OathViolation.InvalidEventOrder(
+          s"${DecisionOptionRef.Banner(banner).wireId} is not a banner " +
+            "held at the actor's site"))
+    yield
       val amount = math.min(Most, BannerRules.resources(ready.game.current,
         banner))
       if amount == 0 then Vector.empty
       else Vector(Take(piece(banner, amount), actor, Location.OnBanner(banner),
-        Location.PlayArea(actor))))
+        Location.PlayArea(actor)))
 
   /** What the take moved to the actor, from whose banner. No answer means no
     * banner was held at the site, whose line the `Branch` already wrote. */
   private def tookNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    banner <- taking.chosen(states.answered, Banner.all)
+    banner <- taking.chosen(states.answered)
     step <- states.previous
     holder <- BannerRules.holder(step._1.game.current, banner)
   yield
