@@ -3,16 +3,11 @@ package distantlands.protocol.projection
 import ProjectionCodecSupport._
 
 private[projection] object ConsentProjectionCodec:
-  def encodeAsk(value: ConsentAskProjection): ujson.Value =
-    val row = ujson.Obj(
-      "granterPlayerIds" -> encoded(value.granterPlayerIds)(ujson.Str(_)),
-      "powers" -> encoded(value.powers)(ujson.Str(_)))
-    // Written only when set (catalog batch 8, slice 15).
-    if value.alternatives.nonEmpty then
-      row("alternatives") = encoded(value.alternatives)(encodeOne)
-    if value.payers.nonEmpty then row("payers") = encoded(value.payers)(
-      encodeOne)
-    row
+  def encodeAsk(value: ConsentAskProjection): ujson.Value = ujson.Obj(
+    "granterPlayerIds" -> encoded(value.granterPlayerIds)(ujson.Str(_)),
+    "powers" -> encoded(value.powers)(ujson.Str(_)),
+    "alternatives" -> encoded(value.alternatives)(encodeOne),
+    "payers" -> encoded(value.payers)(encodeOne))
 
   private def encodeOne(ask: ConsentAlternativeProjection): ujson.Value =
     ujson.Obj("granterPlayerId" -> ask.granterPlayerId,
@@ -20,7 +15,7 @@ private[projection] object ConsentProjectionCodec:
 
   private def decodeOnes(row: ujson.Obj, name: String, path: String)
       : Result[Vector[ConsentAlternativeProjection]] = for
-    raws <- default(row, name, path, Vector.empty[ujson.Value])(array)
+    raws <- array(row, name, path)
     ones <- traverse(raws, s"$path.$name") { (entryRaw, child) => for
       entry <- obj(entryRaw, child)
       _ <- exact(entry, Set("granterPlayerId", "powers", "paying"), child)
@@ -41,30 +36,24 @@ private[projection] object ConsentProjectionCodec:
     payers <- decodeOnes(row, "payers", path)
   yield ConsentAskProjection(granters, powers, alternatives, payers)
 
-  def encodeWaiting(value: ConsentWaitingProjection): ujson.Value =
-    val row = ujson.Obj(
-      "granterPlayerIds" -> encoded(value.granterPlayerIds)(ujson.Str(_)))
-    if value.either then row("either") = true
-    value.use.foreach(row("use") = _)
-    row
+  def encodeWaiting(value: ConsentWaitingProjection): ujson.Value = ujson.Obj(
+    "granterPlayerIds" -> encoded(value.granterPlayerIds)(ujson.Str(_)),
+    "either" -> value.either, "use" -> stringOption(value.use))
 
   def decodeWaiting(raw: ujson.Value, path: String)
       : Result[ConsentWaitingProjection] = for
     row <- obj(raw, path)
     _ <- exact(row, Set("granterPlayerIds", "either", "use"), path)
     granters <- strings(row, "granterPlayerIds", path)
-    either <- boolOr(row, "either", path, false)
-    use <- optionalAbsent(row, "use", path)(string)
+    either <- bool(row, "either", path)
+    use <- optional(row, "use", path)(string)
   yield ConsentWaitingProjection(granters, either, use)
 
-  def encodePrompt(value: ConsentPromptProjection): ujson.Value =
-    val row = ujson.Obj(
-      "requesterPlayerId" -> value.requesterPlayerId,
-      "powers" -> encoded(value.powers)(ujson.Str(_)),
-      "target" -> value.target, "adjust" -> value.adjust)
-    if value.paying then row("paying") = true
-    value.use.foreach(row("use") = _)
-    row
+  def encodePrompt(value: ConsentPromptProjection): ujson.Value = ujson.Obj(
+    "requesterPlayerId" -> value.requesterPlayerId,
+    "powers" -> encoded(value.powers)(ujson.Str(_)),
+    "target" -> value.target, "adjust" -> value.adjust,
+    "paying" -> value.paying, "use" -> stringOption(value.use))
 
   def decodePrompt(raw: ujson.Value, path: String)
       : Result[ConsentPromptProjection] = for
@@ -74,8 +63,8 @@ private[projection] object ConsentProjectionCodec:
     requester <- string(row, "requesterPlayerId", path)
     powers <- strings(row, "powers", path)
     target <- string(row, "target", path)
-    paying <- boolOr(row, "paying", path, false)
-    use <- optionalAbsent(row, "use", path)(string)
+    paying <- bool(row, "paying", path)
+    use <- optional(row, "use", path)(string)
     adjust <- string(row, "adjust", path).flatMap(value => Either.cond(
       ConsentPromptProjection.adjustments(value), value,
       distantlands.protocol.ProtocolDecodeFailure.InvalidValue(
@@ -112,8 +101,8 @@ private[projection] object ConsentProjectionCodec:
       player <- string(entry, "playerId", child)
       setting <- string(entry, "setting", child)
     yield ConsentPreferenceRowProjection(player, setting) }
-    cardId <- optionalAbsent(row, "cardId", path)(string)
-    bannerKey <- optionalAbsent(row, "bannerKey", path)(string)
+    cardId <- optional(row, "cardId", path)(string)
+    bannerKey <- optional(row, "bannerKey", path)(string)
     requestRaws <- array(row, "requests", path)
     requests <- traverse(requestRaws, s"$path.requests")(decodeRequest)
   yield ConsentPreferencesProjection(powerId, power, rows, cardId, bannerKey,

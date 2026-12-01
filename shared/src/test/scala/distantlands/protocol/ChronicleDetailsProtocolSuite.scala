@@ -37,7 +37,7 @@ class ChronicleDetailsProtocolSuite extends munit.FunSuite:
   private def snapshotWith(details: Option[ChronicleDetailsProjection])
       : GameProjection =
     GameProjection("game-1", 7, "act", Some("red"), Vector.empty,
-      Vector.empty, Vector.empty, ready = true, completed = false,
+      Vector.empty, Vector.empty, ready = true,
       chronicleDetails = details)
 
   private def assertRoundTrips(candidate: GameProjection)(

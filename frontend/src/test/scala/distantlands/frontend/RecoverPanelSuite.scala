@@ -17,16 +17,18 @@ import org.scalajs.dom
   */
 class RecoverPanelSuite extends munit.FunSuite:
   /** The panel takes the routed surface; the projection rides along only
-    * for the acting player's supply, which gates buying more dice.
+    * for the acting player's board, whose supply gates buying more dice.
     */
   private def render(surface: Surface.Recover, supply: Int = 5): dom.Element =
     val panel = dom.document.createElement("div")
-    WalkerPanelSupport.renderRecoverPanel(surface,
-      TestProjections.actingProjection().copy(activePlayerResources = Some(
-        ActivePlayerResources(favor = 0, faceUpSecrets = 0, faceDownSecrets = 0,
-          committedSecrets = 0, totalSecrets = 0, supply = supply))),
+    WalkerPanelSupport.renderRecoverPanel(surface, actingWithSupply(supply),
       canControl = true, panel, new RecordingControls())
     panel
+
+  /** Red acts, and red's board holds `supply`. */
+  private def actingWithSupply(supply: Int): GameProjection =
+    TestProjections.actingProjection().copy(playerBoards = Vector(
+      TestBoards.quietBoard("red").copy(supply = supply)))
 
   private val choiceQuery = DecisionQueryState.ChooseOne(
     Vector(DecisionOptionState("button", "continue", "Continue"),
@@ -53,10 +55,7 @@ class RecoverPanelSuite extends munit.FunSuite:
   test("without the supply to buy them, the control is withheld with its reason"):
     val ui = new RecordingControls()
     val panel = dom.document.createElement("div")
-    WalkerPanelSupport.renderRecoverPanel(choice(),
-      TestProjections.actingProjection().copy(activePlayerResources = Some(
-        ActivePlayerResources(favor = 0, faceUpSecrets = 0, faceDownSecrets = 0,
-          committedSecrets = 0, totalSecrets = 0, supply = 0))),
+    WalkerPanelSupport.renderRecoverPanel(choice(), actingWithSupply(0),
       canControl = true, panel, ui)
     val add = as[dom.html.Button](all(panel, ".recover-add").head)
     assertEquals(add.getAttribute("aria-disabled"), "true")

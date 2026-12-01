@@ -194,7 +194,6 @@ private[application] final class GamePresentationProjector(
           area: PlayerCardArea): Boolean = identifiesCard(ready, viewer, id,
         Some(orientation), CardContainer.Player(player.player, area))
       val kind = PlayerForceKind.of(ready, player)
-      val printed = kind.fold(0)(ready.banks.warbandSupply.getOrElse(_, 0))
       val atSites = kind.fold(0)(PlayerFacts.atSites(ready, _))
       val banked = kind.fold(0)(PlayerFacts.banked(ready, _))
       val restBase = FinishRestProcedure.supplyGainAtRest(ready, player.player)
@@ -208,7 +207,7 @@ private[application] final class GamePresentationProjector(
       PlayerBoardProjection(player.player.value, player.board.warbands,
         player.board.favor, player.board.faceUpSecrets, player.board.faceDownSecrets,
         secrets.committed, secrets.totalSecrets,
-        player.board.supply.supply, player.pawnSite.map(_.value),
+        player.board.supply.supply,
         player.advisers.map(card =>
           if identifies(card.id, adviserOrientation(card),
               PlayerCardArea.Advisers) then
@@ -226,7 +225,7 @@ private[application] final class GamePresentationProjector(
         player.revealedVisions.map(card => withWarbands(cardDetails(card.id,
           Some(card.orientation), hidden = false), ready, card.id)),
         banners(ready).filter(_.holderPlayerId.contains(player.player.value)),
-        banked, printed, atSites, restBase, bands,
+        banked, atSites, restBase, bands,
         AdviserLimit.drawn(ready, player.player),
         ready.game.campaign.lineages.get(player.lineage).toVector
           .flatMap(legacies(ready, viewer, _)))

@@ -21,7 +21,7 @@ private[projection] object ActionProjectionCodec:
           s"unknown die face '$key'")))
     score <- int(value, "score", path)
     target <- optionalInt(value, "target", path)
-    detail <- stringsOrEmpty(value, "detail", path)
+    detail <- strings(value, "detail", path)
   yield WalkerRollOutcomeProjection(pool, faces, score, target, detail)
 
   def encodeWalkerDecision(value: WalkerDecisionProjection): ujson.Value = ujson.Obj(
@@ -36,11 +36,11 @@ private[projection] object ActionProjectionCodec:
     _ <- exact(value, Set("action", "decisionId", "query", "rollOutcome",
       "answeredOptions", "presentation", "status"), path)
     action <- string(value, "action", path); decision <- string(value, "decisionId", path)
-    query <- optionalAbsent(value, "query", path)(decodeDecisionQuery)
-    rollOutcome <- optionalAbsent(value, "rollOutcome", path)(decodeRollOutcome)
+    query <- optional(value, "query", path)(decodeDecisionQuery)
+    rollOutcome <- optional(value, "rollOutcome", path)(decodeRollOutcome)
     answeredRaws <- array(value, "answeredOptions", path)
     answered <- traverse(answeredRaws, s"$path.answeredOptions")(decodeOptionRow)
-    presentation <- default(value, "presentation", path, "panel")(string)
+    presentation <- string(value, "presentation", path)
     statusRaws <- array(value, "status", path)
     status <- traverse(statusRaws, s"$path.status")(decodeStatusLine)
   yield WalkerDecisionProjection(action, decision, query, rollOutcome,
@@ -67,7 +67,7 @@ private[projection] object ActionProjectionCodec:
     _ <- exact(value, Set("playerIds", "heading", "deal", "status"), path)
     playerIds <- strings(value, "playerIds", path)
     heading <- optionalString(value, "heading", path)
-    deal <- optionalAbsent(value, "deal", path)(decodeDeal)
+    deal <- optional(value, "deal", path)(decodeDeal)
     statusRaws <- array(value, "status", path)
     status <- traverse(statusRaws, s"$path.status")(decodeStatusLine)
   yield WalkerWaitingProjection(playerIds, heading, deal, status)
@@ -179,7 +179,7 @@ private[projection] object ActionProjectionCodec:
     _ <- exact(value, Set("form", "options", "heading", "confirmVerb"), path)
     options <- optionRows(value, path)
     heading <- optionalString(value, "heading", path)
-    confirmVerb <- optionalAbsent(value, "confirmVerb", path)(string)
+    confirmVerb <- optional(value, "confirmVerb", path)(string)
   yield DecisionQueryProjection.ChooseOne(options, heading, confirmVerb)
 
   private def decodeChooseMany(value: ujson.Obj, path: String)
@@ -190,11 +190,10 @@ private[projection] object ActionProjectionCodec:
     minOptions <- int(value, "minOptions", path)
     maxOptions <- int(value, "maxOptions", path)
     heading <- optionalString(value, "heading", path)
-    tallies <- default(value, "tallies", path,
-      Vector.empty[DecisionTallyProjection])((raw, child) =>
-        array(raw, child).flatMap(traverse(_, child)(decodeTally)))
-    summary <- optionalAbsent(value, "summary", path)(decodeSummary)
-    confirm <- optionalAbsent(value, "confirm", path)(decodeConfirm)
+    tallyRaws <- array(value, "tallies", path)
+    tallies <- traverse(tallyRaws, s"$path.tallies")(decodeTally)
+    summary <- optional(value, "summary", path)(decodeSummary)
+    confirm <- optional(value, "confirm", path)(decodeConfirm)
   yield DecisionQueryProjection.ChooseMany(options, minOptions, maxOptions,
     heading, tallies, summary, confirm)
 
@@ -246,8 +245,8 @@ private[projection] object ActionProjectionCodec:
     verb <- string(value, "verb", path)
     one <- string(value, "one", path)
     many <- string(value, "many", path)
-    none <- optionalAbsent(value, "none", path)(string)
-    countsLocked <- boolOr(value, "countsLocked", path, false)
+    none <- optional(value, "none", path)(string)
+    countsLocked <- bool(value, "countsLocked", path)
   yield CountedConfirmProjection(verb, one, many, none, countsLocked)
 
   private def decodeChooseAmount(value: ujson.Obj, path: String)
@@ -374,9 +373,8 @@ private[projection] object ActionProjectionCodec:
       "buries" -> ujson.Bool(row.buries),
       "variant" -> stringOption(row.variant),
       "group" -> stringOption(row.group),
-      "consent" -> option(row.consent)(ConsentProjectionCodec.encodeAsk))
-    // Written only when set, so every other row reads as it always did.
-    if row.preselected then written("preselected") = true
+      "consent" -> option(row.consent)(ConsentProjectionCodec.encodeAsk),
+      "preselected" -> row.preselected)
     written
 
   private[projection] def decodeOptionRow(raw: ujson.Value, child: String)
@@ -387,20 +385,19 @@ private[projection] object ActionProjectionCodec:
       "consent", "preselected"), child)
     kind <- string(row, "kind", child); id <- string(row, "id", child)
     label <- string(row, "label", child)
-    card <- optionalAbsent(row, "card", child)(decodeCard)
-    details <- stringsOrEmpty(row, "details", child)
+    card <- optional(row, "card", child)(decodeCard)
+    details <- strings(row, "details", child)
     badge <- optionalString(row, "badge", child)
-    state <- default(row, "state", child, "available")(string)
-    reason <- optionalAbsent(row, "reason", child)(string)
-    replaceRaws <- default(row, "replaces", child, Vector.empty[ujson.Value])(
-      array)
+    state <- string(row, "state", child)
+    reason <- optional(row, "reason", child)(string)
+    replaceRaws <- array(row, "replaces", child)
     replaces <- traverse(replaceRaws, s"$child.replaces")(decodeCard)
-    buries <- boolOr(row, "buries", child, false)
-    variant <- optionalAbsent(row, "variant", child)(string)
-    group <- optionalAbsent(row, "group", child)(string)
-    consent <- optionalAbsent(row, "consent", child)(
+    buries <- bool(row, "buries", child)
+    variant <- optional(row, "variant", child)(string)
+    group <- optional(row, "group", child)(string)
+    consent <- optional(row, "consent", child)(
       ConsentProjectionCodec.decodeAsk)
-    preselected <- boolOr(row, "preselected", child, false)
+    preselected <- bool(row, "preselected", child)
   yield DecisionOptionProjection(kind, id, label, card, details, badge, state,
     reason, replaces, buries, variant, group, consent, preselected)
 
@@ -508,7 +505,7 @@ private[projection] object ActionProjectionCodec:
     transfers <- traverse(transferRaws, s"$path.transfers")(decodeTransfer)
     disclosureRaws <- array(value, "disclosures", path)
     disclosures <- traverse(disclosureRaws, s"$path.disclosures")(decodeDisclosure)
-    editing <- optionalAbsent(value, "editing", path) { (rawEditing, child) => for
+    editing <- optional(value, "editing", path) { (rawEditing, child) => for
       row <- obj(rawEditing, child)
       _ <- exact(row, Set("editableFavor", "editableRelics", "editableAdvisers",
         "editableSiteRelics", "canAccept", "editableCitizenship",

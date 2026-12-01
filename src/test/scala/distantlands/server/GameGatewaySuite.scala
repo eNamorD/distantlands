@@ -84,7 +84,8 @@ class GameGatewaySuite extends munit.FunSuite:
       assertEquals(public.viewerPlayerId, None)
       assertEquals(public.walkerDecision, None)
       assertEquals(public.walkerWaiting.flatMap(_.playerIds.headOption), Some(p2.value))
-      assert(!GameHttpWire.encodeProjection(public).contains("viewerPlayerId"))
+      assertEquals(ujson.read(GameHttpWire.encodeProjection(public))(
+        "viewerPlayerId"), ujson.Null)
     finally reopened.close()
 
   test("a public view issues no command and reads the log without private " +

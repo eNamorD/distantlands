@@ -1,6 +1,7 @@
 package distantlands.protocol
 
 import distantlands.protocol.projection._
+import distantlands.testkit.Unwrap
 
 class LogPageCodecSuite extends munit.FunSuite:
   private val page = LogPage("game", 4L, 9L, Vector(
@@ -95,11 +96,12 @@ class LogPageCodecSuite extends munit.FunSuite:
       ujson.Obj("id" -> ujson.Num(6), "action" -> ujson.Str("search")))
     assertEquals(json("entries")(1)("section"), ujson.Null)
 
-  test("an entry written before sections or groups decodes with none"):
+  test("an entry without its section or taken-back group is refused"):
     val json = """{"gameId":"g","after":0,"nextSequence":9,"entries":""" +
-      """[{"sequence":7,"ordinal":0,"kind":"turn","spans":[]}]}"""
-    assertEquals(LogPageCodec.decode(json).map(_.entries.map(entry =>
-      entry.section -> entry.takenBack)), Right(Vector(None -> None)))
+      """[{"sequence":7,"ordinal":0,"kind":"turn","spans":[],""" +
+      """"takenBack":null}]}"""
+    assertEquals(Unwrap.rejected(LogPageCodec.decode(json)).path,
+      "$.entries[0].section")
 
   test("an entry's taken-back group round-trips with its header"):
     val voided = LogPage("g", 0, 9, Vector(LogEntry(6, 0, LogKind.Action,

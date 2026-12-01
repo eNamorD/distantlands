@@ -32,7 +32,7 @@ class PlayerBoardSuite extends munit.FunSuite:
       "red")
 
   test("name, role and resources share one line, and the location is gone"):
-    val node = render(board.standingAt("site:woods"), supplyMaximum = 7)
+    val node = render(board, supplyMaximum = 7)
     val identity = firstMatch(node, ".player-identity")
       .getOrElse(fail("no identity"))
     assert(identity.textContent.contains("Red"), identity.textContent)
@@ -199,7 +199,7 @@ class PlayerBoardSuite extends munit.FunSuite:
         TestProjections.blueExile))
         .copy(playerBoards = Vector(board, board.copy(playerId = "blue")),
           oathkeeper = Some(OathkeeperStatus("supremacy", Some("blue"), side,
-            usurperLimited = true, winnerPlayerId = None))),
+            winnerPlayerId = None))),
       "red")
 
   test("the Oathkeeper badge sits on its holder's line only"):
@@ -293,7 +293,7 @@ class PlayerBoardSuite extends munit.FunSuite:
       rulesText = Some("Wake: You win if you hold the **Darkest Secret**."))
     val node = renderWith(board.copy(revealedVisions = Vector(vision)),
       Some(OathkeeperStatus("devotion", Some("red"), "oathkeeper",
-        usurperLimited = false, None)))
+        None)))
     assertEquals(all(node, ".player-identity .player-title"), Vector.empty)
     val slots = firstMatch(node, ".player-slots")
       .getOrElse(fail("no slots row"))
@@ -370,7 +370,7 @@ class PlayerBoardSuite extends munit.FunSuite:
       "Vision of Faith", orientation = Some("face-up"))
     val node = renderWith(board.copy(revealedVisions = Vector(vision)),
       Some(OathkeeperStatus("devotion", Some("red"), "oathkeeper",
-        usurperLimited = false, None)))
+        None)))
     act(node)
     CardInspection.clear()
     opened
@@ -387,7 +387,7 @@ class PlayerBoardSuite extends munit.FunSuite:
       case CardInspection.Request.Text(_, _, _, plate, _, _) => plates :+= plate
       case _ => ()
     val node = renderWith(board, Some(OathkeeperStatus("devotion",
-      Some("red"), "oathkeeper", usurperLimited = false, None)))
+      Some("red"), "oathkeeper", None)))
     as[dom.html.Button](firstMatch(node, ".player-slots .player-title")
       .getOrElse(fail("no title pill"))).click()
     CardInspection.clear()

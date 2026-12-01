@@ -9,7 +9,7 @@ class SupplyAtRestSuite extends munit.FunSuite:
     SupplyBand(0, Some(3), 4))
 
   private val board = quietBoard("red").withWarbands(6).withSupply(5)
-    .copy(bankedWarbands = 5, printedWarbands = 14, siteWarbands = 3,
+    .copy(bankedWarbands = 5, siteWarbands = 3,
       restSupplyBase = 5)
 
   test("an Exile's note names the bank and the Supply the next Rest gains"):

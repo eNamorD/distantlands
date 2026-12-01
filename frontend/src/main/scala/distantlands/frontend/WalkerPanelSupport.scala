@@ -86,7 +86,9 @@ private[frontend] object WalkerPanelSupport:
         panel.appendChild(text("h2", "", decisionHeading(query)))
         rollFeedback(decision, panel)
         statusFacts(decision.status, panel)
-        val hasSupply = value.activePlayerResources.exists(_.supply >= 1)
+        val hasSupply = value.playerBoards.exists(board =>
+          value.activeParticipantId.contains(board.playerId) &&
+            board.supply >= 1)
         // One control per PROJECTED option, so a power that drops Continue
         // or adds a third choice changes this panel with no edit here. The
         // two known keys keep their richer copy and the supply gate; any

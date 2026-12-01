@@ -15,10 +15,19 @@ private[protocol] object ProjectionCodecSupport:
       .map(key => Left(UnexpectedField(s"$path.$key"))).getOrElse(Right(()))
   def field(value: ujson.Obj, name: String, path: String): Result[ujson.Value] =
     value.value.get(name).toRight(MissingField(s"$path.$name"))
+  /** `default` and `optionalAbsent` read a field that may be missing. The
+    * projection always writes every field, so only `ChronicleProtocol` uses
+    * them: a saved Chronicle entry predates fields added since, and a TTS
+    * import has no game number. */
   def default[A](value: ujson.Obj, name: String, path: String, fallback: A)
       (decode: (ujson.Value, String) => Result[A]): Result[A] =
     value.value.get(name).fold[Result[A]](Right(fallback))(
       decode(_, s"$path.$name"))
+  def optionalAbsent[A](value: ujson.Obj, name: String, path: String)
+      (decode: (ujson.Value, String) => Result[A]): Result[Option[A]] =
+    value.value.get(name) match
+      case None | Some(ujson.Null) => Right(None)
+      case Some(raw) => decode(raw, s"$path.$name").map(Some(_))
   def string(value: ujson.Value, path: String): Result[String] = value match
     case ujson.Str(text) => Right(text)
     case _ => Left(InvalidValue(path, "expected string"))
@@ -53,30 +62,18 @@ private[protocol] object ProjectionCodecSupport:
     field(value, name, path).flatMap(array(_, s"$path.$name"))
   def strings(value: ujson.Obj, name: String, path: String): Result[Vector[String]] =
     array(value, name, path).flatMap(traverse(_, s"$path.$name")(string))
-  def stringsOrEmpty(value: ujson.Obj, name: String, path: String): Result[Vector[String]] =
-    default(value, name, path, Vector.empty[String])((raw, child) =>
-      array(raw, child).flatMap(traverse(_, child)(string)))
   def optional[A](value: ujson.Obj, name: String, path: String)
       (decode: (ujson.Value, String) => Result[A]): Result[Option[A]] =
     field(value, name, path).flatMap:
       case ujson.Null => Right(None)
       case raw => decode(raw, s"$path.$name").map(Some(_))
-  def optionalAbsent[A](value: ujson.Obj, name: String, path: String)
-      (decode: (ujson.Value, String) => Result[A]): Result[Option[A]] =
-    value.value.get(name) match
-      case None | Some(ujson.Null) => Right(None)
-      case Some(raw) => decode(raw, s"$path.$name").map(Some(_))
-  def intOr(value: ujson.Obj, name: String, path: String, fallback: Int) =
-    default(value, name, path, fallback)(int)
-  def boolOr(value: ujson.Obj, name: String, path: String, fallback: Boolean) =
-    default(value, name, path, fallback)(bool)
   /** A Rest table row, as the game's and each board's bands carry it. */
   def encodeBand(band: SupplyBandProjection): ujson.Value = ujson.Obj(
     "from" -> band.from, "to" -> intOption(band.to), "supply" -> band.supply)
   def decodeBand(raw: ujson.Value, path: String): Result[SupplyBandProjection] =
     for
       row <- obj(raw, path); _ <- exact(row, Set("from", "to", "supply"), path)
-      from <- int(row, "from", path); to <- optionalAbsent(row, "to", path)(int)
+      from <- int(row, "from", path); to <- optional(row, "to", path)(int)
       supply <- int(row, "supply", path)
     yield SupplyBandProjection(from, to, supply)
   def optionalString(value: ujson.Obj, name: String, path: String) =
