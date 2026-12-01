@@ -23,7 +23,7 @@ class BoardOptionsRenderSuite extends munit.FunSuite:
   private val red = TestProjections.redExile
   private val oak = CardDetails("oak", "denizen", "Old Oak")
   private val horn = CardDetails("horn", "relic", "Horn")
-  private val board = quietBoard("red").standingAt("woods")
+  private val board = quietBoard("red")
     .withAdvisers(oak).withRelics(horn)
     .copy(banners = Vector(BannerState("peoples-favor", "mob", Some("red"), 2)))
   private val table = TestProjections.actingProjection(players = Vector(red),

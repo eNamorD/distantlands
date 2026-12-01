@@ -3,7 +3,7 @@ package distantlands.application
 import distantlands.application.chronicle.ChronicleEntries
 import distantlands.catalog.ExecutableCatalog
 import distantlands.model.OathState.{NoGame, Ready}
-import distantlands.gameplay.{OathRules, PlayerSecretSummary}
+import distantlands.gameplay.OathRules
 import distantlands.gameplay.powerresolver.PhasePowers
 import distantlands.gameplay.walker.WalkerPowers
 import distantlands.gameplay.phases.rest.FinishRestProcedure
@@ -61,7 +61,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
       requestingPlayer: Option[PlayerId]): GameProjection = loaded.state match
     case NoGame => GameProjection(gameId, loaded.nextSequence, "not-started", None,
       Vector.empty, Vector.empty, Vector.empty,
-      ready = false, completed = false)
+      ready = false)
     case Ready(ready) =>
       val context = ScopedProjectionContext(ready, requestingPlayer)
       val waiting = ready.consent.pending
@@ -95,9 +95,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
   private def readyProjection(gameId: String, sequence: Long,
       context: ScopedProjectionContext): GameProjection =
     val current = context.current
-    val active = context.active
     val pending = pendingProjector.project(context)
-    val site = context.activeSite
 
     GameProjection(
       gameId, sequence, pending.phase, Some(current.turn.activePlayer.value),
@@ -105,18 +103,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
       presentation.readyWorld(context.ready, context.viewer),
       current.players.flatMap(player => player.pawnSite.map(site =>
         PawnLocationProjection(player.player.value, site.value))),
-      ready = true, completed = true,
-      activePlayerResources = Some({
-        val secrets = PlayerSecretSummary.derive(context.ready, active.player)
-          .fold(error => throw new IllegalStateException(error), identity)
-        ActivePlayerResourcesProjection(
-        active.board.favor, active.board.faceUpSecrets,
-        active.board.faceDownSecrets, secrets.committed, secrets.totalSecrets,
-        active.board.supply.supply)
-      }),
-      currentSiteResources = active.pawnSite.flatMap(siteId => site.map(state =>
-        CurrentSiteResourcesProjection(siteId.value, state.tokens.favor,
-          state.tokens.secrets))),
+      ready = true,
       worldDeckCount = current.commonCards.worldDeck.size,
       worldDeckTopCardKind = current.commonCards.worldDeck.headOption
         .map(presentation.cardKind),
@@ -126,7 +113,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
         current.title.holder.map(_.value), current.title.side match {
           case TitleSide.Oathkeeper => "oathkeeper"
           case TitleSide.Usurper => "usurper"
-        }, current.tracks.usurperLimited, current.result.map(_.winner.value),
+        }, current.result.map(_.winner.value),
         current.result.map(_.kind.key))),
       banners = presentation.banners(context.ready).filter(_.holderPlayerId.isEmpty),
       favorBanks = Suit.all.map(suit => FavorBankProjection(suit.key,

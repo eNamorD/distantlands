@@ -51,7 +51,7 @@ class PlateArtSuite extends munit.FunSuite:
     withShell { mount =>
       val world = WorldBoardRenderer.world(TestProjections.actingProjection()
         .copy(oathkeeper = Some(OathkeeperProjection("supremacy", None,
-          "oathkeeper", usurperLimited = false, winnerPlayerId = None))),
+          "oathkeeper", winnerPlayerId = None))),
         BoardOptions.none)
       mount.appendChild(world)
       one(world, ".oathkeeper-goal").asInstanceOf[dom.html.Button].click()
@@ -171,7 +171,7 @@ class PlateArtSuite extends munit.FunSuite:
       : dom.Element =
     one(WorldBoardRenderer.world(TestProjections.actingProjection().copy(
       oathkeeper = Some(OathkeeperProjection("supremacy", holder, side,
-        usurperLimited = false, winnerPlayerId = None))), BoardOptions.none),
+        winnerPlayerId = None))), BoardOptions.none),
       ".shared-bank")
 
   /** The owner's review (game art ruling R37): the shared bank shows the
@@ -203,8 +203,8 @@ class PlateArtSuite extends munit.FunSuite:
       "the-people" -> "tP").foreach { (key, short) =>
       val goal = one(WorldBoardRenderer.world(TestProjections
         .actingProjection().copy(oathkeeper = Some(OathkeeperProjection(key,
-          None, "oathkeeper", usurperLimited = false,
-          winnerPlayerId = None))), BoardOptions.none), ".oathkeeper-goal")
+          None, "oathkeeper", winnerPlayerId = None))), BoardOptions.none),
+        ".oathkeeper-goal")
       val name = one(goal, ":scope > .card-name-short")
       assertEquals(name.textContent, short)
       assertEquals(name.getAttribute("aria-hidden"), "true")

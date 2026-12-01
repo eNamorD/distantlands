@@ -11,8 +11,7 @@ import distantlands.gameplay.powers.economy.BirdsongCard
 import distantlands.gameplay.powers.search.ErrandBoyCard
 import distantlands.gameplay.powers.whenplayed.{ThreateningRoarCard,
   WizardsConclaveCard}
-import distantlands.protocol.projection.{ActivePlayerResourcesProjection,
-  CurrentSiteResourcesProjection, SiteForcesProjection}
+import distantlands.protocol.projection.SiteForcesProjection
 import distantlands.model._
 import distantlands.model.DecisionAnswer.{ChooseManyAnswer, ChooseOneAnswer,
   PartitionAnswer}
@@ -58,12 +57,9 @@ class GameApplicationServiceProjectionSuite extends munit.FunSuite:
     assertEquals(own.phase, "wake-menu-walker-decision")
     assert(own.walkerDecision.nonEmpty)
     assertEquals(public.walkerDecision, None)
-    assertEquals(own.activePlayerResources,
-      Some(ActivePlayerResourcesProjection(favor = 1, faceUpSecrets = 1,
-        faceDownSecrets = 0, committedSecrets = 0, totalSecrets = 1,
-        supply = 7)))
-    assertEquals(own.currentSiteResources, Some(CurrentSiteResourcesProjection(
-      BrokenPeaksSite.id.value, favor = 0, secrets = 2)))
+    // The Recover panel reads the acting player's Supply off their board.
+    assertEquals(own.playerBoards.find(_.playerId == active.value)
+      .map(_.supply), Some(7))
 
     val ended = accepted(service.handle(
       "game-projection-wake",

@@ -239,7 +239,7 @@ private[protocol] object WorldProjectionCodec:
     "playerId" -> value.playerId, "warbands" -> value.warbands, "favor" -> value.favor,
     "faceUpSecrets" -> value.faceUpSecrets, "faceDownSecrets" -> value.faceDownSecrets,
     "committedSecrets" -> value.committedSecrets, "totalSecrets" -> value.totalSecrets,
-    "supply" -> value.supply, "pawnSiteId" -> stringOption(value.pawnSiteId),
+    "supply" -> value.supply,
     "advisers" -> encoded(value.advisers)(encodeCard),
     "relics" -> encoded(value.relics)(encodeCard),
     "revealedVisions" -> encoded(value.revealedVisions)(encodeCard),
@@ -248,7 +248,6 @@ private[protocol] object WorldProjectionCodec:
       "holderPlayerId" -> stringOption(b.holderPlayerId),
       "resources" -> b.resources)),
     "bankedWarbands" -> value.bankedWarbands,
-    "printedWarbands" -> value.printedWarbands,
     "siteWarbands" -> value.siteWarbands,
     "restSupplyBase" -> value.restSupplyBase,
     "supplyBands" -> encoded(value.supplyBands)(encodeBand),
@@ -257,8 +256,8 @@ private[protocol] object WorldProjectionCodec:
   def decodeBoard(raw: ujson.Value, path: String): Result[PlayerBoardProjection] = for
     value <- obj(raw, path)
     _ <- exact(value, Set("playerId", "warbands", "favor", "faceUpSecrets",
-      "faceDownSecrets", "committedSecrets", "totalSecrets", "supply", "pawnSiteId", "advisers", "relics",
-      "revealedVisions", "banners", "bankedWarbands", "printedWarbands",
+      "faceDownSecrets", "committedSecrets", "totalSecrets", "supply", "advisers", "relics",
+      "revealedVisions", "banners", "bankedWarbands",
       "siteWarbands", "restSupplyBase", "supplyBands", "adviserLimit",
       "legacies"), path)
     player <- string(value, "playerId", path); warbands <- int(value, "warbands", path)
@@ -266,7 +265,6 @@ private[protocol] object WorldProjectionCodec:
     down <- int(value, "faceDownSecrets", path)
     committed <- int(value, "committedSecrets", path)
     total <- int(value, "totalSecrets", path); supply <- int(value, "supply", path)
-    pawn <- optionalString(value, "pawnSiteId", path)
     adviserRaws <- array(value, "advisers", path)
     advisers <- traverse(adviserRaws, s"$path.advisers")(decodeCard)
     relicRaws <- array(value, "relics", path); relics <- traverse(relicRaws, s"$path.relics")(decodeCard)
@@ -281,7 +279,6 @@ private[protocol] object WorldProjectionCodec:
       resources <- int(row, "resources", child)
     yield BannerProjection(key, face, holder, resources) }
     banked <- intOr(value, "bankedWarbands", path, 0)
-    printed <- intOr(value, "printedWarbands", path, 0)
     atSites <- intOr(value, "siteWarbands", path, 0)
     restBase <- intOr(value, "restSupplyBase", path, 0)
     bandRaws <- array(value, "supplyBands", path)
@@ -289,6 +286,6 @@ private[protocol] object WorldProjectionCodec:
     limit <- intOr(value, "adviserLimit", path, 3)
     legacyRaws <- default(value, "legacies", path, Vector.empty[ujson.Value])(array)
     legacies <- traverse(legacyRaws, s"$path.legacies")(decodeCard)
-  yield PlayerBoardProjection(player, warbands, favor, up, down, committed, total, supply, pawn,
-    advisers, relics, visions, banners, banked, printed, atSites, restBase, bands, limit,
+  yield PlayerBoardProjection(player, warbands, favor, up, down, committed, total, supply,
+    advisers, relics, visions, banners, banked, atSites, restBase, bands, limit,
     legacies)

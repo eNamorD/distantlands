@@ -325,7 +325,7 @@ final case class BannerProjection(key: String, face: String,
 final case class SupplyBandProjection(from: Int, to: Option[Int], supply: Int)
 final case class OathkeeperProjection(
     goal: String, holderPlayerId: Option[String], side: String,
-    usurperLimited: Boolean, winnerPlayerId: Option[String],
+    winnerPlayerId: Option[String],
     winnerVictoryKind: Option[String] = None)
 final case class PlayerBoardProjection(
     playerId: String,
@@ -336,7 +336,6 @@ final case class PlayerBoardProjection(
     committedSecrets: Int,
     totalSecrets: Int,
     supply: Int,
-    pawnSiteId: Option[String],
     advisers: Vector[CardDetailsProjection],
     relics: Vector[CardDetailsProjection],
     /** Faceup, in reveal order. */
@@ -345,7 +344,6 @@ final case class PlayerBoardProjection(
     /** The warbands of this player's kind still in their bag: printed, less
       * those on the board and at sites. Public, as the bag is on the table. */
     bankedWarbands: Int = 0,
-    printedWarbands: Int = 0,
     siteWarbands: Int = 0,
     /** The Supply the band for `bankedWarbands` returns at Rest, before
       * unspent Supply is added and the track's ceiling applied. */

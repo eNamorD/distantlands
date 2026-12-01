@@ -114,7 +114,7 @@ class PieceArtSuite extends munit.FunSuite:
       val boards = WorldBoardRenderer.playerBoards(
         TestProjections.actingProjection(players = Vector(red)).copy(
           oathkeeper = Some(OathkeeperProjection("supremacy", Some("red"),
-            side, usurperLimited = false, winnerPlayerId = None)),
+            side, winnerPlayerId = None)),
           playerBoards = Vector(TestBoards.quietBoard("red"))), "red",
         BoardOptions.none)
       one(boards, ".player-title").asInstanceOf[dom.html.Button].click()

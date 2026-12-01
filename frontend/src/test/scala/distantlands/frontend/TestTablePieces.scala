@@ -46,22 +46,20 @@ private[frontend] object TestSites:
     def withDefense(defense: Int): GameSite = site.copy(defense = defense)
 
 /** Builders for the player boards a render suite draws. A board starts quiet:
-  * no warbands, favor, secrets or Supply, no cards, standing nowhere. A test
+  * no warbands, favor, secrets or Supply, no cards. A test
   * adds exactly the facts its outcome depends on, one step each.
   */
 private[frontend] object TestBoards:
   def quietBoard(playerId: String): PlayerBoard =
     PlayerBoard(playerId, warbands = 0, favor = 0, faceUpSecrets = 0,
       faceDownSecrets = 0, committedSecrets = 0, totalSecrets = 0, supply = 0,
-      pawnSiteId = None, advisers = Vector.empty, relics = Vector.empty,
+      advisers = Vector.empty, relics = Vector.empty,
       revealedVisions = Vector.empty, supplyBands = Vector.empty)
 
   extension (board: PlayerBoard)
     def withWarbands(count: Int): PlayerBoard = board.copy(warbands = count)
     def withFavor(count: Int): PlayerBoard = board.copy(favor = count)
     def withSupply(count: Int): PlayerBoard = board.copy(supply = count)
-    def standingAt(siteId: String): PlayerBoard =
-      board.copy(pawnSiteId = Some(siteId))
 
     /** The secrets the player owns; the total is their sum. */
     def withSecrets(faceUp: Int, faceDown: Int, committed: Int = 0)

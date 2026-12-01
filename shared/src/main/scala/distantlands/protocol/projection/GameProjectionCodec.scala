@@ -12,8 +12,7 @@ import ActionProjectionCodec._
 object GameProjectionCodec:
   private val Fields = Set(
     "gameId", "nextSequence", "phase", "activeParticipantId", "players", "world",
-    "pawnLocations", "ready", "completed", "activePlayerResources",
-    "currentSiteResources",
+    "pawnLocations", "ready",
     "worldDeckCount", "worldDeckTopCardKind", "playerBoards",
     "oathkeeper", "banners",
     "favorBanks", "tracks",
@@ -37,20 +36,13 @@ object GameProjectionCodec:
     "world" -> encoded(value.world)(encodeRegion),
     "pawnLocations" -> encoded(value.pawnLocations)(p => ujson.Obj(
       "playerId" -> p.playerId, "siteId" -> p.siteId)),
-    "ready" -> value.ready, "completed" -> value.completed,
-    "activePlayerResources" -> option(value.activePlayerResources)(r => ujson.Obj(
-      "favor" -> r.favor, "faceUpSecrets" -> r.faceUpSecrets,
-      "faceDownSecrets" -> r.faceDownSecrets,
-      "committedSecrets" -> r.committedSecrets,
-      "totalSecrets" -> r.totalSecrets, "supply" -> r.supply)),
-    "currentSiteResources" -> option(value.currentSiteResources)(r => ujson.Obj(
-      "siteId" -> r.siteId, "favor" -> r.favor, "secrets" -> r.secrets)),
+    "ready" -> value.ready,
     "worldDeckCount" -> value.worldDeckCount,
     "worldDeckTopCardKind" -> stringOption(value.worldDeckTopCardKind),
     "playerBoards" -> encoded(value.playerBoards)(encodeBoard),
     "oathkeeper" -> option(value.oathkeeper)(o => ujson.Obj(
       "goal" -> o.goal, "holderPlayerId" -> stringOption(o.holderPlayerId),
-      "side" -> o.side, "usurperLimited" -> o.usurperLimited,
+      "side" -> o.side,
       "winnerPlayerId" -> stringOption(o.winnerPlayerId),
       "winnerVictoryKind" -> stringOption(o.winnerVictoryKind))),
     "banners" -> encoded(value.banners)(b => ujson.Obj(
@@ -105,9 +97,6 @@ object GameProjectionCodec:
       player <- string(row, "playerId", child); site <- string(row, "siteId", child)
     yield PawnLocationProjection(player, site) }
     ready <- bool(value, "ready", path)
-    completed <- bool(value, "completed", path)
-    resources <- optionalAbsent(value, "activePlayerResources", path)(decodeResources)
-    siteResources <- optionalAbsent(value, "currentSiteResources", path)(decodeSiteResources)
     deckCount <- intOr(value, "worldDeckCount", path, 0)
     deckTop <- optionalAbsent(value, "worldDeckTopCardKind", path)(string)
     boardRaws <- default(value, "playerBoards", path, Vector.empty[ujson.Value])(array)
@@ -171,7 +160,7 @@ object GameProjectionCodec:
     chronicleDetails <- optional(value, "chronicleDetails", path)(
       ChronicleDetailsCodec.decode)
   yield GameProjection(game, sequence, phase, active, players, world, pawns,
-    ready, completed, resources, siteResources,
+    ready,
     deckCount, deckTop, boards, oathkeeper, banners,
     banks, tracks, relicDeck, preview,
     walkerDecision, walkerWaiting, viewer,
@@ -237,24 +226,13 @@ object GameProjectionCodec:
     note <- string(row, "note", path)
   yield StepOfferProjection(note)
 
-  private def decodeResources(raw: ujson.Value, path: String): Result[ActivePlayerResourcesProjection] = for
-    v <- obj(raw, path); _ <- exact(v, Set("favor", "faceUpSecrets", "faceDownSecrets",
-      "committedSecrets", "totalSecrets", "supply"), path)
-    favor <- int(v, "favor", path); up <- int(v, "faceUpSecrets", path)
-    down <- int(v, "faceDownSecrets", path)
-    committed <- int(v, "committedSecrets", path)
-    total <- int(v, "totalSecrets", path); supply <- int(v, "supply", path)
-  yield ActivePlayerResourcesProjection(favor, up, down, committed, total, supply)
-  private def decodeSiteResources(raw: ujson.Value, path: String): Result[CurrentSiteResourcesProjection] = for
-    v <- obj(raw, path); _ <- exact(v, Set("siteId", "favor", "secrets"), path)
-    site <- string(v, "siteId", path); favor <- int(v, "favor", path); secrets <- int(v, "secrets", path)
-  yield CurrentSiteResourcesProjection(site, favor, secrets)
   private def decodeOathkeeper(raw: ujson.Value, path: String): Result[OathkeeperProjection] = for
-    v <- obj(raw, path); _ <- exact(v, Set("goal", "holderPlayerId", "side", "usurperLimited", "winnerPlayerId", "winnerVictoryKind"), path)
+    v <- obj(raw, path); _ <- exact(v, Set("goal", "holderPlayerId", "side",
+      "winnerPlayerId", "winnerVictoryKind"), path)
     goal <- string(v, "goal", path); holder <- optionalString(v, "holderPlayerId", path)
-    side <- string(v, "side", path); limited <- bool(v, "usurperLimited", path)
+    side <- string(v, "side", path)
     winner <- optionalString(v, "winnerPlayerId", path); kind <- optionalString(v, "winnerVictoryKind", path)
-  yield OathkeeperProjection(goal, holder, side, limited, winner, kind)
+  yield OathkeeperProjection(goal, holder, side, winner, kind)
   private def decodeBanner(raw: ujson.Value, path: String): Result[BannerProjection] = for
     v <- obj(raw, path); _ <- exact(v, Set("banner", "face", "holderPlayerId", "resources"), path)
     key <- string(v, "banner", path); face <- string(v, "face", path)

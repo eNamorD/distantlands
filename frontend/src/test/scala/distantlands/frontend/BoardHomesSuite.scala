@@ -13,7 +13,7 @@ class BoardHomesSuite extends munit.FunSuite:
     .withDenizens(GameSiteCard("fox", "Fox", Some(fox)))
     .withRelics(1, CardDetails("cup", "relic", "Cup"))
   private val red = TestProjections.redExile
-  private val board = quietBoard("red").standingAt("woods")
+  private val board = quietBoard("red")
     .withAdvisers(CardDetails("oak", "denizen", "Old Oak"),
       CardDetails("hidden", "denizen", "Facedown denizen", hidden = true))
     .withRelics(CardDetails("horn", "relic", "Horn"))

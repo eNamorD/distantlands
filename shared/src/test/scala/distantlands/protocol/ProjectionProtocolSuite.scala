@@ -31,18 +31,16 @@ class ProjectionProtocolSuite extends munit.FunSuite:
       forces = Some(SiteForcesProjection.Exile(2, "red", PlayerColor.Red,
         "Red warbands")))), 1, Some("denizen"))),
     pawnLocations = Vector(PawnLocationProjection("red", "site:a")),
-    ready = true, completed = false,
-    activePlayerResources = Some(ActivePlayerResourcesProjection(2, 1, 1, 2, 4, 4)),
-    currentSiteResources = Some(CurrentSiteResourcesProjection("site:a", 1, 2)),
+    ready = true,
     worldDeckCount = 5,
     worldDeckTopCardKind = Some("denizen"),
     playerBoards = Vector(PlayerBoardProjection("red", 3, 2, 1, 1, 2, 4, 4,
-      Some("site:a"), advisers = Vector(hidden), Vector(known), Vector.empty,
+      advisers = Vector(hidden), Vector(known), Vector.empty,
       supplyBands = Vector.empty)),
     // A decided game and an unheld banner: the optional fields the other
     // fixtures leave empty.
     oathkeeper = Some(OathkeeperProjection("supremacy", Some("red"), "oathkeeper",
-      false, Some("red"), Some("oathkeeper"))),
+      Some("red"), Some("oathkeeper"))),
     banners = Vector(BannerProjection("peoples-favor", "mob", Some("red"), 2),
       BannerProjection("darkest-secret", "wandering-flame", None, 0)),
     favorBanks = Vector(FavorBankProjection("beast", 4)),
@@ -289,7 +287,7 @@ class ProjectionProtocolSuite extends munit.FunSuite:
   test("a board's bag figures and the Supply bands round-trip"):
     val withBag = projection.copy(
       playerBoards = projection.playerBoards.map(_.copy(bankedWarbands = 5,
-        printedWarbands = 14, siteWarbands = 3, restSupplyBase = 5)),
+        siteWarbands = 3, restSupplyBase = 5)),
       supplyBands = Vector(SupplyBandProjection(9, None, 6),
         SupplyBandProjection(4, Some(8), 5), SupplyBandProjection(0, Some(3), 4)))
     assertRoundTrips(withBag)
@@ -298,7 +296,7 @@ class ProjectionProtocolSuite extends munit.FunSuite:
     val raw = ujson.read(GameProjectionCodec.encode(projection))
     raw.obj.remove("supplyBands")
     raw("playerBoards").arr.foreach { board =>
-      Vector("bankedWarbands", "printedWarbands", "siteWarbands", "restSupplyBase")
+      Vector("bankedWarbands", "siteWarbands", "restSupplyBase")
         .foreach(board.obj.remove) }
     val decoded = GameProjectionCodec.decode(ujson.write(raw))
     assertEquals(decoded.map(_.supplyBands), Right(Vector.empty))

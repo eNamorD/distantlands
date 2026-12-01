@@ -13,7 +13,7 @@ class PanelPlacementSuite extends munit.FunSuite:
     usurperLimited = true, limiterRound = 4, firstPlayerId = "red")
 
   private val oath = OathkeeperStatus("supremacy", None, "oathkeeper",
-    usurperLimited = true, None, None)
+    None, None)
 
   private def projection(
       oathkeeper: Option[OathkeeperStatus] = Some(oath),
@@ -156,14 +156,8 @@ class PanelPlacementSuite extends munit.FunSuite:
     */
   test("the action panel carries neither the oath, a second resource line " +
       "nor the usurper notice"):
-    // The projection carries both the acting player's resources and the
-    // current site's loose wealth, and the oath and the usurper limit too.
-    val value = projection().copy(
-      activePlayerResources = Some(ActivePlayerResources(favor = 3,
-        faceUpSecrets = 1, faceDownSecrets = 0, committedSecrets = 0,
-        totalSecrets = 1, supply = 5)),
-      currentSiteResources = Some(CurrentSiteResources(siteId = "site:woods",
-        favor = 2, secrets = 1)))
+    // The projection carries the oath and the usurper limit.
+    val value = projection()
     val panel = ActionPanels.actionsPanelFor(value)
     assertEquals(Dom.all(panel, ".oathkeeper-status"), Vector.empty)
     assertEquals(Dom.all(panel, ".resources"), Vector.empty)

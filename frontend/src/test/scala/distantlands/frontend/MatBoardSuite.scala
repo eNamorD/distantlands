@@ -244,7 +244,7 @@ class MatBoardSuite extends munit.FunSuite:
     players = Vector(chancellor, citizen, red),
     oathkeeper = Some(distantlands.protocol.projection.OathkeeperProjection(
       goal = "supremacy", holderPlayerId = holder, side = "oathkeeper",
-      usurperLimited = false, winnerPlayerId = None)))
+      winnerPlayerId = None)))
 
   private def endDice(value: GameProjection): Vector[dom.Element] =
     all(WorldBoardRenderer.world(value, BoardOptions.none),

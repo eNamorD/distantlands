@@ -68,9 +68,8 @@ class SupplyProjectionSuite extends munit.FunSuite:
     val projected = project(board, p1)
     val mine = projected.playerBoards.find(_.playerId == p1.value)
       .getOrElse(fail("no board for p1"))
-    assertEquals(mine.printedWarbands, MaterialBankState.ExileWarbandsPerLineage)
-    assertEquals(mine.bankedWarbands,
-      mine.printedWarbands - mine.warbands - mine.siteWarbands)
+    assertEquals(mine.bankedWarbands, MaterialBankState.ExileWarbandsPerLineage
+      - mine.warbands - mine.siteWarbands)
     // The same number the Act menu's ending promises, read from the same bag.
     assertEquals(mine.restSupplyBase, preview(board, p1))
 
