@@ -2,6 +2,7 @@ package distantlands.gameplay.powers.burn
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, ModifierMark,
   PrintedPower}
+import distantlands.gameplay.PowerAccess
 import distantlands.gameplay.powerresolver._
 import distantlands.model._
 
@@ -40,15 +41,10 @@ sealed abstract class BurnVow extends TakesBurns:
   /** Whether `resource` is the one it takes. */
   protected def takes(resource: Piece.Counted): Boolean
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   /** The player holding the card faceup, if any. */
-  final def holderOf(ready: ReadyGame): Option[PlayerId] =
-    ready.game.current.players.find(_.advisers.exists {
-      case card: DenizenState =>
-        card.id == cardId && card.orientation == Orientation.FaceUp
-      case _ => false
-    }).map(_.player)
+  protected final def holderOf(ready: ReadyGame): Option[PlayerId] =
+    PowerAccess.faceupAdviserHolder(ready, cardId)
 
   final def takesBurn(ready: ReadyGame, burnt: Burnt)
       : Option[BurnTake] =

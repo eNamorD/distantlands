@@ -57,7 +57,6 @@ case object WildPastures extends AsksBeforeBatch, OnEdificeFace:
   val edifice: EdificeId = WildPasturesCard.id
   val side: EdificeSide = EdificeSide.Intact
   val id: PowerId = WildPasturesCard.intact.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   val pay: DecisionOptionRef.Button = DecisionOptionRef.Button("pay")

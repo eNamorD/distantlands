@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 /** A relic the player holds, faceup or facedown, chosen and then spent:
@@ -23,39 +23,44 @@ import distantlands.model._
   */
 final class HeldRelicSpend(decisionId: String, heading: String,
     spend: (ReadyGame, PlayerId, RelicState) => Vector[CoreOperation]):
+  /** The held relic to spend. */
+  private val spending = AskOne(decisionId, OptionKind.relic)
+
   def steps(player: PlayerId): Vector[Operation] = Vector(
     Branch((live, _) => ask(live, player)),
     BuildOps((live, pending) => spent(live, player, pending), required = true))
 
-  /** The relic the step before the note took from the player, with the
-    * tokens it carried then. Nothing when no relic was spent. */
-  def spentRelic(states: NoteStates, player: PlayerId)
+  /** The spending's line. `spent` restates the relic the step before the
+    * note took, with the tokens it carried then and that step. With none
+    * spent, `bare` says so when the player holds no relic at all; a relic
+    * still held, such as a refused Grand Scepter, writes nothing. */
+  def spentNote(states: NoteStates, player: PlayerId, bare: => LogNote)(
+      spent: (RelicId, Tokens, NoteSupport.Step) => LogNote)
+      : Option[LogNote] = spentRelic(states, player) match
+    case Some((relic, tokens)) => states.previous.map(spent(relic, tokens, _))
+    case None => Option.when(held(states.now, player).isEmpty)(bare)
+
+  private def spentRelic(states: NoteStates, player: PlayerId)
       : Option[(RelicId, Tokens)] = for
     step <- states.previous
     relic <- NoteSupport.relicsLost(step, player).headOption
     before <- held(step._1, player).find(_.id == relic)
   yield (relic, before.tokens)
 
-  /** Whether the player holds no relic at all now. */
-  def emptyHanded(states: NoteStates, player: PlayerId): Boolean =
-    held(states.now, player).isEmpty
-
   private def held(ready: ReadyGame, player: PlayerId): Vector[RelicState] =
     PlayerFacts.player(ready, player).toOption.toVector.flatMap(_.relics)
 
   private def ask(ready: ReadyGame, player: PlayerId): Vector[Operation] =
-    Vector(Decide(decisionId, player, DecisionQuery.ChooseOne(
-      held(ready, player).map(relic => DecisionOption.Relic(
-        DecisionOptionRef.Relic(relic.id))), heading = Some(heading)),
-      passWhenEmpty = true))
+    Vector(spending.ask(player, held(ready, player).map(_.id))(
+      DecisionQuery.ChooseOne(_, heading = Some(heading)))
+      .copy(passWhenEmpty = true))
 
   /** No answer means the search left no relic to offer. */
   private def spent(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    spending.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(ref) => held(ready, player)
-        .find(relic => DecisionOptionRef.Relic(relic.id) == ref)
+      case Some(chosen) => held(ready, player).find(_.id == chosen)
         .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a relic the player holds"))
+          s"${chosen.value} is not a relic the player holds"))
         .map(spend(ready, player, _))

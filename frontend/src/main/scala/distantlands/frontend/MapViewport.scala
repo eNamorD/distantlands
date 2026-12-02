@@ -128,8 +128,8 @@ private[frontend] final class MapViewport(
   }
   private val key: dom.KeyboardEvent => Unit = e => {
     if e.target == viewport then e.key match
-      case "+" | "=" => e.preventDefault(); zoomBy(1.25)
-      case "-" => e.preventDefault(); zoomBy(0.8)
+      case "+" | "=" => e.preventDefault(); zoomBy(MapViewState.Step)
+      case "-" => e.preventDefault(); zoomBy(1 / MapViewState.Step)
       case "0" => e.preventDefault(); reset()
       case _ => ()
   }

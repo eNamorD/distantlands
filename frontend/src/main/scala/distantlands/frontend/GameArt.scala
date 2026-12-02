@@ -55,6 +55,10 @@ private[frontend] object GameArt:
   private var changes = 0
   def version: Int = changes
 
+  private def changed(): Unit =
+    changes += 1
+    listener()
+
   def manifest: Manifest = current
 
   /** Reads the preference from `browser`, or keeps it for the page alone
@@ -64,20 +68,18 @@ private[frontend] object GameArt:
     use(browser.getOrElse(new MemoryChronicleStorage()))
     transport.request("GET", ManifestUrl, None).map { answer =>
       current = answer.toOption
-        .filter(response => response.status >= 200 && response.status < 300)
+        .filter(_.ok)
         .flatMap(response => Try(ujson.read(response.body)("files").arr
           .map(_.str).toSet).toOption)
         .fold[Manifest](Manifest.Failed)(Manifest.Listed(_))
-      changes += 1
-      listener()
+      changed()
     }
 
   /** Puts a manifest and a store in place without a fetch. */
   def install(manifest: Manifest, store: ChronicleStorage): Unit =
     current = manifest
     use(store)
-    changes += 1
-    listener()
+    changed()
 
   /** `listener` runs when the manifest arrives and when the preference
     * changes: the table redraws. */
@@ -88,8 +90,7 @@ private[frontend] object GameArt:
   def setEnabled(on: Boolean): Unit =
     chosen = Some(on)
     storage.write(PreferenceKey, if on then "on" else "off")
-    changes += 1
-    listener()
+    changed()
 
   /** Where `key`'s image is served, when the preference is on and the
     * manifest lists its path. */

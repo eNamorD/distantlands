@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.poweruse
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.{CardRule, EffectiveSuit}
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   PowerUse, PowerUseRefusal, PowerUseRestriction, PowerUseStep, Waiver}
@@ -50,7 +50,6 @@ case object ForestCouncil extends ContributingPower with PowerUseRestriction:
   /** "{card} stays deactivated." (automatic power consent design). */
   val staysDeactivated: NoteKey = notes.borrow(PowerUseStep.staysDeactivated)
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   override def powerUseRestrictions: Vector[PowerUseRestriction] =
     Vector(this)
@@ -77,8 +76,7 @@ case object ForestCouncil extends ContributingPower with PowerUseRestriction:
   def refusal(catalog: ExecutableCatalog, ready: ReadyGame, use: PowerUse)
       : Option[PowerUseRefusal] =
     for
-      ruler <- RulerBans.ruler(ready, ForestCouncilCard.id)
-      if RulerBans.enemy(ruler, use.user)
+      _ <- CardRule.enemyRuler(ready, ForestCouncilCard.id, use.user)
       card <- use.card
       if beast(catalog, ready, card)
       keys <- reasons(ready, use)
@@ -91,8 +89,7 @@ case object ForestCouncil extends ContributingPower with PowerUseRestriction:
       for
         placed <- Placements.onto(ready, operation)
         if beast(catalog, ready, placed._2)
-        ruler <- RulerBans.ruler(ready, ForestCouncilCard.id)
-        if RulerBans.enemy(ruler, placed._1)
+        _ <- CardRule.enemyRuler(ready, ForestCouncilCard.id, placed._1)
       yield RulerBans.reason(ready, id, ForestCouncilCard.id, placed._1,
         covers(placed._1, placed._2), placingPlain, placingAsked,
         "forest-council-placing")

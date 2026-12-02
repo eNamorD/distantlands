@@ -153,7 +153,7 @@ object CampaignBattle:
     val outcomes = ready.game.current.rollOutcomes
     val attack = outcomes.get(CampaignIds.attackPool)
     val defense = outcomes.get(CampaignIds.defensePool)
-    val sacrificed = CampaignAnswers.sacrificed(pending)
+    val sacrificed = CampaignAnswers.sacrificed(pending.answered)
     val worth = sacrificeWorth(ready)
     val attackScore = attack.fold(0)(_.score)
     val defenseScore = defense.fold(0)(_.score)
@@ -215,7 +215,7 @@ object CampaignBattle:
         "the Campaign's attacker is not in the game")).map { kind =>
       val fromSite = origin.fold(0) { at =>
         val (least, most) = originDeathRange(at, deaths)
-        CampaignAnswers.originDeaths(pending, id)
+        CampaignAnswers.originDeaths(pending.answered, id)
           .filter(n => n >= least && n <= most).getOrElse(least)
       }
       val board: Vector[CoreOperation] =

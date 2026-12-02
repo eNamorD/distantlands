@@ -32,7 +32,6 @@ case object SecretPolice extends ContributingPower:
   val cardId: DenizenId = SecretPoliceCard.id
   val id: PowerId = SecretPoliceCard.power.id
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private val notes = NoteSet(id)
   /** "Cannot play a Vision faceup without ruler's consent.": the reason of
@@ -62,5 +61,5 @@ case object SecretPolice extends ContributingPower:
     ruler <- CardRule.rulerOf(ctx.state, cardId)
     if SiteRule.enemies(ruler, SiteRuler.Player(player))
     pawn <- ctx.state.game.current.pawnSite(player)
-    if SiteRulers.rulerOf(ctx.state, pawn).contains(ruler)
+    if SiteRule.rulingPlayer(ctx.state, pawn).contains(ruler)
   yield VisionPlay.forbidden("Secret Police")

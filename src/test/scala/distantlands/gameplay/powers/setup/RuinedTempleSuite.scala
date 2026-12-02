@@ -2,6 +2,7 @@ package distantlands.gameplay.powers.setup
 
 import distantlands.gameplay.OathRules
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.cards.{AncientCitySite, BuriedGiantSite,
   DeepWoodsSite}
 import distantlands.gameplay.powers.{NoteText, WalkerPowerCatalog}
@@ -142,7 +143,7 @@ class RuinedTempleSuite extends munit.FunSuite:
       ActionRef.Explore, p1))
     val placed = accepted(rules.resolveWalker(rolled.state, p1,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))))
     // The walk parks at the pledge: resolving it under this id is the
     // proof, since the walker refuses an answer to any other question.
     val done = accepted(rules.resolveWalker(placed.state, p1,
@@ -160,6 +161,6 @@ class RuinedTempleSuite extends munit.FunSuite:
       ActionRef.Explore, p1))
     val placed = accepted(rules.resolveWalker(rolled.state, p1,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))))
     assert(placed.events.contains(WalkerCompleted(ActionRef.Explore)),
       placed.events)

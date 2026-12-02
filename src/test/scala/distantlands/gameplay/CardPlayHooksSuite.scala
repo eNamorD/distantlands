@@ -24,7 +24,6 @@ class CardPlayHooksSuite extends munit.FunSuite:
     * the facedown window. */
   private val probe: ContributingPower = new ContributingPower:
     def id: PowerId = probeId
-    def source: RuleSourceRef = RuleSourceRef.GameRule(probeId.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.ActionCardPlayedFaceup -> Vector(Transform((ctx, ops) =>
         ops :+ GainSupply(ctx.actor, 1))),

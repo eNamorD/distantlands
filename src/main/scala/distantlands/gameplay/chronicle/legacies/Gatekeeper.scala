@@ -2,12 +2,12 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind, TurnOrder}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks,
   LegacyGoals}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object GatekeeperCard extends Legacy(LegacyId("L32"), "Gatekeeper",
@@ -31,7 +31,6 @@ object GatekeeperCard extends Legacy(LegacyId("L32"), "Gatekeeper",
   * "p2 took Seer from p3 with Gatekeeper" (R4). */
 case object Gatekeeper extends ContributingPower:
   val id: PowerId = GatekeeperCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleBeforeResolveLegacies -> Vector(Transform(
       (ctx, ops) => ops :+ step(ctx.catalog))))
@@ -39,6 +38,10 @@ case object Gatekeeper extends ContributingPower:
   def decisionId(player: PlayerId): String =
     s"chronicle.sun.legacy.gatekeeper.${player.value}"
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
+
+  /** An enemy's legacy to take, or `None` to decline. */
+  private def taking(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.legacy.orButton(decline, "Decline"))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleSun)
   private val notes = NoteSet(noteId)
@@ -52,43 +55,40 @@ case object Gatekeeper extends ContributingPower:
     ChronicleLegacyRules.holder(state, GatekeeperCard.id).toVector.flatMap(
       holder => takeable(catalog, state, holder) match
         case Vector() => Vector.empty
-        case options => Vector(
-          Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(
-            DecisionOption.Button(decline, "Decline") +:
-              options.map((_, legacy) =>
-                DecisionOption.Legacy(DecisionOptionRef.Legacy(legacy))),
-            heading = Some("Gatekeeper: you may take an active legacy " +
-              "from an enemy whose goal you meet"),
-            confirmVerb = Some("Take"))),
-          Branch((_, pending) => taken(holder, options, pending)))))
+        case options =>
+          val choices = None +: options.map((_, legacy) => Some(legacy))
+          Vector(
+            taking(holder).ask(holder, choices)(DecisionQuery.ChooseOne(_,
+              heading = Some("Gatekeeper: you may take an active legacy " +
+                "from an enemy whose goal you meet"),
+              confirmVerb = Some("Take"))),
+            // The owner is the one the question's options read.
+            Branch((_, pending) => taking(holder)
+              .chosen(pending.answered).flatten.toVector
+              .flatMap(legacy => options.filter(_._2 == legacy))
+              .flatMap(taken(holder, _, _))))))
 
   /** Each seated enemy's active legacies whose goal `holder` meets, with
     * their owner, in turn order (Legacies R21). Every other player is an
     * enemy, Imperial or not (rules glossary, "Enemy"). */
   private def takeable(catalog: ExecutableCatalog, state: ReadyGame,
       holder: PlayerId): Vector[(PlayerId, LegacyId)] = for
-    enemy <- LegacyGoals.turnOrder(state)
+    enemy <- TurnOrder.order(state)
       if enemy != holder
-    lineage <- ChronicleTasks.lineageOf(state, enemy).toVector
-    legacy <- state.game.campaign.lineages.get(lineage).toVector
-      .flatMap(_.legacies) if legacy.active
+    legacy <- ChronicleTasks.legaciesOf(state, enemy) if legacy.active
       if catalog.legacy(legacy.id).exists(card =>
         LegacyGoals.meeting(state, catalog, card)(holder))
   yield enemy -> legacy.id
 
-  private def taken(holder: PlayerId, options: Vector[(PlayerId, LegacyId)],
-      pending: PendingTree): Vector[Operation] =
-    val chosen = PowerAnswers.one(pending, decisionId(holder)).toVector
-      .collect { case DecisionOptionRef.Legacy(id) => id }
-    options.filter((_, legacy) => chosen.contains(legacy)).flatMap(
-      (enemy, legacy) => Vector(
-        BuildOps((live, _) => Right(Vector(Move(Piece.Card(legacy),
-          PositionedLocation(Location.Legacies(lineage(live, enemy))),
-          PositionedLocation(Location.Legacies(lineage(live, holder))),
-          resultingOrientation = Some(Orientation.FaceUp)))), required = true),
-        Note(noteId, _ => Some(took.sourceless(NoteArg.Player(holder),
-          NoteArg.Card(legacy), NoteArg.Player(enemy),
-          NoteArg.Card(GatekeeperCard.id))))))
+  private def taken(holder: PlayerId, enemy: PlayerId, legacy: LegacyId)
+      : Vector[Operation] = Vector(
+    BuildOps((live, _) => Right(Vector(Move(Piece.Card(legacy),
+      PositionedLocation(Location.Legacies(lineage(live, enemy))),
+      PositionedLocation(Location.Legacies(lineage(live, holder))),
+      resultingOrientation = Some(Orientation.FaceUp)))), required = true),
+    Note(noteId, _ => Some(took.sourceless(NoteArg.Player(holder),
+      NoteArg.Card(legacy), NoteArg.Player(enemy),
+      NoteArg.Card(GatekeeperCard.id)))))
 
   private def lineage(ready: ReadyGame, player: PlayerId): LineageId =
     ready.game.current.player(player).get.lineage

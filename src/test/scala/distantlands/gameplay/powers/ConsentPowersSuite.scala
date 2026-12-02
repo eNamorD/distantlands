@@ -43,7 +43,6 @@ class ConsentPowersSuite extends munit.FunSuite:
   /** A power waivable only on its options. */
   private object TargetBarrier extends ContributingPower:
     val id: PowerId = PowerId("test.target-barrier")
-    val source: RuleSourceRef = RuleSourceRef.Site(NarrowPassSite.id)
     private val at = PowerSourceRef.Site(NarrowPassSite.id)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.CampaignTargetSelection -> Vector(OptionRestriction(
@@ -51,7 +50,8 @@ class ConsentPowersSuite extends munit.FunSuite:
           (_, _) => NarrowPassSitePower.noTargetConsent(at))))))
 
   test("a power waivable only on its options is waivable"):
-    val only = new ConsentPowers(Vector(TargetBarrier))
+    val only = new ConsentPowers(Vector(TargetBarrier), Vector.empty,
+      Vector.empty)
     assertEquals(only.granter(ruled, TargetBarrier.id), Some(p2))
 
   test("Secret Police is waivable, its granter the player who rules its " +

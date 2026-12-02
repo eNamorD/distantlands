@@ -119,7 +119,7 @@ class EconomyWalkerSuite extends munit.FunSuite:
       .left.toOption, Some(OathViolation.NoPlayableOption("muster")))
     assertEquals(start(atAlchemist.ready, ActionRef.Muster, favor).left.toOption,
       Some(OathViolation.InvalidEventOrder(
-        "walker procedure muster takes no start selection, got button")))
+        "muster takes no start selection, got button/favor")))
     assertEquals(start(atAlchemist.ready, ActionRef.Trade).left.toOption,
       Some(OathViolation.InvalidEventOrder(
         "trade takes exactly one resource button, favor or secret, as its " +

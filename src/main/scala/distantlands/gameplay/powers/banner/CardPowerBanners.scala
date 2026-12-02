@@ -8,19 +8,10 @@ import distantlands.model._
   * Oathkeeper goal and every other rule read `BannerRules`.
   */
 object CardPowerBanners:
-  /** A power that lets its holder act as if they hold the Darkest Secret
-    * while using card powers. */
-  trait DarkestSecretOverride:
-    def actsAsDarkestSecretHolder(ready: ReadyGame, player: PlayerId)
-        : Boolean
-
-  /** Every override in the catalog. */
-  private val overrides: Vector[DarkestSecretOverride] = Vector(YewStaff)
-
   /** Whether `player` holds the Darkest Secret, as a card power they use
-    * asks it: they hold the banner, or an override says they act as if
-    * they do. */
+    * asks it: they hold the banner, or the Yew Staff, the one power that
+    * overrides it, says they act as if they do. */
   def holdsDarkestSecret(ready: ReadyGame, player: PlayerId): Boolean =
     BannerRules.holder(ready.game.current, Banner.DarkestSecret)
       .contains(player) ||
-      overrides.exists(_.actsAsDarkestSecretHolder(ready, player))
+      YewStaff.actsAsDarkestSecretHolder(ready, player)

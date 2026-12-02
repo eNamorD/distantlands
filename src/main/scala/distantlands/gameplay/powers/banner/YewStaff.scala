@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.banner
 
 import distantlands.catalog.{PrintedPower, Relic}
+import distantlands.gameplay.PowerAccess
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution}
 import distantlands.model._
 
@@ -19,17 +20,10 @@ object YewStaffCard extends Relic(RelicId("R40"), "Yew Staff", value = 60, defen
   * (`CardPowerBanners.holdsDarkestSecret`). It applies automatically and
   * writes no line. This power hooks no window.
   */
-case object YewStaff extends ContributingPower
-    with CardPowerBanners.DarkestSecretOverride:
+case object YewStaff extends ContributingPower:
   val id: PowerId = YewStaffCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   def actsAsDarkestSecretHolder(ready: ReadyGame, player: PlayerId)
       : Boolean =
-    ready.game.current.player(player)
-      .exists(_.relics.exists {
-        case RelicState(card, Orientation.FaceUp, _) =>
-          card == YewStaffCard.id
-        case _ => false
-      })
+    PowerAccess.faceupRelicHolder(ready, YewStaffCard.id).contains(player)

@@ -27,9 +27,6 @@ final case class ExecutableCatalog(
   def denizenWithPower(power: PowerId): Option[Denizen] =
     denizenByPower.get(power)
   def relicWithPower(power: PowerId): Option[Relic] = relicByPower.get(power)
-  /** Either face's powers count. */
-  def edificeWithPower(power: PowerId): Option[Edifice] =
-    edificeByPower.get(power)
 
   /** A power printed on a denizen, relic, edifice face or legacy. Sites carry
     * handler IDs only, so a site handler has no printed power.
@@ -57,8 +54,6 @@ final case class ExecutableCatalog(
     firstBy(denizens.flatMap(d => d.powers.map(_.id -> d)))
   private lazy val relicByPower =
     firstBy(relics.flatMap(r => r.powers.map(_.id -> r)))
-  private lazy val edificeByPower = firstBy(edifices.flatMap(e =>
-    (e.intact.powers ++ e.ruined.powers).map(_.id -> e)))
   private lazy val powerById = firstBy(
     (denizens.flatMap(_.powers) ++ relics.flatMap(_.powers) ++
       edifices.flatMap(e => e.intact.powers ++ e.ruined.powers) ++

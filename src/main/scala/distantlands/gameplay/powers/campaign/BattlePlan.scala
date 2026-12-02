@@ -91,7 +91,6 @@ trait BattlePlan extends ContributingPower:
         case _ => false
       })
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   final override def resolution: PowerResolution = PowerResolution.Automatic
 
   final override lazy val contributions: Map[PowerWindow, Vector[Contribution]] =
@@ -103,12 +102,12 @@ trait BattlePlan extends ContributingPower:
     val afterwards: Map[PowerWindow, Vector[Contribution]] = later.map:
       case (window, build) => window -> Vector[Contribution](Transform(
         (ctx, children) => children :+ Branch((ready, pending) =>
-          PlanUse.chosen(ctx.catalog, ready, pending, ctx.actor, cardRef,
-            sides, BattlePlan.outcomeKnown(window)).flatMap(build))))
+          PlanUse.chosen(ctx.catalog, ready, pending.answered, ctx.actor,
+            cardRef, sides, BattlePlan.outcomeKnown(window)).flatMap(build))))
     val around: Map[PowerWindow, Vector[Contribution]] = wrapping.map:
       case (window, wrap) => window -> Vector[Contribution](Transform(
         (ctx, children) => PlanUse.chosen(ctx.catalog, ctx.state,
-          PendingTree(ctx.nodePath, ctx.answered), ctx.actor, cardRef, sides,
+          ctx.answered, ctx.actor, cardRef, sides,
           BattlePlan.outcomeKnown(window)).foldLeft(children)(
             (wrapped, use) => wrap(ctx, use, wrapped))))
     (offers.keySet ++ afterwards.keySet ++ around.keySet ++ rewrites.keySet ++

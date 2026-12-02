@@ -8,7 +8,7 @@ import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.model._
 import distantlands.model.OathState.Ready
 import distantlands.testkit.{ActPowerHarness, Look, MenuPlay, Outcomes,
-  PhasePowerHarness, Refusals, Table}
+  RecordedOps, Refusals, Table}
 import distantlands.testkit.Outcomes.assertWireRoundTrips
 import distantlands.testkit.Table.{p1, p2, p3}
 import distantlands.testkit.Unwrap.accepted
@@ -112,7 +112,7 @@ class TrackerSuite extends munit.FunSuite:
     // spent record as the Act phase begins.
     assertEquals(Look(after).phase, Phase.Act)
     assertEquals(after.game.current.trackedPawns, Map.empty)
-    assertEquals(PhasePowerHarness.ops(done.events).collect {
+    assertEquals(RecordedOps.all(done.events).collect {
       case op: ClearTrackedPawn => op }, Vector(ClearTrackedPawn(p1)))
     assertEquals(NoteText.said(TrackerWake, done.events), Vector(
       NoteText.Said(NoteKey.Used, s"${p1.value} placed at ${peaks.value}.",
@@ -149,7 +149,7 @@ class TrackerSuite extends munit.FunSuite:
     assertEquals(Look(afterUnused).phase, Phase.Act)
     assertEquals(Look(afterUnused).pawn(p1), home)
     assertEquals(afterUnused.game.current.trackedPawns, Map(p2 -> p1))
-    assertEquals(PhasePowerHarness.ops(unused.events).collect {
+    assertEquals(RecordedOps.all(unused.events).collect {
       case op: ClearTrackedPawn => op }, Vector(ClearTrackedPawn(p1)))
     assertEquals(ActPowerHarness.replayed(rules, ready, unused.events),
       afterUnused)
@@ -157,5 +157,5 @@ class TrackerSuite extends munit.FunSuite:
   test("End Wake with no record clears nothing"):
     val ready = Table.start.turn(p1, Phase.Wake).pawn(p1, home).ready
     val ended = accepted(endWake(Ready(ready)))
-    assert(!PhasePowerHarness.ops(ended.events)
+    assert(!RecordedOps.all(ended.events)
       .exists(_.isInstanceOf[ClearTrackedPawn]))

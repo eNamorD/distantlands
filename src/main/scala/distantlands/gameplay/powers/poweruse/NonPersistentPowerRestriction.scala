@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.poweruse
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.{BanditCrownRule, SiteRulers}
+import distantlands.gameplay.BanditCrownRule
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   PowerUse, PowerUseRefusal, PowerUseRestriction, Waiver}
@@ -31,7 +31,6 @@ final class NonPersistentPowerRestriction(val id: PowerId, card: CardId,
     binds: (ReadyGame, PlayerId) => Boolean,
     consent: Option[NonPersistentPowerRestriction.Consent] = None)
     extends ContributingPower with PowerUseRestriction:
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   private val notes = NoteSet(id)
   override def noteKeys: Vector[NoteKey] = notes.declared
@@ -134,7 +133,7 @@ object NonPersistentPowerRestriction:
       "Imperials cannot place favor or secrets on cards ruled by bandits.",
       guarded = (ready, card) => forestRuined(ready) &&
         ready.game.current.map.inPlay.exists(site =>
-          SiteRulers.rulerOf(ready, site).contains(SiteRuler.Bandits) &&
+          SiteRule.rulingPlayer(ready, site).contains(SiteRuler.Bandits) &&
             standsAt(ready, site, card)),
       binds = Imperials.isImperial,
       consent = Some(Consent(ready =>

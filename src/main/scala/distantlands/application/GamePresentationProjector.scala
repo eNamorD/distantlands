@@ -16,8 +16,12 @@ import distantlands.model._
 import distantlands.protocol.projection._
 
 private[application] final class GamePresentationProjector(
-    catalog: ExecutableCatalog
+    catalog: ExecutableCatalog,
+    walkerCatalog: WalkerPowers
 ):
+  def this(catalog: ExecutableCatalog) =
+    this(catalog, WalkerPowerCatalog.default(catalog))
+
   def siteLabel(id: SiteId): String =
     catalog.site(id).fold(safeLabel(id.value))(_.name)
   def denizenLabel(id: DenizenId): String =
@@ -56,8 +60,17 @@ private[application] final class GamePresentationProjector(
 
   def readyPlayers(ready: ReadyGame) = ready.game.current.players.map { player =>
     SetupPlayerProjection(player.player.value, playerLabel(player.player),
-      roleKey(ready, player.player), ready.playerColors(player.player))
+      roleKey(ready, player.player), shownColor(ready, player.player))
   }
+
+  /** The colour `player` is drawn in: the Chancellor's purple while they
+    * hold that role, which can change mid-game, else their lineage's
+    * (product owner's request, 2026-11-27). Citizens keep their lineage's
+    * colour and pawn; only their warbands are purple. */
+  private def shownColor(ready: ReadyGame, player: PlayerId): PlayerColor =
+    if Imperials.role(ready, player).contains(Role.Chancellor) then
+      PlayerColor.Purple
+    else ready.playerColors(player)
 
   private def roleKey(ready: ReadyGame, player: PlayerId): String =
     Imperials.role(ready, player) match
@@ -106,8 +119,10 @@ private[application] final class GamePresentationProjector(
     * design, slice 1; NF rulebook, "Public and Private Information"): its
     * denizens faceup and named, its edifice on its intact side after them,
     * where `CardIndex` lays it (implementation ruling R3), and each relic
-    * facedown and hidden. A stored site holds no loose favor or secrets,
-    * no warbands and no festival marker. */
+    * facedown and hidden. A stored site holds no warbands and no festival
+    * marker. Its tokens are the starting resources its card prints, which
+    * it brings back to the map wherever it leaves the Atlas (game art
+    * ruling R76). */
   private[application] def atlasSite(site: AtlasEntry.StoredSite)
       : SetupSiteProjection =
     val cards = site.denizens.map {
@@ -115,9 +130,10 @@ private[application] final class GamePresentationProjector(
         denizen.copy(orientation = Orientation.FaceUp)
       case edifice: EdificeState => edifice
     } ++ site.edifice.map(EdificeState(_, EdificeSide.Intact, Tokens.empty))
-    siteShape(site.id, Tokens.empty, cards.map(siteCard),
-      site.relics.map(_ => hiddenCard("relic")), forces = None,
-      festival = false)
+    siteShape(site.id,
+      catalog.site(site.id).fold(Tokens.empty)(_.startingResources),
+      cards.map(siteCard), site.relics.map(_ => hiddenCard("relic")),
+      forces = None, festival = false)
 
   /** One card in a site's denizen slots, named, with its tokens. */
   private def siteCard(card: SiteDenizenState): SiteCardProjection =
@@ -130,7 +146,8 @@ private[application] final class GamePresentationProjector(
         edificeLabel(value.id, value.side), Some(edificeCardDetails(value)))
 
   /** A site's projection: `cards`, `relics`, `forces` and `festival` as
-    * given, with its printed facts from the catalog. */
+    * given, with its printed facts from the catalog, among them whether
+    * its card prints starting resources. */
   private def siteShape(siteId: SiteId, loose: Tokens,
       cards: Vector[SiteCardProjection], relics: Vector[CardDetailsProjection],
       forces: Option[SiteForcesProjection], festival: Boolean)
@@ -145,7 +162,8 @@ private[application] final class GamePresentationProjector(
       definition.flatMap(_.forgeRequirements).map(tokens =>
         ForgeCostProjection(tokens.favor, tokens.secrets)),
       definition.toVector.flatMap(_.handlers).map(sitePower),
-      forces, festival)
+      forces, festival,
+      definition.exists(_.startingResources != Tokens.empty))
 
   private def forceProjection(forces: SiteForces.Occupied,
       ready: ReadyGame): SiteForcesProjection =
@@ -176,7 +194,6 @@ private[application] final class GamePresentationProjector(
           area: PlayerCardArea): Boolean = identifiesCard(ready, viewer, id,
         Some(orientation), CardContainer.Player(player.player, area))
       val kind = PlayerForceKind.of(ready, player)
-      val printed = kind.fold(0)(ready.banks.warbandSupply.getOrElse(_, 0))
       val atSites = kind.fold(0)(PlayerFacts.atSites(ready, _))
       val banked = kind.fold(0)(PlayerFacts.banked(ready, _))
       val restBase = FinishRestProcedure.supplyGainAtRest(ready, player.player)
@@ -190,7 +207,7 @@ private[application] final class GamePresentationProjector(
       PlayerBoardProjection(player.player.value, player.board.warbands,
         player.board.favor, player.board.faceUpSecrets, player.board.faceDownSecrets,
         secrets.committed, secrets.totalSecrets,
-        player.board.supply.supply, player.pawnSite.map(_.value),
+        player.board.supply.supply,
         player.advisers.map(card =>
           if identifies(card.id, adviserOrientation(card),
               PlayerCardArea.Advisers) then
@@ -208,8 +225,8 @@ private[application] final class GamePresentationProjector(
         player.revealedVisions.map(card => withWarbands(cardDetails(card.id,
           Some(card.orientation), hidden = false), ready, card.id)),
         banners(ready).filter(_.holderPlayerId.contains(player.player.value)),
-        banked, printed, atSites, restBase, bands,
-        AdviserLimit.drawn(catalog, ready, player.player),
+        banked, atSites, restBase, bands,
+        AdviserLimit.drawn(ready, player.player),
         ready.game.campaign.lineages.get(player.lineage).toVector
           .flatMap(legacies(ready, viewer, _)))
     }
@@ -270,7 +287,8 @@ private[application] final class GamePresentationProjector(
   private def withTracking(details: CardDetailsProjection, ready: ReadyGame,
       holder: PlayerId, card: CardId): CardDetailsProjection =
     TrackerWake.tracked(ready, holder, card).flatMap(target =>
-      ready.playerColors.get(target).map(color => details.copy(tracking =
+      ready.playerColors.get(target).map(_ => shownColor(ready, target))
+        .map(color => details.copy(tracking =
         Some(TrackedPawnProjection(target.value, color,
           s"Tracking ${color.key.capitalize}")))))
       .getOrElse(details)
@@ -455,7 +473,7 @@ private[application] final class GamePresentationProjector(
 
   /** The full walker catalog, for reading Setup's open decisions. */
   private lazy val setupPowers: WalkerPowers =
-    WalkerPowers.selected(WalkerPowerCatalog.default(catalog), Vector.empty)
+    walkerCatalog.automatic
 
   /** Whether Setup's walk is parked on `viewer`'s Secret Society or Seer
     * question, whose options name the world deck's Visions (R20, R22,
@@ -528,42 +546,38 @@ private[application] final class GamePresentationProjector(
     case _ => "denizen"
 
   def cardDetails(id: CardId, orientation: Option[Orientation],
-      hidden: Boolean): CardDetailsProjection = id match
-    case value: DenizenId => catalog.denizen(value).fold(
-      CardDetailsProjection(value.value, "denizen", safeLabel(value.value),
-        orientation = orientation.map(orientationName), hidden = hidden)) { d =>
-      CardDetailsProjection(value.value, "denizen", d.name, Some(d.suit.key),
-        Some(restrictionName(d)), Some(d.rulesText),
-        orientation.map(orientationName), hidden = hidden,
-        powers = powerFaces(d))
-    }
-    case value: VisionId => VisionCardPresentation.byId.get(value.value).fold(
-      CardDetailsProjection(value.value, "vision", safeLabel(value.value),
-        orientation = orientation.map(orientationName), hidden = hidden)) { vision =>
-      CardDetailsProjection(value.value, "vision", vision.name,
-        rulesText = Some(vision.rulesText),
-        orientation = orientation.map(orientationName), hidden = hidden)
-    }
-    case value: RelicId => catalog.relic(value).fold(
-      CardDetailsProjection(value.value, "relic", safeLabel(value.value),
-        orientation = orientation.map(orientationName), hidden = hidden)) { r =>
-      CardDetailsProjection(value.value, "relic", r.name, rulesText = Some(r.rulesText),
-        orientation = orientation.map(orientationName), relicValue = Some(r.value),
-        defense = Some(r.defense), hidden = hidden, powers = powerFaces(r))
-    }
-    // A legacy's name, seal and text (implementation ruling R11); its goal
-    // waits for the legacy strip (Legacies design, slice 5).
-    case value: LegacyId => catalog.legacy(value).fold(
-      CardDetailsProjection(value.value, "legacy", safeLabel(value.value),
-        orientation = orientation.map(orientationName), hidden = hidden)) { l =>
-      CardDetailsProjection(value.value, "legacy", l.name, Some(l.suit.key),
-        rulesText = Some(l.rulesText),
-        orientation = orientation.map(orientationName), hidden = hidden,
-        powers = powerFaces(l),
-        legacyGoal = Some(LegacyGoalProjection(l.goal.key, l.goal.printed)))
-    }
-    case other => CardDetailsProjection(other.value, other.getClass.getSimpleName,
-      safeLabel(other.value), orientation = orientation.map(orientationName), hidden = hidden)
+      hidden: Boolean): CardDetailsProjection =
+    val shown = orientation.map(orientationName)
+    // A card the catalog does not know: its id, safely worded, as the name.
+    def unknown(kind: String) = CardDetailsProjection(id.value, kind,
+      safeLabel(id.value), orientation = shown, hidden = hidden)
+    id match
+      case value: DenizenId => catalog.denizen(value).fold(unknown("denizen")) {
+        d => CardDetailsProjection(value.value, "denizen", d.name,
+          Some(d.suit.key), Some(restrictionName(d)), Some(d.rulesText), shown,
+          hidden = hidden, powers = powerFaces(d))
+      }
+      case value: VisionId =>
+        VisionCardPresentation.byId.get(value.value).fold(unknown("vision")) {
+          vision => CardDetailsProjection(value.value, "vision", vision.name,
+            rulesText = Some(vision.rulesText), orientation = shown,
+            hidden = hidden)
+        }
+      case value: RelicId => catalog.relic(value).fold(unknown("relic")) { r =>
+        CardDetailsProjection(value.value, "relic", r.name,
+          rulesText = Some(r.rulesText), orientation = shown,
+          relicValue = Some(r.value), defense = Some(r.defense),
+          hidden = hidden, powers = powerFaces(r))
+      }
+      // A legacy's name, seal and text (implementation ruling R11); its goal
+      // waits for the legacy strip (Legacies design, slice 5).
+      case value: LegacyId => catalog.legacy(value).fold(unknown("legacy")) {
+        l => CardDetailsProjection(value.value, "legacy", l.name,
+          Some(l.suit.key), rulesText = Some(l.rulesText), orientation = shown,
+          hidden = hidden, powers = powerFaces(l),
+          legacyGoal = Some(LegacyGoalProjection(l.goal.key, l.goal.printed)))
+      }
+      case other => unknown(other.getClass.getSimpleName)
 
   /** Each printed power as its card lays it out, for the inspection
     * overlay's braids. */

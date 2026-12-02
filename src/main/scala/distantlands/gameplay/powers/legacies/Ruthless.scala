@@ -2,9 +2,8 @@ package distantlands.gameplay.powers.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.action.PaidAction
 import distantlands.model._
 
@@ -30,6 +29,9 @@ object RuthlessCard extends Legacy(LegacyId("L29"), "Ruthless",
   */
 case object Ruthless extends PaidAction(RuthlessCard.power):
   val decisionId: String = "power.ruthless.denizen"
+  /** The denizen or edifice at the holder's site to bury. */
+  private val burial = AskOne(decisionId,
+    OptionKind.denizen.or(OptionKind.edifice))
   private val notes = NoteSet(id)
   /** "{p1} buried {card} with {Ruthless}". */
   val buried: NoteKey = notes.key(NoteKey.Used, Vector(NotePart.Arg(0),
@@ -54,33 +56,27 @@ case object Ruthless extends PaidAction(RuthlessCard.power):
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Branch((live, _) => Vector(Decide(decisionId, player,
-      DecisionQuery.ChooseOne(targets(live, player).map((_, card) =>
-        option(card)), heading = Some("Ruthless: bury which card at your " +
-          "site?"))))),
+    Branch((live, _) => Vector(burial.ask(player,
+      targets(live, player).map((_, card) => cardOf(card)))(
+        DecisionQuery.ChooseOne(_,
+          heading = Some("Ruthless: bury which card at your site?"))))),
     BuildOps((live, pending) => bury(catalog, live, player, pending),
       required = true),
     Note(id, line(_, player), covers = true))))
 
-  private def refOf(card: SiteDenizenState): DecisionOptionRef = card match
-    case held: DenizenState => DecisionOptionRef.Denizen(held.id)
-    case held: EdificeState => DecisionOptionRef.Edifice(held.id)
-
-  private def option(card: SiteDenizenState): DecisionOption = card match
-    case held: DenizenState =>
-      DecisionOption.Denizen(DecisionOptionRef.Denizen(held.id))
-    case held: EdificeState =>
-      DecisionOption.Edifice(DecisionOptionRef.Edifice(held.id))
+  private def cardOf(card: SiteDenizenState): Either[DenizenId, EdificeId] =
+    card match
+      case held: DenizenState => Left(held.id)
+      case held: EdificeState => Right(held.id)
 
   private def bury(catalog: ExecutableCatalog, ready: ReadyGame,
       player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
     for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
-      found <- targets(ready, player).find((_, card) => refOf(card) == ref)
-        .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a card at the holder's site"))
+      chosen <- burial.required(pending.answered)
+      found <- targets(ready, player).find((_, card) =>
+        cardOf(card) == chosen).toRight(OathViolation.InvalidEventOrder(
+          s"${chosen.merge.value} is not a card at the holder's site"))
       (site, card) = found
       (buryable, tokens) = card match
         case held: DenizenState => (BuryableCard.Denizen(held.id), held.tokens)
@@ -93,6 +89,6 @@ case object Ruthless extends PaidAction(RuthlessCard.power):
       suit, tokens.favor, tokens.secrets, player)
 
   private def line(states: NoteStates, player: PlayerId): Option[LogNote] =
-    NoteSupport.answer(states, decisionId).flatMap(DecisionOptionRef.cardOf)
-      .map(card => buried.sourceless(NoteArg.Player(player),
-        NoteArg.Card(card), NoteArg.Card(RuthlessCard.id)))
+    burial.chosen(states.answered).map(card => buried.sourceless(
+      NoteArg.Player(player), NoteArg.Card(card.merge),
+      NoteArg.Card(RuthlessCard.id)))

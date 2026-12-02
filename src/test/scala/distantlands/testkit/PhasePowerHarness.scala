@@ -77,10 +77,6 @@ object PhasePowerHarness:
   def replayed(from: ReadyGame, events: Vector[OathEvent])
       : Either[OathViolation, OathState] = Journal.evolved(rules, from, events)
 
-  /** The operations the walk recorded, in order. */
-  def ops(events: Vector[OathEvent]): Vector[CoreOperation] =
-    RecordedOps.all(events)
-
   /** A phase power the actor's phase menu offers available, and the source
     * its option names. */
   final case class MenuPower(power: PhasePower, ref: DecisionOptionRef)

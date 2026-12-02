@@ -32,13 +32,20 @@ object ServerRuntime:
     }.map { database =>
       val repository = database.eventStreams
       val catalog = NewFoundations.catalog
+      val walkerCatalog =
+        distantlands.gameplay.powers.WalkerPowerCatalog.default(catalog)
       val firstGameService =
         new distantlands.application.GameApplicationService(
           catalog,
-          repository
+          repository,
+          walkerPowerCatalog = Some(walkerCatalog)
         )
       val projector =
-        new distantlands.application.GameProjector(catalog)
+        new distantlands.application.GameProjector(
+          catalog,
+          distantlands.gameplay.powers.PhasePowerCatalog.default,
+          walkerPowerCatalog = Some(walkerCatalog)
+        )
       val generatedPlanFactory =
         new distantlands.application.GeneratedFirstGamePlanFactory(
           catalog,

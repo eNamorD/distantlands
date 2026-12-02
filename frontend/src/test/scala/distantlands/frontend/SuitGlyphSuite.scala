@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 
 import org.scalajs.dom
 
@@ -13,7 +12,7 @@ class SuitGlyphSuite extends munit.FunSuite:
 
   test("the shared banks print each suit's symbol before its count, and favor after it"):
     val value = TestProjections.actingProjection(players = Vector(
-      GamePlayer("red", "Red", "Exile", PlayerColor.Red)))
+      TestProjections.redExile))
       .copy(favorBanks = Vector(FavorBankState("arcane", 3),
         FavorBankState("nomad", 0)))
     val panel = WorldBoardRenderer.world(value, BoardOptions.none)

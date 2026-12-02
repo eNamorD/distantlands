@@ -75,7 +75,7 @@ case object TamingCharm extends PaidAction(TamingCharmCard.power):
   private def gain(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Vector[CoreOperation] = (for
-    answer <- PowerAnswers.one(pending, decisionId)
+    answer <- PowerAnswers.one(pending.answered, decisionId)
     card <- DecisionOptionRef.cardOf(answer)
     suit <- catalog.suitOf(card)
     take = Gained.min(ready.banks.favor.getOrElse(suit, 0))
@@ -86,7 +86,7 @@ case object TamingCharm extends PaidAction(TamingCharmCard.power):
       states: NoteStates, player: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).flatMap(card =>
-      NoteSupport.answer(states, decisionId)
+      PowerAnswers.one(states.answered, decisionId)
         .flatMap(DecisionOptionRef.cardOf) match
         case Some(chosen) => Some(line(catalog, states, card, player, chosen))
         case None => states.now.game.current.pawnSite(player).map(site =>

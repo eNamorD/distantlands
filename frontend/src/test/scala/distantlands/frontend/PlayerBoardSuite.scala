@@ -1,6 +1,6 @@
 package distantlands.frontend
 
-import distantlands.frontend.Dom.{all, firstMatch}
+import distantlands.frontend.Dom.{all, click, firstMatch}
 import distantlands.frontend.TestBoards.*
 import distantlands.model.PlayerColor
 import distantlands.testkit.Unwrap.{as, present}
@@ -11,11 +11,13 @@ import org.scalajs.dom
   * spends its lines on is pinned here.
   */
 class PlayerBoardSuite extends munit.FunSuite:
+  override def afterEach(context: AfterEach): Unit = PlayerAid.reset()
+
   private val board = quietBoard("red")
   private val oak = CardDetails("a1", "denizen", "Old Oak",
     suit = Some("order"), orientation = Some("face-up"))
 
-  private val redExile = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val redExile = TestProjections.redExile
 
   /** The players pane of a game with red alone, whose pawn stands at
     * "site:woods", holding `playerBoard`. `supplyMaximum` is the Supply
@@ -30,7 +32,7 @@ class PlayerBoardSuite extends munit.FunSuite:
       "red")
 
   test("name, role and resources share one line, and the location is gone"):
-    val node = render(board.standingAt("site:woods"), supplyMaximum = 7)
+    val node = render(board, supplyMaximum = 7)
     val identity = firstMatch(node, ".player-identity")
       .getOrElse(fail("no identity"))
     assert(identity.textContent.contains("Red"), identity.textContent)
@@ -55,6 +57,43 @@ class PlayerBoardSuite extends munit.FunSuite:
   private def identityOf(node: dom.Element, id: String): dom.Element =
     firstMatch(node, s""".player-board[data-player-id="$id"] .player-identity""")
       .getOrElse(fail(s"no identity for $id"))
+
+  /** Red an Exile, Blue the Chancellor and Purple a Citizen, as the
+    * players pane renders them for red. */
+  private def renderRoles(): dom.Element =
+    WorldBoardRenderer.playerBoards(TestProjections.actingProjection(
+      players = Vector(redExile,
+        GamePlayer("blue", "Blue", "Chancellor", PlayerColor.Blue),
+        GamePlayer("purple", "Purple", "Citizen", PlayerColor.Purple))),
+      "red")
+
+  private def roleAidButtons(node: dom.Element, id: String)
+      : Vector[dom.Element] =
+    all(identityOf(node, id), ".aid-button")
+
+  test("a Citizen's and the Chancellor's role get a ? after it; an " +
+      "Exile's does not"):
+    val node = renderRoles()
+    assertEquals(roleAidButtons(node, "red"), Vector.empty)
+    Vector("blue", "purple").foreach { id =>
+      val buttons = roleAidButtons(node, id)
+      assertEquals(buttons.map(_.getAttribute("aria-label")),
+        Vector("Laws and Restrictions of Citizenship"), id)
+      assertEquals(buttons.map(_.getAttribute(HoverTip.Attribute)),
+        Vector("Laws and Restrictions of Citizenship"), id)
+      assert(buttons.head.previousElementSibling.classList
+        .contains("player-role"), id)
+    }
+
+  test("the role's ? opens the Citizenship section"):
+    var opened = Vector.empty[String]
+    PlayerAid.onOpen((anchor, _) => opened :+= anchor)
+    click(roleAidButtons(renderRoles(), "blue").head)
+    assertEquals(opened, Vector("citizenship"))
+
+  test("with Player aid off, no role gets a ?"):
+    PlayerAid.setEnabled(false)
+    assertEquals(all(renderRoles(), ".aid-button"), Vector.empty)
 
   /** Only a game with no Empire can start with someone other than the
     * Chancellor, so there the badge says something the role does not.
@@ -92,7 +131,7 @@ class PlayerBoardSuite extends munit.FunSuite:
   /** The track has a ceiling, so Supply reads against it: "7/7" says the
     * Act cannot buy any more of it, where "7" alone says nothing.
     */
-  test("favor and secrets are glyphs, warbands and supply stay words"):
+  test("warbands, favor and secrets are glyphs, supply stays words"):
     // Red has 3 warbands, 2 favor and 1 of 2 secrets faceup, and 7 Supply
     // against a track that holds 7.
     val tracked = board.withWarbands(3).withFavor(2)
@@ -100,9 +139,32 @@ class PlayerBoardSuite extends munit.FunSuite:
     val resources = firstMatch(render(tracked, supplyMaximum = 7),
       ".resources").getOrElse(fail("no resources"))
     assertEquals(all(resources, ".token-glyph").map(_.getAttribute("aria-label")),
-      Vector("favor", "secret"))
+      Vector("warband", "favor", "secret"))
     assertEquals(all(resources, ".resource").map(_.textContent),
-      Vector("Warbands 3", "2", "1/2", "Supply 7/7"))
+      Vector("3", "2", "1/2", "Supply 7/7"))
+    assertEquals(all(resources, ".resource").head.getAttribute("aria-label"),
+      "Warbands 3")
+
+  /** Game art ruling R75: the warbands on a board are drawn as the piece
+    * the player places, in their own colour for an Exile and in the
+    * Empire's purple for the Chancellor and a Citizen, whose warbands are
+    * Imperial. */
+  test("a board's warbands are the piece in the colour its player places"):
+    def warbandGlyph(player: GamePlayer): dom.Element =
+      val node = WorldBoardRenderer.playerBoards(
+        TestProjections.actingProjection(players = Vector(player))
+          .copy(playerBoards = Vector(quietBoard(player.playerId)
+            .withWarbands(2))), player.playerId)
+      firstMatch(node, ".resources .token-warband")
+        .getOrElse(fail("no warband"))
+    Vector(redExile -> "force-red",
+      GamePlayer("blue", "Blue", "Chancellor", PlayerColor.Blue) ->
+        "force-empire",
+      GamePlayer("blue", "Blue", "Citizen", PlayerColor.Blue) ->
+        "force-empire").foreach { (player, colour) =>
+      assert(warbandGlyph(player).classList.contains(colour),
+        s"${player.role}: ${warbandGlyph(player).getAttribute("class")}")
+    }
 
   /** Two labelled rows cost more height than the pane has, and the box shape
     * already says which card is a relic, exactly as it does at a site. A
@@ -134,10 +196,10 @@ class PlayerBoardSuite extends munit.FunSuite:
   private def titled(side: String): dom.Element =
     WorldBoardRenderer.playerBoards(
       TestProjections.actingProjection(players = Vector(redExile,
-        GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)))
+        TestProjections.blueExile))
         .copy(playerBoards = Vector(board, board.copy(playerId = "blue")),
           oathkeeper = Some(OathkeeperStatus("supremacy", Some("blue"), side,
-            usurperLimited = true, winnerPlayerId = None))),
+            winnerPlayerId = None))),
       "red")
 
   test("the Oathkeeper badge sits on its holder's line only"):
@@ -231,7 +293,7 @@ class PlayerBoardSuite extends munit.FunSuite:
       rulesText = Some("Wake: You win if you hold the **Darkest Secret**."))
     val node = renderWith(board.copy(revealedVisions = Vector(vision)),
       Some(OathkeeperStatus("devotion", Some("red"), "oathkeeper",
-        usurperLimited = false, None)))
+        None)))
     assertEquals(all(node, ".player-identity .player-title"), Vector.empty)
     val slots = firstMatch(node, ".player-slots")
       .getOrElse(fail("no slots row"))
@@ -308,7 +370,7 @@ class PlayerBoardSuite extends munit.FunSuite:
       "Vision of Faith", orientation = Some("face-up"))
     val node = renderWith(board.copy(revealedVisions = Vector(vision)),
       Some(OathkeeperStatus("devotion", Some("red"), "oathkeeper",
-        usurperLimited = false, None)))
+        None)))
     act(node)
     CardInspection.clear()
     opened
@@ -325,7 +387,7 @@ class PlayerBoardSuite extends munit.FunSuite:
       case CardInspection.Request.Text(_, _, _, plate, _, _) => plates :+= plate
       case _ => ()
     val node = renderWith(board, Some(OathkeeperStatus("devotion",
-      Some("red"), "oathkeeper", usurperLimited = false, None)))
+      Some("red"), "oathkeeper", None)))
     as[dom.html.Button](firstMatch(node, ".player-slots .player-title")
       .getOrElse(fail("no title pill"))).click()
     CardInspection.clear()

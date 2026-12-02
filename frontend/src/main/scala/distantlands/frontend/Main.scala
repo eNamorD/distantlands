@@ -14,6 +14,7 @@ object Main:
     // The manifest is fetched once per page load and nothing waits for
     // it: the table draws its own faces until it arrives.
     GameArt.start(transport, ChronicleStorage.browser)
+    PlayerAid.start(ChronicleStorage.browser)
     start(mount, dom.window.location.pathname,
       mount.getAttribute("data-runtime-mode") == "trusted-alpha",
       transport, search = dom.window.location.search)

@@ -169,42 +169,29 @@ class StylesheetArtSuite extends StylesheetText:
     Vector("background: var(--chip-ground)", "box-shadow: 0 0 0 3px var(--chip-ground)",
       "border-radius: 3px").foreach(part =>
       assert(tokens.contains(part), part))
-    // A pawn and a warband entry each stand on one ground, behind the
-    // picture and its words together (R61, which rewrites R51). The
-    // pawn's is a layer of its own inside the pawn, so an offered pawn
-    // has it too and keeps its ring, which is the pawn's own paint; the
-    // layer ends inside the ring.
-    val grounds = rule(".site.art-ready .site-force")
-    assert(grounds.contains("background: var(--chip-ground)"))
-    assert(rule(".site.art-ready .pawn-ground")
-      .contains("background: var(--chip-ground)"))
+    // A pawn's name and a force's count each have a chip (R72, which
+    // rewrites R61); the pieces have none and are outlined instead.
     val words = rule(".site.art-ready :is(.pawn-name, .site-force-count)")
-    assert(words.contains("text-shadow: var(--chip-text-edge)"))
-    assert(rule(".site.art-ready .site-force")
-      .contains("box-shadow: 0 0 0 4cqh var(--chip-ground)"))
+    Vector("background: var(--chip-ground)",
+      "box-shadow: 0 0 0 0.15em var(--chip-ground)",
+      "text-shadow: var(--chip-text-edge)", "color: var(--cream-bright)")
+      .foreach(part => assert(words.contains(part), part))
+    Vector(tokens, words).foreach(ground =>
+      Vector("padding", "margin", "width", "height", "border:").foreach(
+        part => assert(!ground.contains(part), part)))
+    // The pawn's own layer stays, painted only by a decision's fill.
     val layer = rule(".mat-board .pawn-ground")
     Vector("position: absolute", "inset: 0", "z-index: -1",
       "border-radius: inherit").foreach(part =>
       assert(layer.contains(part), part))
-    Vector("position: relative", "isolation: isolate").foreach(part =>
-      assert(rule(".mat-board .pawn").contains(part), part))
     assert(rule(""".mat-board .pawn[class*="board-option"] > .pawn-ground""")
       .contains("inset: var(--option-ring)"))
-    // The slice 6 review: the ground hid a selected pawn's fill. A pawn
-    // that is selected, locked or played has no ground: its fill is its
-    // ground.
-    assert(rule(".site.art-ready .pawn:is(.board-option-selected, " +
-      ".board-option-locked,\n  .board-option-played) > .pawn-ground")
-      .contains("background: none"))
-    Vector(tokens, grounds, rule(".site.art-ready .pawn-ground")).foreach(
-      ground =>
-      Vector("padding", "margin", "width", "height", "border:").foreach(
-        part => assert(!ground.contains(part), part)))
-    // No art rule paints the pawn itself, its row or the warbands' row.
+    // No art rule paints a piece, its row, its force or its ground.
     Vector(".site.art-ready .site-pawns", ".site.art-ready .pawn {",
       ".site.art-ready .pawn:not(", ".site.art-ready .pawn-piece {",
-      ".site.art-ready .site-warbands").foreach(gone =>
-      assert(!css.contains(gone), gone))
+      ".site.art-ready .site-warbands", ".site.art-ready .pawn-ground",
+      ".site.art-ready .site-force {", ".site.art-ready .pawn:is(")
+      .foreach(gone => assert(!css.contains(gone), gone))
     // The tracker's lines are chips on Base over the mat (R41): the
     // owner could not read them through a halo.
     val line = rule(".mat-board.art-ready .track-note > p")
@@ -229,7 +216,7 @@ class StylesheetArtSuite extends StylesheetText:
   test("a pawn's drawn disc hides under its picture and keeps its room"):
     assert(rule(".pawn-piece.art-ready::before").contains("opacity: 0"))
     val piece = rule(".mat-board .pawn-piece")
-    Vector("position: relative", "width: 100%", "height: 73cqh")
+    Vector("position: relative", "width: 100%", "height: 36.5cqh")
       .foreach(part => assert(piece.contains(part), part))
     assert(rule(".mat-board .pawn-piece::before")
       .contains("background: currentColor"))
@@ -238,53 +225,108 @@ class StylesheetArtSuite extends StylesheetText:
     val edge = rule(""".token-warband > .art[href$="warband-black.png"],""" +
       "\n" + """.pawn-piece > .art[src$="pawn-black.png"]""")
     assert(edge.contains("filter: drop-shadow(0 0 1px var(--cream))"))
-    // On a site the black pieces stand on the chips' dark ground, where
-    // one pixel of Cream was not enough to make out the silhouette (R66):
-    // a brighter, doubled edge there. Other colours are left alone.
-    val onGround = rule(
-      """.site.art-ready .site-force .art[href$="warband-black.png"],""" +
-      "\n" + """.site.art-ready .pawn-piece > .art[src$="pawn-black.png"]""")
-    assert(onGround.contains("filter: drop-shadow(0 0 1px var(--cream-bright)) " +
-      "drop-shadow(0 0 2px var(--cream-bright))"))
-    assertEquals(css.split("black.png", -1).length - 1, 4)
+    // On a site every piece is outlined along its shape instead (R72,
+    // which rewrites R66): four hard shadows, Bright Cream, and the
+    // Empire's in gold. The outline's rule outranks the light edge.
+    val outline = rule(".site.art-ready :is(.pawn-piece, .site-force) .art")
+    Vector("drop-shadow(var(--edge) 0 0 var(--edge-colour))",
+      "drop-shadow(calc(var(--edge) * -1) 0 0 var(--edge-colour))",
+      "drop-shadow(0 var(--edge) 0 var(--edge-colour))",
+      "drop-shadow(0 calc(var(--edge) * -1) 0 var(--edge-colour))")
+      .foreach(part => assert(outline.contains(part), part))
+    assert(rule(".site.art-ready .pawn-piece > .art")
+      .contains("--edge-colour: var(--cream-bright)"))
+    assert(rule(".site.art-ready .site-force .art")
+      .contains("--edge-colour: var(--cream-bright)"))
+    assert(rule(".site.art-ready .site-force.force-empire .art")
+      .contains("--edge-colour: var(--empire-edge)"))
+    assert(css.contains("--empire-edge: var(--token-favor);"))
+    // Drawn, a site's warband glyph wears the same outline (R79), so
+    // the pieces part from each other and from the card.
+    val drawn = rule(".site:not(.art-ready) .site-force > .token-warband")
+    Vector("--edge: 2.4cqh", "--edge-colour: var(--cream-bright)",
+      "drop-shadow(var(--edge) 0 0 var(--edge-colour))",
+      "drop-shadow(0 calc(var(--edge) * -1) 0 var(--edge-colour))")
+      .foreach(part => assert(drawn.contains(part), part))
+    assert(rule(".site:not(.art-ready) .site-force.force-empire > " +
+      ".token-warband").contains("--edge-colour: var(--empire-edge)"))
+    assertEquals(css.split("black.png", -1).length - 1, 2)
 
   /** The pieces on a site are a share of the site at every zoom (R48 to
     * R52): each row is a container of its own size, and every length in
     * it is a share of the row. No rule sets a piece against the map's
     * scale or the glance size. */
   test("a site's pieces are sized as shares of their rows, at every zoom"):
+    // Where each pawn stands is MatLayout's (R69, `MatLayoutSuite`); the
+    // stylesheet lays out nothing in the row.
     val pawns = rule(".mat-board .site-pawns")
     assert(pawns.contains("container-type: size"))
-    assert(!pawns.contains("wrap"))
+    Vector("display: grid", "grid-template").foreach(part =>
+      assert(!pawns.contains(part), part))
     val pawn = rule(".mat-board .pawn")
-    Vector("flex: 0 0 calc(100% / 6)", "flex-direction: column",
-      "font-size: 20cqh").foreach(part => assert(pawn.contains(part), part))
+    Vector("flex-direction: column", "font-size: 10cqh")
+      .foreach(part => assert(pawn.contains(part), part))
+    Vector("grid-", "position:").foreach(part =>
+      assert(!pawn.contains(part), part))
+    assert(!css.contains(".mat-board .pawn:nth-child"))
     val name = rule(".mat-board .pawn-name")
     Vector("overflow: hidden", "text-overflow: ellipsis",
       "white-space: nowrap").foreach(part => assert(name.contains(part), part))
     assert(rule(".mat-board .site-warbands").contains("container-type: size"))
-    assert(rule(".mat-board .site-force").contains("font-size: 55cqh"))
-    // Up to five pictures stand side by side in the row (R63): each is
-    // as tall as the row (100cqh) and a gap is 3cqh, so five and their
-    // four gaps must be no wider than the row MatLayout places.
-    assert(rule(".mat-board .site-force").contains("gap: 3cqh"))
-    val layout = Files.readString(Path.of("frontend", "src", "main", "scala",
-      "distantlands", "frontend", "MatLayout.scala"))
-    val row = ("""def siteWarbandRow[^=]*=\s*inFrame\(column, row, """ +
-      """[0-9.]+, [0-9.]+, ([0-9.]+), ([0-9.]+)\)""").r
-      .findFirstMatchIn(layout).getOrElse(fail("no warband row"))
-    val frame = """private val FrameW = ([0-9.]+)""".r.findFirstMatchIn(layout)
-      .getOrElse(fail("no frame width")).group(1).toDouble
-    val height = """val CardH = ([0-9.]+)""".r.findFirstMatchIn(layout)
-      .getOrElse(fail("no card height")).group(1).toDouble
-    val rowWidth = frame * row.group(1).toDouble
-    val rowHeight = height * row.group(2).toDouble
-    assert(5 * rowHeight + 4 * 0.03 * rowHeight <= rowWidth,
-      s"five warbands need ${5.12 * rowHeight} of $rowWidth")
-    assert(!rule(".mat-board .site-force").contains("wrap"))
-    val warband = rule(".mat-board .site-force > .token-warband")
-    Vector("width: 100cqh", "height: 100cqh")
-      .foreach(part => assert(warband.contains(part), part))
+    // R74: the loose tokens are capped by their corner, whatever the
+    // glance size asks for, so they never reach the warbands.
+    // R77: the name's band starts right of the power shield, as the card
+    // prints it, and holds the requirement at its right (R78).
+    val band = rule(".mat-board .site-name-band")
+    Vector("left: calc(var(--face-left) + var(--shield-reach, 0%))",
+      "width: calc(var(--face-w) - var(--shield-reach, 0%))",
+      "display: flex", "flex-wrap: wrap-reverse")
+      .foreach(part => assert(band.contains(part), part))
+    assert(rule(".site.art-ready .site-name-band").contains("background: none"))
+    val siteName = rule(".mat-board .site-name")
+    Vector("text-align: left", "text-overflow: ellipsis")
+      .foreach(part => assert(siteName.contains(part), part))
+    assert(!siteName.contains("position: absolute"))
+    // R81: the band's words are a share of the band at every zoom, so the
+    // name and the requirement keep one line however far out the map is.
+    assert(band.contains("container-type: inline-size"))
+    assert(siteName.contains("font-size: 6.4cqw"))
+    assert(rule(".mat-board .site-footer").contains("font-size: 5.2cqw"))
+    assert(!css.contains(".map-compact .mat-board .site-name"))
+    // R80: the defense is a badge where the card prints its die, a die's
+    // outline of the defense colour holding the count, at every zoom; the
+    // dice stay what assistive technology reads.
+    assert(rule(".mat-board .site-defense").contains("clip-path: inset(50%)"))
+    val badge = rule(".mat-board .site-defense-short")
+    Vector("container-type: size", "background: var(--die-defense)",
+      "clip-path: polygon(").foreach(part => assert(badge.contains(part), part))
+    assert(rule(".mat-board .site-defense-short > .site-defense-count")
+      .contains("font-size: 62cqh"))
+    assert(rule(".mat-board .site-defense-short > .token-glyph")
+      .contains("display: none"))
+    assert(!css.contains(".map-tiny .mat-board .site-defense"))
+    // R82: a label takes two lines, and a lone power's part is the
+    // shield's shape.
+    val label = rule(".mat-board .site-power > .printed")
+    Vector("-webkit-line-clamp: 2", "white-space: normal")
+      .foreach(part => assert(label.contains(part), part))
+    assert(rule(".mat-board .site-power:only-child")
+      .contains("border-radius:"))
+    // R83: a drawn face takes a little of its site's tint.
+    assert(rule(".site-face").contains(
+      "color-mix(in srgb, var(--site-tint, var(--site)) 18%, var(--site))"))
+    assert(rule(".mat-board .site-token-corner").contains("container-type: size"))
+    assert(rule(".mat-board .site-token-corner > .site-tokens").contains(
+      "font-size: min(var(--glance-text, 1em), 60cqh, 24cqw)"))
+    // Where each warband piece and the count stand is MatLayout's (R70,
+    // `MatLayoutSuite`): the force fills its row, and the count's chip is
+    // as wide as its words in its slot.
+    val force = rule(".mat-board .site-force")
+    Vector("position: absolute", "inset: 0", "font-size: 55cqh")
+      .foreach(part => assert(force.contains(part), part))
+    assert(rule(".mat-board .site-force-count-slot")
+      .contains("align-items: center"))
+    assert(!css.contains(".token-warband + .token-warband"))
     // R50: the name is hidden from sight on the tiny map alone.
     assert(rule(".map-tiny .mat-board .pawn-name")
       .contains("clip-path: inset(50%)"))
@@ -321,8 +363,8 @@ class StylesheetArtSuite extends StylesheetText:
       .foreach(part => assert(drawn.contains(part), part))
     assert(rule(".mat-board .site-shield").contains("container-type: size"))
     val label = rule(".mat-board .site-power > .printed")
-    Vector("overflow: hidden", "text-overflow: ellipsis",
-      "white-space: nowrap").foreach(part => assert(label.contains(part), part))
+    Vector("overflow: hidden", "-webkit-line-clamp: 2")
+      .foreach(part => assert(label.contains(part), part))
     assertEquals(rule(".site.art-ready .site-power").replaceAll("\\s+", " "),
       ".site.art-ready .site-power { border-color: transparent; ")
     val ring = rule(".mat-board .site-power:is(:hover, :focus-visible)")
@@ -331,23 +373,33 @@ class StylesheetArtSuite extends StylesheetText:
     // No pseudo-element or padding box grows the target past the print.
     assert(!css.contains(".site-power::"))
     assert(!rule(".site-power").contains("min-width"))
-    // The drawn name starts right of the shield.
-    assert(rule(".mat-board .site-name").contains(
-      "padding-left: calc(var(--shield-reach, 0%) + 6px)"))
+    // The drawn name's band starts right of the shield (R77).
+    assert(rule(".mat-board .site-name-band").contains(
+      "left: calc(var(--face-left) + var(--shield-reach, 0%))"))
+
+  /** The mat's cost strips: dark chips like the mat's, whose glyphs and
+    * numbers are a share of the chip at every zoom, so they keep the place
+    * the mat prints them in. */
+  test("the mat's cost strips are chips whose contents scale with them"):
+    val strip = rule(".mat-board :is(.travel-costs, .search-cost)")
+    Vector("display: flex", "container-type: size", "align-items: center")
+      .foreach(part => assert(strip.contains(part), part))
+    assert(rule(".mat-board .cost-number").contains("font-size: 88cqh"))
+    assert(rule(".mat-board .search-cost").contains("justify-content: center"))
+    assert(rule(".mat-board .cost-emblem").contains("height: 80cqh"))
 
   /** The review's finding: the requirement's footer spanned the face's
-    * width over the name band, came after the shield in the markup and
-    * covered the top third of every power button on a site with a
-    * requirement. The footer has no action: it takes no pointer, stands
-    * at the face's right at its own width, and ends short of the shield. */
+    * width over the name band and covered the top third of every power
+    * button on a site with a requirement. The footer has no action: it
+    * takes no pointer, and it stands in the name's band (R78), which
+    * starts right of the shield (R77). */
   test("the requirement's footer does not cover the power shield"):
     val footer = rule(".mat-board .site-footer")
-    Vector("pointer-events: none",
-      "right: calc(100% - var(--face-left) - var(--face-w) + 8px)",
-      "max-width: calc(var(--face-w) - var(--shield-reach, 0%) - 16px)")
+    Vector("pointer-events: none", "flex: none")
       .foreach(part => assert(footer.contains(part), part))
-    assert(!footer.contains("left:"), footer)
-    assert(!"""(?<![-\w])width\s*:""".r.findFirstIn(footer).nonEmpty, footer)
+    assert(!footer.contains("position"), footer)
+    assert(rule(".mat-board .site-name-band").contains(
+      "left: calc(var(--face-left) + var(--shield-reach, 0%))"))
 
   /** The review's finding: on the tiny map a cost badge moved to the
     * face's left foot, over the shield. It starts right of the shield's
@@ -554,3 +606,48 @@ class StylesheetArtSuite extends StylesheetText:
     assertEquals(css.split(java.util.regex.Pattern.quote(
       ":is(.card-face, .card-hover-summary, .site"), -1).length - 1, 2)
 
+
+  /** R73: a card's image covered the ring drawn inside it, so an offered
+    * card was hard to find. The ring is drawn over the image, twice as
+    * wide, under the badge, and a line and a glow stand outside at rest. */
+  test("an offered card's ring lies over its image, with a line and a " +
+      "glow outside it"):
+    val layer = rule(".card-face.board-option::after")
+    Vector("position: absolute", "inset: 0", "z-index: 1",
+      "pointer-events: none",
+      "box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--option-line)")
+      .foreach(part => assert(layer.contains(part), part))
+    val outside = rule(".card-face.board-option")
+    Vector("0 0 0 var(--option-ring) var(--option-line)",
+      "var(--option-glow)").foreach(part => assert(outside.contains(part), part))
+    assert(rule(".card-face.board-option-unavailable::after")
+      .contains("content: none"))
+    // The pick's badge lies over the ring's layer.
+    assert(rule(".card-face.board-option-selected::before, " +
+      ".site.board-option-selected::before,\n" +
+      ".card-face.board-option-locked::before, " +
+      ".site.board-option-locked::before,\n" +
+      ".card-face.board-option-played::before, " +
+      ".site.board-option-played::before").contains("z-index: 2"))
+
+  /** R68: no lineage is purple, so purple is the Empire's alone and its
+    * glyph needs no ring (rewrites the game art slice 1 ruling R7). */
+  test("the Empire's warband glyph wears no ring"):
+    assert(!css.contains(".force-empire .token-warband"))
+
+  /** R76: over art, a site card's printed starting resources lie under a
+    * frosted plate, so the print never stands in for tokens taken. With
+    * art off the table draws the card, which prints none, and the cover
+    * draws nothing. The blur is a share of the cover, so it hides the
+    * print at every zoom. */
+  test("a site card's printed starting resources are frosted over art " +
+      "only"):
+    val cover = rule(".mat-board .site-print-cover")
+    Vector("pointer-events: none", "container-type: size")
+      .foreach(part => assert(cover.contains(part), part))
+    Vector("background", "filter").foreach(part =>
+      assert(!cover.contains(part), part))
+    val frosted = rule(".site.art-ready .site-print-cover::before")
+    Vector("backdrop-filter: blur(", "cqh)", "var(--chip-ground)")
+      .foreach(part => assert(frosted.contains(part), part))
+    assert(artRules.contains(".site.art-ready .site-print-cover::before"))

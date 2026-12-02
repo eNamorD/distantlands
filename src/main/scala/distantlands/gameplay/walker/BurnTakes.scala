@@ -1,7 +1,6 @@
 package distantlands.gameplay.walker
 
-import distantlands.gameplay.powerresolver.{BurnTake, Burnt,
-  ContributingPower, TakesBurns}
+import distantlands.gameplay.powerresolver.{BurnTake, Burnt, TakesBurns}
 import distantlands.gameplay.powers.DeclaredNotes
 import distantlands.model.{Burn, CoreOperation, Location, PayCost, Piece,
   PlayerId, PositionedLocation, PowerId, ReadyGame, SecretSide, Take}
@@ -38,25 +37,23 @@ private[walker] object BurnTakes:
           .flatMap(NoteCheck.journal(declared, key._1, _, covers = false))
       }
 
-  /** `operations` with every burn a power claims replaced. */
-  def replace(ready: ReadyGame, powers: Vector[ContributingPower],
-      operations: Vector[CoreOperation]): Swapped =
-    swapAll(ready, powers.sortBy(ContributingPower.sortKey), operations)
-
-  /** Whether a power claims a burn of `operation`. */
-  def takes(ready: ReadyGame, powers: Vector[ContributingPower],
-      operation: CoreOperation): Boolean =
-    replace(ready, powers, Vector(operation)).taken.nonEmpty
-
-  private def swapAll(ready: ReadyGame, powers: Vector[ContributingPower],
+  /** `operations` with every burn a power claims replaced. `takers` are
+    * the powers that take burns, in the order contributions chain
+    * (`WalkerPowers.burnTakers`). */
+  def replace(ready: ReadyGame, takers: Vector[TakesBurns],
       operations: Vector[CoreOperation]): Swapped =
     operations.foldLeft(Swapped(Vector.empty, Vector.empty)) {
       (done, operation) =>
-        val next = swap(ready, powers, operation)
+        val next = swap(ready, takers, operation)
         Swapped(done.operations ++ next.operations, done.taken ++ next.taken)
     }
 
-  private def swap(ready: ReadyGame, powers: Vector[ContributingPower],
+  /** Whether a power claims a burn of `operation`. */
+  def takes(ready: ReadyGame, takers: Vector[TakesBurns],
+      operation: CoreOperation): Boolean =
+    replace(ready, takers, Vector(operation)).taken.nonEmpty
+
+  private def swap(ready: ReadyGame, powers: Vector[TakesBurns],
       operation: CoreOperation): Swapped = operation match
     case burn: Burn =>
       burn.by.flatMap(by =>
@@ -81,16 +78,15 @@ private[walker] object BurnTakes:
         Swapped(pay.copy(cost = cost) +:
           taken.flatMap(replacement(_, required = true)), taken)
     case take: Take if take.leaving.nonEmpty =>
-      val leaving = swapAll(ready, powers, take.leaving)
+      val leaving = replace(ready, powers, take.leaving)
       Swapped(Vector(take.copy(leaving = leaving.operations)), leaving.taken)
     case other => Swapped(Vector(other), Vector.empty)
 
   /** The first power's claim on `burnt`. */
-  private def claim(ready: ReadyGame, powers: Vector[ContributingPower],
+  private def claim(ready: ReadyGame, powers: Vector[TakesBurns],
       burnt: Burnt): Option[Taken] =
-    powers.iterator.collect { case power: TakesBurns => power }
-      .flatMap(power =>
-        power.takesBurn(ready, burnt).map(Taken(power.id, burnt, _)))
+    powers.iterator.flatMap(power =>
+      power.takesBurn(ready, burnt).map(Taken(power.id, burnt, _)))
       .nextOption()
 
   /** The `Take` in place of a claimed burn, or nothing when the tokens are

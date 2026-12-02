@@ -15,7 +15,7 @@ class ViewerPresentationSuite extends FunSuite:
   private def wonByBlue: GameProjection =
     twoSeatProjection(phase = "game-over", activeParticipantId = "red-exile")
       .copy(oathkeeper = Some(OathkeeperStatus("supremacy", Some("blue-exile"),
-        "usurper", usurperLimited = false, winnerPlayerId = Some("blue-exile"),
+        "usurper", winnerPlayerId = Some("blue-exile"),
         winnerVictoryKind = Some("usurper"))))
 
   private val startChronicle: WalkerDecisionState = WalkerDecisionState(

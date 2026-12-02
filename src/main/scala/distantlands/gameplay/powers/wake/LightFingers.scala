@@ -23,7 +23,6 @@ object LightFingersCard extends Legacy(LegacyId("L27"), "Light Fingers",
   * ruling R8). */
 case object LightFingers extends ContributingPower:
   val id: PowerId = LightFingersCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] =
     Map(PowerWindow.WakeTakeWealth -> Vector(Restriction((_, _) => None)))

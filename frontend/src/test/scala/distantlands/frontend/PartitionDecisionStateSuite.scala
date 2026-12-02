@@ -136,7 +136,7 @@ class PartitionDecisionStateSuite extends munit.FunSuite:
     assertEquals(draft.optionsIn("pay-favor").map(_.id),
       Vector("denizen:1", "denizen:2"))
     assertEquals(draft.optionsIn("pay-secret").map(_.id), Vector("denizen:3"))
-    assertEquals(draft.command("red"), Some(distantlands.protocol.GameIntent.ResolveWalker("forge-9", DecisionAnswerWire.PartitionWire(Vector(
+    assertEquals(draft.command, Some(distantlands.protocol.GameIntent.ResolveWalker("forge-9", DecisionAnswerWire.PartitionWire(Vector(
         DecisionPlacementWire("denizen", "denizen:1", "pay-favor"),
         DecisionPlacementWire("denizen", "denizen:2", "pay-favor"),
         DecisionPlacementWire("denizen", "denizen:3", "pay-secret"))))))
@@ -146,11 +146,11 @@ class PartitionDecisionStateSuite extends munit.FunSuite:
     val short = draft.move(WalkerPartitionDraft.itemId(query.options(2)),
       "pay-favor")
     assert(!short.canConfirm)
-    assertEquals(short.command("red"), None)
+    assertEquals(short.command, None)
     val repaired = short.move(WalkerPartitionDraft.itemId(query.options.head),
       "pay-secret")
     assert(repaired.canConfirm)
-    assertEquals(repaired.command("red"), Some(distantlands.protocol.GameIntent.ResolveWalker("forge-9", DecisionAnswerWire.PartitionWire(Vector(
+    assertEquals(repaired.command, Some(distantlands.protocol.GameIntent.ResolveWalker("forge-9", DecisionAnswerWire.PartitionWire(Vector(
         DecisionPlacementWire("denizen", "denizen:2", "pay-favor"),
         DecisionPlacementWire("denizen", "denizen:3", "pay-favor"),
         DecisionPlacementWire("denizen", "denizen:1", "pay-secret"))))))

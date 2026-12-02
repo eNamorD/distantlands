@@ -1,10 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.QueuedStarts
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 /** An ACTION that campaigns from a site other than the pawn's (catalog
@@ -42,17 +41,17 @@ abstract class CampaignFromSite(power: PrintedPower, card: DenizenId)
   override def build(catalog: ExecutableCatalog, ready: ReadyGame,
       player: PlayerId, source: DecisionOptionRef, starts: QueuedStarts)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
-    Branch((live, _) => Vector(Decide(siteDecisionId, player,
-      DecisionQuery.ChooseOne(options(catalog, live, player, starts),
+    Branch((live, _) => Vector(origin(site =>
+        starts.refusal(live, entry(player, site))
+          .map(CampaignFromSite.reason))
+      .ask(player, sites(catalog, live, player))(DecisionQuery.ChooseOne(_,
         heading = Some(s"$name: choose the site to campaign at"),
-        confirmVerb = Some("Campaign at")),
-      passWhenEmpty = true))),
-    Branch((_, pending) => PowerAnswers.one(pending, siteDecisionId)
-      .toVector.collect { case DecisionOptionRef.Site(site) =>
-        QueueProcedure(entry(player, site), atFront = true): Operation }),
-    Note(id, states => NoteSupport.answer(states, siteDecisionId).collect {
-      case DecisionOptionRef.Site(site) =>
-        campaignAt(PowerSourceRef.Card(card), NoteArg.Site(site)) }))))
+        confirmVerb = Some("Campaign at")))
+      .copy(passWhenEmpty = true))),
+    Branch((_, pending) => origin().chosen(pending.answered).toVector
+      .map(site => QueueProcedure(entry(player, site), atFront = true))),
+    Note(id, states => origin().chosen(states.answered).map(site =>
+        campaignAt(PowerSourceRef.Card(card), NoteArg.Site(site)))))))
 
   override def refusal(catalog: ExecutableCatalog, ready: ReadyGame,
       player: PlayerId, source: DecisionOptionRef, starts: QueuedStarts)
@@ -66,14 +65,13 @@ abstract class CampaignFromSite(power: PrintedPower, card: DenizenId)
       Vector(DecisionOptionRef.Site(site)), Some(PowerSourceRef.Card(card)),
       QueueKind.Run)
 
-  private def options(catalog: ExecutableCatalog, ready: ReadyGame,
-      player: PlayerId, starts: QueuedStarts): Vector[DecisionOption] =
-    sites(catalog, ready, player).map { site =>
-      val shown = DecisionOption.Site(DecisionOptionRef.Site(site))
-      starts.refusal(ready, entry(player, site)).fold[DecisionOption](shown)(
-        violation => DecisionOption.Unavailable(shown,
-          OptionReason.Written(CampaignFromSite.reason(violation))))
-    }
+  /** The site to campaign from, shown unavailable with the reason
+    * `refusal` gives. The answer names the site either way, so a reader
+    * passes no reason. */
+  private def origin(refusal: SiteId => Option[String] = _ => None) =
+    AskOne(siteDecisionId, OptionKind.site.shownAs((site, shown) =>
+      refusal(site).fold[DecisionOption](shown)(reason =>
+        DecisionOption.Unavailable(shown, OptionReason.Written(reason)))))
 
 object CampaignFromSite:
   /** Why a site's Campaign would not start, in the player's words, about

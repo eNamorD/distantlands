@@ -37,14 +37,6 @@ class ExecutableCatalogSuite extends munit.FunSuite:
       Some("R01"))
     assertEquals(catalog.denizenWithPower(PowerId("relic.sticky-fire")), None)
 
-  test("an edifice is found from a power on either face"):
-    assertEquals(
-      catalog.edificeWithPower(PowerId("edifice.e01.intact")).map(_.id.value),
-      Some("E01"))
-    assertEquals(
-      catalog.edificeWithPower(PowerId("edifice.e01.ruined")).map(_.id.value),
-      Some("E01"))
-
   test("a printed power is found on any rendered card, never on a site"):
     assertEquals(
       catalog.printedPower(PowerId("legacy.iron-hand")).map(_.id.value),

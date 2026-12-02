@@ -26,6 +26,5 @@ case object HorseArchers extends DenizenPlan(HorseArchersCard,
     Set(CampaignPlanSide.Attacker, CampaignPlanSide.Defender)
 
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
-    context.denizen(cardId).map(source => CampaignPlanOffer(source,
-      PlanDice.label("Horse Archers", context.side, HorseArchers.Dice),
-      Vector.empty, Vector(PlanDice.effect(context.side, HorseArchers.Dice))))
+    context.denizen(cardId).map(source => PlanDice.offer(source,
+      "Horse Archers", context.side, HorseArchers.Dice, Vector.empty))

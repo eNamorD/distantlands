@@ -86,7 +86,7 @@ private[powers] final class SiteCards(suits: Set[Suit]):
   def chosen(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId, pending: PendingTree,
       decisionId: String): Option[(SiteId, SiteDenizenState, Suit)] = for
-    answer <- PowerAnswers.one(pending, decisionId)
+    answer <- PowerAnswers.one(pending.answered, decisionId)
     site <- ready.game.current.pawnSite(player)
     (card, suit) <- at(catalog, ready, site)
       .find((card, _) => refOf(card) == answer)

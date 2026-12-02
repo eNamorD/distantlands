@@ -656,3 +656,196 @@ Decision: removed. The hover note stays on the wedge; the tracker's
 label and its line carry the lock for assistive technology. R58's
 clause on the accessible name is rewritten.
 Slice/files: slice 6 review; `WorldBoardRenderer.roundTracker`.
+
+## Site pieces and offered cards (2026-11-27)
+
+The owner's review of Malleable Frog's mock-up of a site, mocked up in the
+browser and approved by the owner.
+
+**R68. Purple is the Empire's alone.**
+Question: the Empire's warband glyph wore a ring so it would not be
+mistaken for a purple player's (slice 1's R7).
+Decision: no lineage is purple. Purple is the Chancellor's, and every
+purple warband is the Empire's, the Chancellor's and the Citizens' alike.
+The new-game page never offered purple; the server now refuses it as a
+participant's colour too. The ring is removed.
+Slice/files: `TrustedGameProtocolCodec`, `frontend/styles.css`.
+
+**R69. Pawns in two staggered rows.**
+Decision: rewrites R48. A site's pawns stand in two rows of three on a
+grid of seven columns: a pawn takes two, the upper row starts at the
+first column and the lower row at the second, half a place right and a
+little over the upper. With three or fewer only the upper row is used,
+at the same size. The box runs from 25.5% to 83% of the frame's height,
+under the warbands, and its lower row starts right of the
+power shield. The names stay shown.
+Slice/files: `MatLayout.sitePawnRow`, `frontend/styles.css`.
+
+**R70. Overlapping warbands inside the top edge.**
+Decision: rewrites R49's place and R63. The warband row lies inside the
+card's top edge, a fifth of the frame's height tall, and ends just left
+of the die the card prints (x 666 to 754, y 14 to 102 of the 770 by
+596 image, the same on all 24). One warband is one picture, two are two overlapping, three
+or more are three overlapping and an "x#" chip; each picture after the
+first lies half under the one before. The row is as long as three
+pictures and the chip whatever the count, and the pictures start at its
+left, so a picture keeps its place.
+Slice/files: `MatLayout.siteWarbandRow`, `SitePieces.warbandRow`,
+`frontend/styles.css`.
+
+**R71. No magnified die.**
+Question: the defense number is printed on the site card's art, and at
+table zoom it is hard to read; the drawn defense hides under art.
+Decision: the site shows only the die its card prints. A copy of the
+printed die, cut from the card's image and drawn 1.6 times its size, was
+built and withdrawn on the owner's review: it did not look good enough.
+The heading's defense stays what assistive technology reads.
+Slice/files: none.
+
+**R72. Outlines, not boxes.**
+Decision: rewrites R61 and R66. Over art a site's pieces lose their dark
+chip and are outlined along their own shape, Bright Cream, and the
+Empire's warbands in gold (the favor's gold). A pawn's name and a
+force's count keep a dark chip; R65's Bright Cream words stand.
+Slice/files: `frontend/styles.css`.
+
+**R73. An offered card's ring.**
+Question: a card's image covered the 2px ring drawn inside it, so the
+battle plans a player could pick were hard to find.
+Decision: on a card the ring is drawn over the image, twice as wide, on
+a layer that takes no pointer and lies under the pick's badge, and a
+line and a glow stand outside the card at rest, brighter under the
+pointer. Every offered card gets it, not only battle plans.
+Slice/files: `frontend/styles.css`.
+
+**R74. Loose tokens kept in their corner.**
+Question: on the zoomed-out map the loose tokens are set at the glance
+size, up to 3.6 times larger, and ran over the warbands at the card's top
+edge.
+Decision: the tokens stand in a corner the mat places on the card, from
+its left to just short of the warbands and as tall as their row. Their
+size is the glance size, but no more than 60% of the corner's height or
+24% of its width, so zoomed out they shrink with the site. The owner
+accepted that they read less well there.
+Slice/files: `MatLayout.siteTokenCorner`, `ServerUiSupport.siteHeading`,
+`frontend/styles.css`.
+
+**R75. A board's warbands as their piece.**
+Decision: the players pane shows a board's warbands as the piece the
+player places and the count, like favor and secrets, in place of the word
+"Warbands". An Exile's piece is their colour; the Chancellor's and a
+Citizen's are the Empire's purple, since a Citizen's warbands are the
+Chancellor's Imperial warbands. The figure's accessible name stays
+"Warbands N" and its hover note is unchanged.
+Slice/files: `WorldBoardRenderer.playerBoards`.
+
+**R76. A site card's printed starting resources frosted over.**
+Question: five site cards (Broken Peaks, Fair Isle, Mines, Shrouded
+Woods, Solitary Pillar) print their starting resources in their upper
+left. Over art, once those tokens were taken, the print still showed and
+read as tokens on the site; with some left, the chip covered only part of
+the print.
+Decision: on those five sites, a frosted plate (a blur of a share of its
+own height, a desaturated tint on the chips' ground) always covers the
+print, at every count; the live tokens stand on it. The box is the same
+on all five, x 10 to 146 and y 10 to 116 of the 770 by 596 image. The
+projection says whether a site's card prints starting resources. With art
+off the cover draws nothing. The Atlas's Recent site in Chronicle Details
+shows the starting resources its card prints as its tokens, since a site
+leaves the Atlas with them, so it is drawn as the map draws a site
+holding them, with art on or off (owner's follow-up, 2026-11-27).
+Slice/files: `SetupSiteProjection.printsStartingResources`,
+`GamePresentationProjector.atlasSite`, `MatLayout.sitePrintedResources`,
+`WorldBoardRenderer.siteRow`, `frontend/styles.css`.
+
+**R77. The name's band starts right of the shield.**
+Question: with art off the dark band at a site's foot spanned the whole
+face, so it ran through the power shield, and the name stood centred in
+the space past the shield, unlike the card.
+Decision: the band starts where the shield ends and runs to the face's
+right edge, as the card prints it, and the name stands at its left. Only
+its lower right corner is rounded. Over art the band draws nothing.
+Slice/files: `WorldBoardRenderer.siteRow`, `frontend/styles.css`.
+
+**R78. The requirement in the name's band.**
+Question: the requirement ("Forge" with its price, or "Recover N") stood
+over the band at the face's right, where it covered the lower pawn row's
+names.
+Decision: the requirement moves into the band, at its right, as the card
+prints its cost boxes beside the name. The name is set at 1rem and the
+requirement at 0.85 of the site's text, so both fit on one line from
+about 110% zoom. When they do not fit, as on the zoomed-out map, the
+requirement moves up a line inside the band, so the name keeps its
+length; only a name wider than the band is cut. R81 replaces the sizes.
+Slice/files: `WorldBoardRenderer.siteRow`, `frontend/styles.css`.
+
+**R79. Drawn warbands outlined.**
+Question: with art off a site's warband glyphs, each half under the one
+before, ran together into one shape and did not stand off the card.
+Decision: a drawn warband glyph on a site wears the outline the pieces
+wear over art: four hard shadows, 2.4% of the row, Bright Cream, and the
+Empire's 3.2% in its gold edge. Only a site's warbands; the players pane
+and the cards keep theirs.
+Slice/files: `frontend/styles.css`.
+
+**R80. A defense badge where the card prints its die.**
+Question: with art off, a site's defense was a small die glyph per point
+at the face's upper right, hard to find; the card prints one large die
+holding the number.
+Decision: on the mat the defense is a badge in the box where the card
+prints its die: a die's outline (a hexagon) in Defense blue, holding the
+count in Bright Cream, a share of its box at every zoom, 0 included. It
+is the short form of defense, now shown at every zoom on the mat, so the
+far zoomed-out swap of implementation ruling R5 no longer applies there.
+The dice stay out of sight as the accessible name. Over art the badge is
+printed and hidden.
+Slice/files: `MatLayout.siteDefenseBadge`, `WorldBoardRenderer.siteRow`,
+`frontend/styles.css`.
+
+**R81. The name's band a share of the face.**
+Question: art-off text kept the glance size on the zoomed-out map while
+the art scales with it, so the name and the requirement no longer fit on
+one line and the requirement covered the lower pawn row's names.
+Decision: the band is a size container and its words are shares of its
+width: the name 6.4%, the requirement 5.2%. The two keep one line at
+every zoom. The owner accepted that they read less well zoomed out.
+Slice/files: `frontend/styles.css`.
+
+**R82. Power labels in two lines, a lone power shaped as the shield.**
+Question: with art off, labels such as "Order Homeland" were cut to one
+line ("Order Ho…").
+Decision: a label takes up to two lines, breaking anywhere if a word is
+wider than its part, and is cut after the second. A lone power, which
+takes the whole shield, rounds to the shield's point at its foot; split
+parts keep their square foot.
+Slice/files: `frontend/styles.css`.
+
+**R83. Each site its own tint.**
+Question: with art off every site face had the same fill, so sites read
+alike; the cards each have their own colouring.
+Decision: each site's drawn face mixes 18% of its own tint into the Site
+fill. The tint is the hue of the card's image, averaged over it and
+saturated, so sites keep their card's colour; several share yellows, as
+their cards do. Over art the image covers the fill.
+Slice/files: `SiteTints`, `WorldBoardRenderer.siteRow`,
+`frontend/styles.css`.
+
+**R84. The mat's cost reminders, drawn and described.**
+Question: with art off, the board lacked the travel and search costs the
+mat prints under each region's name and over the Visions Drawn cells.
+Decision: draw them as printed content in the places the mat prints them,
+measured from the image: a travel chip per region (boot, then one arrow
+and cost per region, left to right), a discard search chip per region and
+three world deck search chips over the cells. The boot and spyglass are the
+Travel and Search modifiers' emblems. The chip is a size container, so its
+contents are a share of it at every zoom. Every chip, and every Visions
+Drawn cell, carries a hover note in both modes: "Travel from the
+Cradle..." with one line per region, "Searching the Cradle discard pile
+costs 2 Supply", and for each world deck bracket, and the cells under it,
+what its own counts cost: "With 0 Visions Drawn...", "With 1 or 2 Visions
+Drawn...", "With 3 or more Visions Drawn...". The brackets are three
+places, so each says what it means rather than the current count. The numbers are the mat's, held in the
+frontend, which cannot use the engine's `TravelRules` and `SearchRules`;
+they agree today.
+Slice/files: `MatCostStrips`, `MatLayout`, `PowerMarks.actionEmblem`,
+`WorldBoardRenderer`, `frontend/styles.css`.

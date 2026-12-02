@@ -3,6 +3,7 @@ package distantlands.frontend
 import distantlands.protocol._
 import org.scalajs.dom
 import scala.scalajs.js
+import CardInspection.Request
 
 /** A trusted seat's page: the game it is in and the player whose seat it is. */
 private[frontend] final case class SeatPage(gameId: String, playerId: String)
@@ -14,47 +15,6 @@ private[frontend] object ServerUiSupport:
     Vector(s"$available/$total secrets available",
       s"$facedown facedown on board, $committed committed to cards")
 
-  /** Name row and the two upper corners: what a site holds on the left, what
-    * it costs to walk into on the right.
-    */
-  private[frontend] def siteHeading(site: GameSite): dom.Element =
-    val presentation = SiteCardPresentation.from(site)
-    val heading = element("div", "site-heading")
-    val tokens = element("span", "site-tokens")
-    if presentation.looseFavor > 0 then
-      siteToken("favor", presentation.looseFavor).foreach(tokens.appendChild)
-    if presentation.looseSecrets > 0 then
-      siteToken("secret", presentation.looseSecrets).foreach(tokens.appendChild)
-    // Always appended, empty or not: the name is the middle cell of three,
-    // and a missing cell would slide it off centre.
-    heading.appendChild(tokens)
-    heading.appendChild(text("span", "site-name printed", site.label))
-    val defense = element("span", "site-defense printed")
-    defense.setAttribute("aria-label", s"Defense ${presentation.defense}")
-    // Drawn as dice rather than a number because defense is rolled, and no
-    // site in the catalog exceeds two. An undefended site says so in words,
-    // since no die at all would read as missing information.
-    if presentation.defense == 0 then
-      defense.appendChild(text("span", "site-defense-none", "0"))
-    else (0 until presentation.defense)
-      .foreach(_ => defense.appendChild(RulesTextRenderer.glyph("defense-die")))
-    heading.appendChild(defense)
-    // The form the far zoomed-out map shows in its place (implementation
-    // ruling R5): one die and the count. It is for the eye; the long form
-    // keeps the accessible name and the hover note carries it.
-    val short = element("span", "site-defense-short printed")
-    short.setAttribute("aria-hidden", "true")
-    HoverTip.set(short, s"Defense ${presentation.defense}")
-    short.appendChild(RulesTextRenderer.glyph("defense-die"))
-    short.appendChild(text("span", "site-defense-count",
-      presentation.defense.toString))
-    heading.appendChild(short)
-    heading
-
-  private def siteToken(token: String, count: Int): Vector[dom.Element] =
-    Vector(RulesTextRenderer.piece(token),
-      text("span", "site-token-count", count.toString))
-
   /** A card's face and what opening it does: a card printing a power the
     * viewer rules opens with their consent grid (consent slice 3), on a
     * site or on a board (Ancient Bloodline); any other opens as itself. */
@@ -63,73 +23,9 @@ private[frontend] object ServerUiSupport:
     val face = CardFace.render(details)
     val ruled = links.cardGrid(details).map(grid =>
       (origin: dom.html.Element) =>
-        CardInspection.openRuled(details, grid, origin))
+        CardInspection.open(Request.RuledCard(details, grid, origin)))
     ruled.foreach(open => face.onclick = _ => open(face))
     (face, ruled)
-
-  private[frontend] def siteDetails(site: GameSite,
-      options: BoardOptions = BoardOptions.none,
-      links: SitePowerLinks = SitePowerLinks.none): dom.Element =
-    val presentation = SiteCardPresentation.from(site)
-    val details = element("div", "site-details")
-    // Denizens and relics share one row: capacity and relic slots always sum
-    // to three, so one row holds every card a site can ever have.
-    val cards = element("div", "site-cards")
-    site.denizens.zipWithIndex.foreach { (denizen, at) =>
-      denizen.details match
-        case Some(details) =>
-          val (face, ruled) = ruledCard(details, links)
-          face.setAttribute("data-denizen-id", denizen.denizenId)
-          cards.appendChild(options.card(face, details,
-            Vector(BoardOptions.cardKey(details), siteSlot(site, at)), ruled))
-        case None =>
-          val back = facedownCard("denizen")
-          back.setAttribute("data-denizen-id", denizen.denizenId)
-          cards.appendChild(back)
-    }
-    (site.denizens.size until site.denizenCapacity).foreach(at =>
-      cards.appendChild(openSlot(options, "denizen", "Empty denizen slot", at,
-        siteSlot(site, at))))
-    // Each relic in its place answers to its slot: a known one is its face,
-    // an unknown one its back. A peeked relic is a real card sitting
-    // face-down: CardFace gives it the knowable pip and the hover reveal.
-    presentation.relics.zipWithIndex.foreach((card, at) =>
-      val slot = siteRelicSlot(site, at)
-      cards.appendChild(
-        if card.hidden then
-          val back = facedownCard("relic")
-          options.decorate(back, Vector(slot))
-          back
-        else options.card(CardFace.render(card), card,
-          Vector(BoardOptions.cardKey(card), slot))))
-    (presentation.relics.size until site.relicCapacity)
-      .foreach(_ => cards.appendChild(emptySlot("relic")))
-    details.appendChild(cards)
-    // The requirement's corner; the site's pieces and its powers are
-    // placed on the card by `SitePieces`.
-    val footer = element("div", "site-footer")
-    presentation.requirement.foreach(value =>
-      footer.appendChild(requirementCorner(value)))
-    details.appendChild(footer)
-    details
-
-  /** Forge keeps its word because the catalog has no forge glyph; its price is
-    * glyphs because favor and secrets do. Recover is a die-roll target rather
-    * than a price, so it stays a number.
-    */
-  private def requirementCorner(value: SiteRequirement): dom.Element =
-    val node = element("span", "site-requirement printed")
-    value match
-      case SiteRequirement.Forge(favor, secrets) =>
-        node.appendChild(text("span", "site-requirement-label", "Forge"))
-        (0 until favor).foreach(_ =>
-          node.appendChild(RulesTextRenderer.glyph("favor")))
-        (0 until secrets).foreach(_ =>
-          node.appendChild(RulesTextRenderer.glyph("secret")))
-      case SiteRequirement.Recover(difficulty) =>
-        node.appendChild(text("span", "site-requirement-label",
-          s"Recover $difficulty"))
-    node
 
   private[frontend] def forceText(forces: SiteForces): String =
     s"${forces.label} x${forces.count}"
@@ -165,14 +61,6 @@ private[frontend] object ServerUiSupport:
       if label.isEmpty then s"Empty $cardKind slot" else label)
     node
 
-  /** The key of slot `at` in `site`'s card row. The row's order is the
-    * slot order, so a card's index is its slot. */
-  private def siteSlot(site: GameSite, at: Int): String =
-    BoardOptionViews.key("site-slot", s"${site.siteId}:$at")
-
-  private def siteRelicSlot(site: GameSite, at: Int): String =
-    BoardOptionViews.key("site-relic-slot", s"${site.siteId}:$at")
-
   /** Empty slot `at`, which a card play may fill: it carries its index and
     * is marked when an option names `key`. */
   private[frontend] def openSlot(options: BoardOptions, cardKind: String,
@@ -195,7 +83,7 @@ private[frontend] object ServerUiSupport:
 
   /** A pile whose cards a player may list, drawn as `deckBody` is: a button
     * that opens them top first in the card overlay, the way a log line's
-    * card list opens (`CardInspection.openCards`), disabled while the pile
+    * card list opens (`CardInspection.Request.Cards`), disabled while the pile
     * is empty.
     */
   private[frontend] def openableDeck(count: Int, topCardKind: Option[String],
@@ -204,7 +92,7 @@ private[frontend] object ServerUiSupport:
     node.setAttribute("aria-label",
       s"$title, $count ${if count == 1 then "card" else "cards"}")
     node.disabled = count == 0
-    node.onclick = _ => CardInspection.openCards(s"$title ($count)", cards, node)
+    node.onclick = _ => CardInspection.open(Request.Cards(s"$title ($count)", cards, node))
     node.appendChild(deckCard(count, topCardKind))
     node
 
@@ -317,12 +205,8 @@ private[frontend] object ServerUiSupport:
       value: GameProjection,
       playerId: String
   ): dom.Element =
-    val player = value.players.find(_.playerId == playerId)
-    val node = text(
-      "span",
-      s"player-ref ${PlayerColorCss.of(player.map(_.color))}",
-      player.fold(playerId)(_.displayName)
-    )
+    val node = text("span", s"player-ref ${playerColorClass(value, playerId)}",
+      playerDisplayName(value, playerId))
     node.setAttribute("data-player-id", playerId)
     node
 
@@ -403,12 +287,24 @@ private[frontend] object ServerUiSupport:
   /** A card's name, as a run of words that opens the card in the overlay. */
   private[frontend] def cardLink(card: CardDetails): dom.html.Button =
     val node = button(card.name, "card-link")
-    node.onclick = _ => CardInspection.open(card, node)
+    node.onclick = _ => CardInspection.open(Request.Card(card, node))
     node
 
   private[frontend] def text(tag: String, className: String, value: String): dom.Element =
     val node = element(tag, className)
     node.textContent = value
+    node
+
+  /** `fraction` as a CSS percentage: four decimals at most and no trailing
+    * zeros, the form the CSSOM reads a percentage back in. */
+  private[frontend] def percent(fraction: Double): String =
+    f"${fraction * 100}%.4f".reverse.dropWhile(_ == '0')
+      .dropWhile(_ == '.').reverse + "%"
+
+  /** An empty line that screen readers announce when its text changes. */
+  private[frontend] def statusLine(className: String): dom.Element =
+    val node = text("p", s"status $className".trim, "")
+    node.setAttribute("role", "status")
     node
 
   private[frontend] def svgElement(tag: String): dom.Element =

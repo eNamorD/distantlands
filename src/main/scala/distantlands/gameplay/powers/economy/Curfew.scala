@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower, SiteOnly}
-import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.{CardRule, EffectiveSuit}
 import distantlands.gameplay.actions.economy.TradeProcedure
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform}
@@ -55,7 +55,6 @@ case object Curfew extends ContributingPower:
     PayOrAsk.free(source.wireId)
 
   val cardId: DenizenId = CurfewCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(CurfewCard.power)
 
@@ -63,14 +62,14 @@ case object Curfew extends ContributingPower:
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.TradeCost -> Vector(Transform((ctx, operations) =>
-      RulerToll.enemyRuler(ctx.state, cardId, ctx.actor)
+      CardRule.enemyRuler(ctx.state, cardId, ctx.actor)
         .fold(operations)(charged(ctx.catalog, ctx.state, ctx.actor, _,
           operations)))),
     PowerWindow.PayOrAsk -> Vector(Curfew.step.restriction))
 
   override def applicable(ctx: PowerCtx): Boolean =
     if ctx.window == PowerWindow.PayOrAsk then Curfew.step.asking(ctx)
-    else RulerToll.enemyRuler(ctx.state, cardId, ctx.actor).nonEmpty
+    else CardRule.enemyRuler(ctx.state, cardId, ctx.actor).nonEmpty
 
   /** `operations` with what a Trade with a card `ruler` rules owes, read
     * against the Trade's source when it runs: the step first and its outcome
@@ -89,8 +88,7 @@ case object Curfew extends ContributingPower:
           .toVector.map(source => Curfew.step.question(trader, source.wireId,
             s"Curfew: ${RulerToll.paying(ruler)} to trade with this card?",
             RulerToll.payOption(ready, trader, ruler,
-              RulerToll.favorTaken(operations, trader)),
-            Curfew.step.freeLabel))) +: operations :+
+              RulerToll.favorTaken(operations, trader))))) +: operations :+
           Curfew.step.outcome(paid, waived)
       case None => operations ++ Vector(
         BuildOps((ready, pending) => Right(
@@ -103,7 +101,7 @@ case object Curfew extends ContributingPower:
   private def tradedWith(catalog: ExecutableCatalog,
       ready: ReadyGame, ruler: SiteRuler,
       pending: PendingTree): Option[DecisionOptionRef] =
-    PowerAnswers.one(pending, TradeProcedure.decisionId).filter(ref =>
+    PowerAnswers.one(pending.answered, TradeProcedure.decisionId).filter(ref =>
       DecisionOptionRef.denizenOrEdificeOf(ref)
         .exists(ruled(catalog, ready, ruler, _)))
 

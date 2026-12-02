@@ -2,11 +2,11 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal, Locked,
   PrintedPower}
+import distantlands.gameplay.AskMany
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ShapeEmpire}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object RevolutionaryCard extends Legacy(LegacyId("L15"), "Revolutionary",
@@ -30,13 +30,15 @@ object RevolutionaryCard extends Legacy(LegacyId("L15"), "Revolutionary",
   * "p2 discarded 3 denizens with Revolutionary" (R12). */
 case object Revolutionary extends ContributingPower:
   val id: PowerId = RevolutionaryCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleAfterBuildEdifice -> Vector(Transform(
       (ctx, ops) => ops :+ step(ctx.catalog))))
 
   def decisionId(player: PlayerId): String =
     s"chronicle.throne.legacy.revolutionary.${player.value}"
+  /** The cards to discard. */
+  private def discarding(holder: PlayerId) =
+    AskMany(decisionId(holder), ShapeEmpire.siteCard)
 
   private val noteId =
     ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
@@ -53,17 +55,17 @@ case object Revolutionary extends ContributingPower:
       holder => discardable(catalog, state, holder) match
         case Vector() => Vector.empty
         case cards => Vector(
-          Decide(decisionId(holder), holder, DecisionQuery.ChooseMany(0,
-            cards.size, cards.map(_._1),
-            heading = Some("Revolutionary: you may discard any denizens " +
-              "at Imperial sites"),
-            confirm = Some(CountedConfirm("Discard", "card", "cards",
-              Some("Discard none"))))),
+          discarding(holder).ask(holder, cards.map(_._1))(
+            DecisionQuery.ChooseMany(0, cards.size, _,
+              heading = Some("Revolutionary: you may discard any denizens " +
+                "at Imperial sites"),
+              confirm = Some(CountedConfirm("Discard", "card", "cards",
+                Some("Discard none"))))),
           Branch((_, pending) =>
-            val chosen = PowerAnswers.many(pending, decisionId(holder))
+            val chosen = discarding(holder).chosen(pending.answered)
               .getOrElse(Vector.empty).toSet
             val discards = cards.collect {
-              case (option, discard) if chosen(option.ref) => discard }
+              case (card, discard) if chosen(card) => discard }
             val ruined = discards.collect {
               case edifice: Discard.RuinedEdifice => edifice.card }
             if discards.isEmpty then Vector.empty
@@ -91,11 +93,12 @@ case object Revolutionary extends ContributingPower:
     case EdificeState(_, side, _) => side == EdificeSide.Intact
 
   /** Each card at a site the Empire rules that Shape Empire could discard,
-    * as its option and its discard, in map then row order. The question's
+    * as its id and its discard, in map then row order. The question's
     * options are what this Branch read, so a walk resumed there finds the
     * same ones. */
   private def discardable(catalog: ExecutableCatalog, state: ReadyGame,
-      holder: PlayerId): Vector[(DecisionOption, CoreOperation)] =
+      holder: PlayerId)
+      : Vector[(Either[DenizenId, EdificeId], CoreOperation)] =
     val current = state.game.current
     for
       site <- current.map.inPlay
@@ -105,4 +108,4 @@ case object Revolutionary extends ContributingPower:
       card <- current.map.sites(site).denizens if !locked(catalog, card)
       discard <- ShapeEmpire.discardOf(catalog, site, region, card, holder)
         .toVector
-    yield (ShapeEmpire.option(card), discard)
+    yield (ShapeEmpire.idOf(card), discard)

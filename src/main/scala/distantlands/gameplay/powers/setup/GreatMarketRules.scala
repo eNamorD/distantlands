@@ -30,7 +30,6 @@ sealed abstract class MarketRule extends ContributingPower:
   def edifice: EdificeId
   protected def side: EdificeSide
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private def at(ctx: PowerCtx): Option[SiteId] =
     ctx.state.game.current.edificeSite(edifice, side)

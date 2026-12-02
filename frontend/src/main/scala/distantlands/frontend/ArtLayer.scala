@@ -2,6 +2,7 @@ package distantlands.frontend
 
 import distantlands.protocol.art.{ArtKey, DieCrop}
 import org.scalajs.dom
+import ServerUiSupport.percent
 
 /** The one way a surface swaps the host's art in for what it draws (game
   * art design, "`ArtLayer`").
@@ -93,9 +94,6 @@ private[frontend] object ArtLayer:
       image.className = "art"
       image.alt = ""
       image.setAttribute("decoding", "async")
-      def percent(value: Double): String =
-        f"${value * 100}%.4f".reverse.dropWhile(_ == '0')
-          .dropWhile(_ == '.').reverse + "%"
       image.style.width = percent(face.sheetW.toDouble / face.w)
       image.style.height = percent(face.sheetH.toDouble / face.h)
       image.style.left = percent(-face.x.toDouble / face.w)

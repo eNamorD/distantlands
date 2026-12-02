@@ -59,7 +59,7 @@ case object Mercenaries extends DenizenPlan(MercenariesCard,
       : Option[LogNote] = for
     step <- states.previous
     if inPlay(step._1) && !inPlay(step._2)
-  yield Mercenaries.discarded(PowerSourceRef.Card(cardId), NoteArg.Player(user))
+  yield Mercenaries.discarded(cardSource, NoteArg.Player(user))
 
   private def inPlay(ready: ReadyGame): Boolean =
     val current = ready.game.current

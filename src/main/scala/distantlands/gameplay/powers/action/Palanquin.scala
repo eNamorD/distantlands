@@ -2,7 +2,6 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.travel.{TollRoads, TollRoadsCard}
@@ -74,7 +73,7 @@ case object Palanquin extends PaidAction(PalanquinCard.power):
         heading = Some("Palanquin: choose where you both go"),
         confirmVerb = Some("Go to"))))),
     Branch((live, pending) => (chosenTarget(pending),
-        PowerAnswers.one(pending, destinationDecisionId)) match
+        PowerAnswers.one(pending.answered, destinationDecisionId)) match
       case (Some(target), Some(DecisionOptionRef.Site(site)))
           if TollRoads.sending(live, target, site, player) ==
             TollRoads.Sending.SenderRules =>
@@ -88,9 +87,9 @@ case object Palanquin extends PaidAction(PalanquinCard.power):
       case _ => Vector.empty),
     BuildOps((live, pending) => sent(live, player, pending)),
     Note(id, states => for
-      site <- NoteSupport.answer(states, destinationDecisionId).collect {
+      site <- PowerAnswers.one(states.answered, destinationDecisionId).collect {
         case DecisionOptionRef.Site(site) => site }
-      target <- NoteSupport.answer(states, targetDecisionId).collect {
+      target <- PowerAnswers.one(states.answered, targetDecisionId).collect {
         case DecisionOptionRef.Player(target) => target }
     yield moved(PowerSourceRef.Card(cardId), NoteArg.Site(site),
       NoteArg.Player(target))))))
@@ -235,27 +234,24 @@ case object Palanquin extends PaidAction(PalanquinCard.power):
     case other => other.available
 
   private def targets(ready: ReadyGame, user: PlayerId): Vector[PlayerId] =
-    ready.game.current.pawnSite(user).toVector.flatMap(site =>
-      ready.game.current.players.collect {
-        case other if other.player != user &&
-            other.pawnSite.contains(site) => other.player
-      })
+    PawnMoves.othersAtSite(ready, user).map(_.player)
 
   private def destinations(ready: ReadyGame, user: PlayerId)
       : Vector[SiteId] = ready.game.current.pawnSite(user).toVector
     .flatMap(PawnMoves.sitesOtherThan(ready, _))
 
   private def chosenTarget(pending: PendingTree): Option[PlayerId] =
-    PowerAnswers.one(pending, targetDecisionId).collect {
+    PowerAnswers.one(pending.answered, targetDecisionId).collect {
       case DecisionOptionRef.Player(target) => target }
 
   /** The placement and the queued Travel, once both are answered. */
   private def sent(ready: ReadyGame, user: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    (chosenTarget(pending), PowerAnswers.one(pending,
+    (chosenTarget(pending), PowerAnswers.one(pending.answered,
         destinationDecisionId)) match
       case (Some(target), Some(DecisionOptionRef.Site(site))) =>
-        val waived = PowerAnswers.one(pending, tollDecisionId).contains(waive)
+        val waived = PowerAnswers.one(pending.answered, tollDecisionId)
+          .contains(waive)
         PawnMoves.relocate(ready, user, site).map(moves => moves :+
           QueueProcedure(entry(user, target, site, waived), atFront = true))
       case _ => Right(Vector.empty)

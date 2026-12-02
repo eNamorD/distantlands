@@ -1,9 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.recover.UndergroundLibraryCard
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 /** Underground Library (E13, intact), ACTION: place 1 favor on this card,
@@ -50,12 +49,18 @@ case object UndergroundLibrary
 
   /** A relic at a site of the Library's region, by its slot there. */
   final case class SiteRelic(site: SiteId, index: Int, relic: RelicId):
-    def ref: DecisionOptionRef = DecisionOptionRef.SiteRelicSlot(site, index)
+    def ref: DecisionOptionRef.SiteRelicSlot =
+      DecisionOptionRef.SiteRelicSlot(site, index)
 
   /** A relic the user holds, by its slot. */
   final case class HeldRelic(slot: Int, relic: RelicState):
-    def ref(owner: PlayerId): DecisionOptionRef =
+    def ref(owner: PlayerId): DecisionOptionRef.RelicSlot =
       DecisionOptionRef.RelicSlot(owner, slot)
+
+  /** The relic in the region to take, by its slot there. */
+  private val taking = AskOne(takeDecisionId, OptionKind.siteRelicSlot)
+  /** The relic given in its place, by its slot. */
+  private val giving = AskOne(giveDecisionId, OptionKind.relicSlot)
 
   def region(ready: ReadyGame): Option[Region] =
     ready.game.current.edificeSite(edifice, EdificeSide.Intact)
@@ -85,16 +90,15 @@ case object UndergroundLibrary
       Peek(player, found.relic, Location.Site(found.site))))),
     Note(id, peekedNote(_, player), covers = true),
     Branch((live, _) => Option.when(swappable(live, player))(
-      Decide(takeDecisionId, player, DecisionQuery.ChooseOne(
-        relicsInRegion(live).map(found => DecisionOption.SiteRelicSlot(
-          DecisionOptionRef.SiteRelicSlot(found.site, found.index))),
-        heading = Some("Underground Library: take which relic?")))).toVector),
+      taking.ask(player, relicsInRegion(live).map(_.ref))(
+        DecisionQuery.ChooseOne(_,
+          heading = Some("Underground Library: take which relic?"))))
+      .toVector),
     Branch((live, pending) => Option.when(swappable(live, player) &&
-        PowerAnswers.one(pending, takeDecisionId).nonEmpty)(
-      Decide(giveDecisionId, player, DecisionQuery.ChooseOne(
-        heldRelics(live, player).map(held => DecisionOption.RelicSlot(
-          DecisionOptionRef.RelicSlot(player, held.slot))),
-        heading = Some("Underground Library: give which of your relics?"))))
+        taking.chosen(pending.answered).nonEmpty)(
+      giving.ask(player, heldRelics(live, player).map(_.ref(player)))(
+        DecisionQuery.ChooseOne(_, heading =
+          Some("Underground Library: give which of your relics?"))))
       .toVector),
     BuildOps((live, pending) => swap(live, player, pending),
       required = true),
@@ -104,8 +108,8 @@ case object UndergroundLibrary
     * answers: nothing could be swapped. */
   private def swap(ready: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    (PowerAnswers.one(pending, takeDecisionId),
-        PowerAnswers.one(pending, giveDecisionId)) match
+    (taking.chosen(pending.answered),
+        giving.chosen(pending.answered)) match
       case (Some(takeRef), Some(giveRef)) =>
         exchange(ready, player, takeRef, giveRef)
       case _ => Right(Vector.empty)
@@ -140,8 +144,8 @@ case object UndergroundLibrary
   private def swappedNote(states: NoteStates, player: PlayerId)
       : Option[LogNote] =
     val card = PowerSourceRef.Card(edifice)
-    (NoteSupport.answer(states, takeDecisionId),
-        NoteSupport.answer(states, giveDecisionId), states.previous) match
+    (taking.chosen(states.answered), giving.chosen(states.answered),
+        states.previous) match
       case (Some(DecisionOptionRef.SiteRelicSlot(site, index)),
           Some(DecisionOptionRef.RelicSlot(_, slot)), Some((before, _))) =>
         for

@@ -81,20 +81,14 @@ private[frontend] object WalkerPanelSupport:
     val decision = surface.decision
     val ask = ConsentAsking.asker(decision.decisionId, value, canControl,
       controls)
-    // An askable option asks its granters first (consent design,
-    // "Frontend"); any other is picked.
-    def picks(control: dom.html.Button, option: DecisionOptionState): Unit =
-      if option.state == "askable" then
-        control.classList.add("walker-choice-askable")
-        control.onclick = _ => ask(option, control)
-      else control.onclick = _ => controls.submitCommand(
-        resolveChooseOneCommand(decision, option))
     surface.step match
       case ParkedDecision.RecoverStep.Choice(query) =>
         panel.appendChild(text("h2", "", decisionHeading(query)))
         rollFeedback(decision, panel)
         statusFacts(decision.status, panel)
-        val hasSupply = value.activePlayerResources.exists(_.supply >= 1)
+        val hasSupply = value.playerBoards.exists(board =>
+          value.activeParticipantId.contains(board.playerId) &&
+            board.supply >= 1)
         // One control per PROJECTED option, so a power that drops Continue
         // or adds a third choice changes this panel with no edit here. The
         // two known keys keep their richer copy and the supply gate; any
@@ -104,10 +98,11 @@ private[frontend] object WalkerPanelSupport:
           val (label, className) =
             if spendsSupply then ("Roll two more dice (1 Supply)", "recover-add")
             else if option.id == stopOptionKey then ("Stop Recover", "recover-stop")
-            else (option.label, "recover-choice")
+            else (option.label, "")
           val control = button(label, className)
           control.disabled = !canControl
-          picks(control, option)
+          answers(control, option, decision, ask, controls,
+            "walker-choice-askable")
           // Without the Supply the buy is withheld, not merely disabled, so
           // the control says why it cannot be used.
           if spendsSupply && !hasSupply then
@@ -130,7 +125,8 @@ private[frontend] object WalkerPanelSupport:
           val choose = button("Take facedown", "recover-relic-choice")
           choose.setAttribute("aria-label", s"Take ${option.label} facedown")
           choose.disabled = !canControl
-          picks(choose, option)
+          answers(choose, option, decision, ask, controls,
+            "walker-choice-askable")
           choice.appendChild(choose)
           relics.appendChild(choice)
           withholds(choose, option)
@@ -143,6 +139,32 @@ private[frontend] object WalkerPanelSupport:
     * keeps its control as it is and names its reason the same way. Any other
     * option is left as it is.
     */
+  /** Wires `control` to answer `decision` with `option`. An askable option
+    * asks its granters first (consent design, "Frontend") and is marked with
+    * `askableClass`; any other submits the answer at once.
+    */
+  private[frontend] def answers(control: dom.html.Button,
+      option: DecisionOptionState, decision: WalkerDecisionState,
+      ask: (DecisionOptionState, dom.html.Element) => Unit,
+      controls: TableControls, askableClass: String): Unit =
+    if option.state == "askable" then
+      control.classList.add(askableClass)
+      control.onclick = _ => ask(option, control)
+    else control.onclick = _ =>
+      controls.submitCommand(resolveChooseOneCommand(decision, option))
+
+  /** What opens most parked panels, in this order: the roll the question is
+    * asked after, the question as the heading, then the facts the server
+    * shows beside it. Returns the heading.
+    */
+  private[frontend] def header(decision: WalkerDecisionState,
+      query: DecisionQueryState, panel: dom.Element): String =
+    rollFeedback(decision, panel)
+    val heading = decisionHeading(query)
+    panel.appendChild(text("h2", "", heading))
+    statusFacts(decision.status, panel)
+    heading
+
   private[frontend] def withholds(control: dom.html.Button,
       option: DecisionOptionState): Unit =
     if option.state == "unavailable" then option.reason.fold(
@@ -159,9 +181,7 @@ private[frontend] object WalkerPanelSupport:
       controls)
     // The roll the question is asked after (a Campaign's relocation),
     // first, as on every panel a roll belongs beside.
-    rollFeedback(decision, panel)
-    panel.appendChild(text("h2", "", decisionHeading(query)))
-    statusFacts(decision.status, panel)
+    header(decision, query, panel)
     // The card a placement is about is not among its options; it is drawn
     // with the cards in hand (`temporaryHandPreview`), not here.
     // What this loop has already applied. A `Repeat` re-asks with the
@@ -215,13 +235,7 @@ private[frontend] object WalkerPanelSupport:
       option.card.filter(_ => option.badge.isEmpty)
         .flatMap(card => card.legacyGoal.map(_.text).orElse(card.rulesText))
         .foreach(HoverTip.set(choose, _))
-      // An askable option asks its granters first (consent design,
-      // "Frontend").
-      val askable = option.state == "askable"
-      if askable then choose.classList.add("walker-choice-askable")
-      choose.onclick = _ =>
-        if askable then ask(option, choose)
-        else controls.submitCommand(resolveChooseOneCommand(decision, option))
+      answers(choose, option, decision, ask, controls, "walker-choice-askable")
       // A battle plan is chosen by reading what it does, so its card is
       // drawn above its button -- beside it, never inside: the face is
       // itself a button that opens the inspector, and a click meant to
@@ -438,8 +452,8 @@ private[frontend] object WalkerPanelSupport:
     */
   private[frontend] def renderPartitionPanel(
       surface: ParkedDecision.Surface.Partition,
-      partition: Option[WalkerPartitionDraft], playerId: String,
-      canControl: Boolean, panel: dom.Element, controls: TableControls): Unit =
+      partition: Option[WalkerPartitionDraft], canControl: Boolean,
+      panel: dom.Element, controls: TableControls): Unit =
     val decision = surface.decision
     val query = surface.query
     panel.appendChild(text("h2", "", decisionHeading(query)))
@@ -456,7 +470,7 @@ private[frontend] object WalkerPanelSupport:
         "partition-confirm")
       confirm.disabled = !canControl || !draft.canConfirm
       confirm.onclick = _ =>
-        draft.command(playerId).foreach(controls.submitCommand)
+        draft.command.foreach(controls.submitCommand)
       // Its own strip, which the stylesheet pins to the pane's bottom edge:
       // the answer is the last step, and it stays in view while the zones
       // scroll above it.

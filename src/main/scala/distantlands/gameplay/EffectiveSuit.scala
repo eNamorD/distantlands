@@ -84,7 +84,9 @@ object EffectiveSuit:
   /** `player`'s faceup advisers of `suit`, as they act with them
     * ([[PowerAccess.advisersOf]]), each by its weight. `answered` is the
     * walk's answers, so a picked Acting Troupe counts as its
-    * answered suit ([[troupe]]); a reader outside a Trade passes none. */
+    * answered suit ([[troupe]]); a reader outside a Trade passes none.
+    * It is how many warbands, favor or secrets a Muster or Trade adds to
+    * its base yield. */
   def count(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       suit: Suit, answered: Vector[Answered] = Vector.empty): Int =
     PowerAccess.advisersOf(ready, player).collect {

@@ -79,14 +79,14 @@ case object MountedLibrary extends SelectedModifier, DiscardsItself:
     })
 
   private def tradedWith(pending: PendingTree): Boolean =
-    PowerAnswers.one(pending, TradeProcedure.decisionId)
+    PowerAnswers.one(pending.answered, TradeProcedure.decisionId)
       .contains(DecisionOptionRef.Denizen(card.id))
 
   /** The secrets the doubling's step gained, when it was the source. */
   private def doubledNote(states: NoteStates, actor: PlayerId)
       : Option[LogNote] = for
     step <- states.previous
-    if NoteSupport.answer(states, TradeProcedure.decisionId)
+    if PowerAnswers.one(states.answered, TradeProcedure.decisionId)
       .contains(DecisionOptionRef.Denizen(card.id))
     gained = NoteSupport.secrets(step, actor)
     if gained > 0

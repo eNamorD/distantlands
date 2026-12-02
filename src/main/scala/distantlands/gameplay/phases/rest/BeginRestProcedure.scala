@@ -1,5 +1,6 @@
 package distantlands.gameplay.phases.rest
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.model.OathViolation._
 import distantlands.model._
@@ -11,8 +12,7 @@ import distantlands.model._
   * Cleanup waits for Finish Rest so REST powers can be used in between.
   */
 object BeginRestProcedure:
-  def validateSupportedState(catalog: ExecutableCatalog,
-      ready: ReadyGame): Either[OathViolation, Unit] =
+  def validateSupportedState(ready: ReadyGame): Either[OathViolation, Unit] =
     val missing = ready.game.current.players
       .flatMap(PlayerForceKind.of(ready, _)).distinct
       .filterNot(ready.banks.warbandSupply.contains)
@@ -25,7 +25,6 @@ object BeginRestProcedure:
     */
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
-    _ <- Either.cond(args.isEmpty, (), InvalidEventOrder(
-      "Begin Rest selects nothing"))
-    _ <- validateSupportedState(catalog, ready)
+    _ <- ProcedureStart.noSelection("Begin Rest", args)
+    _ <- validateSupportedState(ready)
   yield Sequence(RestEntry.steps())

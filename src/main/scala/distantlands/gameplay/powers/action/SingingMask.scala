@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
@@ -56,6 +56,22 @@ case object SingingMask extends PaidAction(SingingMaskCard.power):
   override def narratedDecisions: Set[String] =
     Set(cardDecisionId, directionDecisionId, amountDecisionId)
 
+  /** A card at the pawn's site: a denizen or a ruined edifice. */
+  private val picking =
+    AskOne(cardDecisionId, OptionKind.denizen.or(OptionKind.edifice))
+  /** The way favor moves for `suit`: `true` onto the People's Favor, which
+    * is offered first. */
+  private def direction(suit: Suit) = AskOne(directionDecisionId,
+    OptionKind.yesNo(toBanner, "Move favor to the People's Favor",
+      toBank, s"Move favor to the $suit bank"))
+  private val ways: Vector[Boolean] = Vector(true, false)
+
+  /** The card as the card question offers it. */
+  private def picked(card: SiteDenizenState): Either[DenizenId, EdificeId] =
+    card match
+      case denizen: DenizenState => Left(denizen.id)
+      case edifice: EdificeState => Right(edifice.id)
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
@@ -83,70 +99,65 @@ case object SingingMask extends PaidAction(SingingMaskCard.power):
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     cards(catalog, ready, actor) match
       case Vector() => Vector.empty
-      case found => Vector(Decide(cardDecisionId, actor,
-        DecisionQuery.ChooseOne(found.map((card, _) => siteCards.option(card)),
+      case found => Vector(picking.ask(actor, found.map(_._1).map(picked))(
+        DecisionQuery.ChooseOne(_,
           heading = Some("Singing Mask: choose a card at your site"))))
 
   /** The chosen card's suit. */
   private def suitChosen(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Option[Suit] = for
-    answer <- PowerAnswers.one(pending, cardDecisionId)
+    answer <- picking.chosen(pending.answered)
     (_, suit) <- cards(catalog, ready, actor)
-      .find((card, _) => siteCards.refOf(card) == answer)
+      .find((card, _) => picked(card) == answer)
   yield suit
 
-  /** The ways favor can move for `suit`, toward the People's Favor first. */
-  private def directions(ready: ReadyGame, suit: Suit)
-      : Vector[DecisionOptionRef.Button] =
-    Option.when(stock(ready, suit) > 0)(toBanner).toVector ++
-      Option.when(onBanner(ready) > 0)(toBank)
+  /** The ways favor can move for `suit`, toward the People's Favor first:
+    * `true` onto it. */
+  private def directions(ready: ReadyGame, suit: Suit): Vector[Boolean] =
+    Option.when(stock(ready, suit) > 0)(true).toVector ++
+      Option.when(onBanner(ready) > 0)(false)
 
   private def askDirection(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
     suitChosen(catalog, ready, actor, pending).toVector.flatMap(suit =>
       if directions(ready, suit).size < 2 then Vector.empty
-      else Vector(Decide(directionDecisionId, actor, DecisionQuery.ChooseOne(
-        Vector(
-          DecisionOption.Button(toBanner, "Move favor to the People's Favor"),
-          DecisionOption.Button(toBank, s"Move favor to the $suit bank")),
+      else Vector(direction(suit).ask(actor, ways)(DecisionQuery.ChooseOne(_,
         heading = Some("Singing Mask: choose which way the favor moves")))))
 
   /** The chosen suit and its way: the only open one, or the answer. */
   private def way(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
-      : Option[(Suit, DecisionOptionRef.Button)] =
+      : Option[(Suit, Boolean)] =
     suitChosen(catalog, ready, actor, pending).flatMap(suit =>
       directions(ready, suit) match
         case Vector(only) => Some(suit -> only)
-        case Vector(_, _) => PowerAnswers.one(pending, directionDecisionId)
-          .collect { case chosen: DecisionOptionRef.Button
-              if chosen == toBanner || chosen == toBank => suit -> chosen }
+        case Vector(_, _) => direction(suit).chosen(pending.answered)
+          .map(suit -> _)
         case _ => None)
 
   /** The favor the giving side holds. */
-  private def giving(ready: ReadyGame, suit: Suit,
-      direction: DecisionOptionRef.Button): Int =
-    if direction == toBanner then stock(ready, suit) else onBanner(ready)
+  private def giving(ready: ReadyGame, suit: Suit, ontoBanner: Boolean): Int =
+    if ontoBanner then stock(ready, suit) else onBanner(ready)
 
   private def askAmount(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
-    way(catalog, ready, actor, pending).toVector.map((suit, direction) =>
+    way(catalog, ready, actor, pending).toVector.map((suit, ontoBanner) =>
       Decide(amountDecisionId, actor, DecisionQuery.ChooseAmount(0,
-        math.min(Most, giving(ready, suit, direction)),
+        math.min(Most, giving(ready, suit, ontoBanner)),
         Some("Singing Mask: move up to 2 favor"), "Move favor")))
 
   private def move(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Vector[CoreOperation] = (for
-    (suit, direction) <- way(catalog, ready, actor, pending)
-    amount <- PowerAnswers.amount(pending, amountDecisionId)
+    (suit, ontoBanner) <- way(catalog, ready, actor, pending)
+    amount <- PowerAnswers.amount(pending.answered, amountDecisionId)
     if amount > 0
     bank = PositionedLocation(Location.FavorBank(suit))
   yield
-    if direction == toBanner then Move(Piece.Favor(amount), bank, banner)
+    if ontoBanner then Move(Piece.Favor(amount), bank, banner)
     else Move(Piece.Favor(amount), banner, bank)).toVector
 
   /** The move the step before the note made, or that none did. */

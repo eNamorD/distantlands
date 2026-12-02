@@ -1,6 +1,7 @@
 package distantlands.gameplay.actions.economy
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.EffectiveSuit
 import distantlands.gameplay.walker.{ModifierChoice, PricedOptions,
   WalkerPowers}
 import distantlands.model._
@@ -121,7 +122,7 @@ private[economy] object EconomyTree:
     force <- PlayerForceKind.of(ready, player).toRight(
       OathViolation.UnsupportedEconomyState(
         s"no warband kind for lineage ${player.lineage.value}"))
-    matching = MusterSource.matching(catalog, ready, actor, source.suit,
+    matching = EffectiveSuit.count(catalog, ready, actor, source.suit,
       answered)
   yield Vector[Operation](
     // The payment is a required `PayCost`, so an unaffordable one rejects

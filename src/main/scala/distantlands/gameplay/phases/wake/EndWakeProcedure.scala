@@ -1,5 +1,6 @@
 package distantlands.gameplay.phases.wake
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.model._
 
@@ -40,9 +41,7 @@ object EndWakeProcedure:
     */
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
-    _ <- Either.cond(args.isEmpty, (), OathViolation.InvalidEventOrder(
-      "ending Wake selects nothing, got " +
-        args.map(ref => s"${ref.kind}/${ref.wireId}").mkString(", ")))
+    _ <- ProcedureStart.noSelection("ending Wake", args)
   yield Sequence(Vector[Operation](EnterPhase(Phase.Act)) ++
     Option.when(state.game.current.trackedPawns.contains(actor))(
       ClearTrackedPawn(actor)))

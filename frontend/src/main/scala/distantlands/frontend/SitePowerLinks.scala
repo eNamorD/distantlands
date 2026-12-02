@@ -36,20 +36,17 @@ private[frontend] object ConsentRequests:
 private[frontend] final class SitePowerLinks(value: Option[GameProjection],
     submit: Option[GameCommand => Unit]):
   def grid(power: SitePower): Option[ConsentGrid] =
-    value.flatMap(_.consentPreferences.find(_.powerId == power.id))
-      .flatMap(gridOf)
+    gridWhere(_.powerId == power.id)
 
   /** The viewer's grid for the power `card` prints, when they rule it
     * (consent slice 3). */
   def cardGrid(card: CardDetails): Option[ConsentGrid] =
-    value.flatMap(_.consentPreferences.find(_.cardId.contains(card.cardId)))
-      .flatMap(gridOf)
+    gridWhere(_.cardId.contains(card.cardId))
 
   /** The viewer's grid for the power the banner keyed `key` prints, when
     * they rule it: the Darkest Secret's Festival, while its holder. */
   def bannerGrid(key: String): Option[ConsentGrid] =
-    value.flatMap(_.consentPreferences.find(_.bannerKey.contains(key)))
-      .flatMap(gridOf)
+    gridWhere(_.bannerKey.contains(key))
 
   /** The festival marker's power is the Darkest Secret's Festival face, so
     * the marker opens that banner's grid. */
@@ -71,6 +68,10 @@ private[frontend] final class SitePowerLinks(value: Option[GameProjection],
         entry.row.requesterPlayerId, entry.row.decisionId,
         WalkerStartArgWire(entry.row.optionKind, entry.row.optionId),
         allow))))
+
+  private def gridWhere(rules: ConsentPreferencesState => Boolean)
+      : Option[ConsentGrid] =
+    value.flatMap(_.consentPreferences.find(rules)).flatMap(gridOf)
 
   private def gridOf(preferences: ConsentPreferencesState)
       : Option[ConsentGrid] =

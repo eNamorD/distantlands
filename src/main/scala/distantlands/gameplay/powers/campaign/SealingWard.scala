@@ -39,7 +39,6 @@ case object SealingWard extends ContributingPower:
     NotePart.Plural(0, " more defense die.", " more defense dice.")))
 
   val cardId: DenizenId = SealingWardCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(SealingWardCard.power)
 
@@ -60,7 +59,7 @@ case object SealingWard extends ContributingPower:
   /** One die per relic of the holder this Raid targets. */
   private def dice(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Int = (for
-    setup <- CampaignSetup.setup(ready, actor, pending)
+    setup <- CampaignSetup.setup(ready, actor, pending.answered)
     if setup.kind == CampaignKind.Raid
     holder <- setup.defender.player
     if holds(ready, holder)

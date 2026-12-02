@@ -16,10 +16,10 @@ private[frontend] final class NegotiationPromiseEditor(heading: String,
     noun: String, initial: Vector[String], panel: dom.Element,
     sectionClass: String):
   import NegotiationPromiseEditor.{MaxLength, MaxPerKind}
-  import ServerUiSupport.{button, text}
+  import ServerUiSupport.{button, element, text}
 
   private val section = text("div", sectionClass, "")
-  private val list = text("div", "negotiation-promise-list", "")
+  private val list = element("div", "")
   /** Each promise's field and its Remove button, in row order. */
   private val rows = scala.collection.mutable.ArrayBuffer.empty[
     (dom.html.Input, dom.html.Button)]
@@ -37,13 +37,13 @@ private[frontend] final class NegotiationPromiseEditor(heading: String,
     rows.toVector.map(_._1.value.strip).filter(_.nonEmpty).distinct
 
   private def add(value: String): Unit =
-    val row = text("div", "negotiation-item negotiation-promise-item", "")
+    val row = element("div", "negotiation-item negotiation-promise-item")
     val field =
       dom.document.createElement("input").asInstanceOf[dom.html.Input]
     field.`type` = "text"
     field.maxLength = MaxLength
     field.value = value
-    val count = text("span", "negotiation-promise-count", "")
+    val count = element("span", "negotiation-promise-count")
     val counted = () => count.textContent =
       s"${field.value.codePointCount(0, field.value.length)}/$MaxLength"
     field.oninput = _ => counted()

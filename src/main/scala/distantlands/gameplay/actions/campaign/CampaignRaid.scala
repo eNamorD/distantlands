@@ -1,5 +1,6 @@
 package distantlands.gameplay.actions.campaign
 
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.{BannerRules, CardPlay, VisionRules}
 import distantlands.model._
 
@@ -8,6 +9,9 @@ import distantlands.model._
   * read the durable [[CampaignResult]].
   */
 private[campaign] object CampaignRaid:
+  /** The site the defeated pawn moves to. */
+  private val relocation = AskOne(CampaignIds.relocation, OptionKind.site)
+
   def steps(ready: ReadyGame, actor: PlayerId, result: CampaignResult)
       : Vector[Operation] = result.defender match
     case CampaignDefender.Player(defender) => Vector(
@@ -20,11 +24,10 @@ private[campaign] object CampaignRaid:
           Some(PowerWindow.CampaignRaidConsequences))),
         Some(PowerWindow.CampaignRaidTransfer)),
       Sequence(Vector[Operation](
-        Decide(CampaignIds.relocation, actor, DecisionQuery.ChooseOne(
-          relocationSites(ready, defender).map(site =>
-            DecisionOption.Site(DecisionOptionRef.Site(site))),
-          heading = Some("Move the defeated pawn to another site"),
-          confirmVerb = Some("Move pawn to"))),
+        relocation.ask(actor, relocationSites(ready, defender))(
+          DecisionQuery.ChooseOne(_,
+            heading = Some("Move the defeated pawn to another site"),
+            confirmVerb = Some("Move pawn to"))),
         BuildOps((state, pending) => relocate(state, defender, pending)),
         CampaignNotes.leaf(CampaignNotes.relocationNote)),
         Some(PowerWindow.CampaignRaidRelocation)))
@@ -122,7 +125,7 @@ private[campaign] object CampaignRaid:
       : Either[OathViolation, Vector[CoreOperation]] = for
     origin <- ready.game.current.pawnSite(defender)
       .toRight(OathViolation.PawnSiteMissing(defender))
-    destination <- CampaignAnswers.relocation(pending).toRight(
+    destination <- relocation.latest(pending.answered).toRight(
       OathViolation.InvalidEventOrder("the Raid's relocation was not answered"))
   yield Vector[CoreOperation](Move(Piece.Pawn(defender),
     PositionedLocation(Location.Site(origin)),

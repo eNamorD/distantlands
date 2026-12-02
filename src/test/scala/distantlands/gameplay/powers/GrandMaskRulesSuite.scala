@@ -1,6 +1,6 @@
 package distantlands.gameplay.powers
 
-import distantlands.gameplay.{GrandMaskCard, OathRules, SiteRulers}
+import distantlands.gameplay.{CardRule, GrandMaskCard, OathRules, SiteRulers}
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite}
 import distantlands.gameplay.phases.PhaseMenu
 import distantlands.gameplay.powerresolver.PowerUse
@@ -59,15 +59,15 @@ class GrandMaskRulesSuite extends munit.FunSuite:
     // With the Mask facedown, Curfew is the Chancellor's: p3 owes it, and
     // the Trade stops to ask.
     val bare = empireWithMaskHeldByP3(facedown = true).ready
-    assertEquals(RulerToll.enemyRuler(bare, CurfewCard.id, p3),
+    assertEquals(CardRule.enemyRuler(bare, CurfewCard.id, p3),
       Some(SiteRuler.Player(p2)))
     assertEquals(parkedOn(traded(bare)), Curfew.decisionId)
 
   test("a toll owed under the Mask is owed to the wearer"):
     val ready = empireWithMaskHeldByP3().ready
-    assertEquals(RulerToll.enemyRuler(ready, CurfewCard.id, p2),
+    assertEquals(CardRule.enemyRuler(ready, CurfewCard.id, p2),
       Some(SiteRuler.Player(p3)))
-    assertEquals(RulerToll.enemyRuler(ready, CurfewCard.id, p3), None)
+    assertEquals(CardRule.enemyRuler(ready, CurfewCard.id, p3), None)
     assertEquals(PayOrAsk.letOffBy(ready, SiteRuler.Player(p3), p2),
       Some(p3))
 

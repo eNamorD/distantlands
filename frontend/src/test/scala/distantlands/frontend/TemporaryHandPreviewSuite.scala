@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import distantlands.protocol.projection.{PublicPreviewProjection,
   PublicPreviewSection}
 
@@ -15,11 +14,8 @@ class TemporaryHandPreviewSuite extends munit.FunSuite:
       routed: ParkedDecision.Routed = ParkedDecision.Routed(None, None))
       : dom.Element =
     ActionDecisionRenderer.actionsPanel(
-      GameProjection("game", 1L, "act", Some("red"),
-        Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red)),
-        Vector.empty, Vector.empty, ready = true,
-        completed = false, temporaryHandPreview = preview,
-        publicPreview = publicPreview),
+      TestProjections.actingProjection(players = Vector(TestProjections.redExile))
+        .copy(temporaryHandPreview = preview, publicPreview = publicPreview),
       ServerUiSupport.ViewerPresentation(showGameplayControls = true, Vector.empty,
         Vector.empty, playerId = "red"),
       routed, canControl = true, SessionDrafts.empty,

@@ -83,6 +83,15 @@ class TrustedGameProtocolSuite extends munit.FunSuite:
         Some("$.participants[0].color"))
     }
 
+  /** Purple is the Chancellor's, and the Empire's warbands are purple:
+    * a lineage in purple would draw an Exile's warbands as the
+    * Empire's. The new-game page does not offer it; the server refuses it. */
+  test("purple is refused as a participant's colour"):
+    assertEquals(TrustedGameCreateRequestCodec.decode(
+      json.replace("\"red\"", "\"purple\"")),
+      Left(InvalidValue("$.participants[0].color",
+        "purple is the Chancellor's colour, not a lineage's")))
+
   test("malformed JSON, a non-object root and a numeric id are refused"):
     Vector(
       "[]" -> ExpectedObject("$"),

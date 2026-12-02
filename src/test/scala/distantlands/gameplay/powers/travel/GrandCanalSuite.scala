@@ -40,7 +40,7 @@ class GrandCanalSuite extends munit.FunSuite:
         PositionedLocation(Location.Site(to)))), Some(PowerWindow.TravelCost))
     ContributionCollector.gather(PowerWindow.TravelCost,
       PowerWindowIndex.of(candidates), power => PowerCtx(catalog, ready,
-        actor, power.source, PowerWindow.TravelCost, Vector.empty, node))
+        actor, PowerWindow.TravelCost, Vector.empty, node))
       .order
 
   test("a Coast reaches the Canal's site for 1 Supply, and the journal " +

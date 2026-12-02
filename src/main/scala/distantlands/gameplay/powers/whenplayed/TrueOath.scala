@@ -2,10 +2,9 @@ package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   Locked, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{OathkeeperGoalChoice, PowerAnswers,
-  RuledCards}
+import distantlands.gameplay.powers.{OathkeeperGoalChoice, RuledCards}
 import distantlands.model._
 
 object TrueOathCard extends Denizen(DenizenId("209"), "True Oath",
@@ -51,7 +50,6 @@ case object TrueOath extends WhenPlayedPower:
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   /** The other Beast cards `actor` rules. */
   private def others(catalog: ExecutableCatalog,
@@ -63,21 +61,31 @@ case object TrueOath extends WhenPlayedPower:
     Vector(Branch((live, _) =>
       if others(ctx.catalog, live, ctx.actor) < Others then
         Vector(Note(id, _ => Some(unmet(cardSource))))
-      else Vector(
-        Decide(decisionId, ctx.actor, DecisionQuery.ChooseOne(
-          OathkeeperGoalChoice.options(live, Map.empty) :+
-            DecisionOption.Button(keep, "Keep the current goal"),
-          heading = Some("True Oath: you may change the Oathkeeper goal"))),
-        BuildOps((ready, pending) => settle(ready, pending)),
-        Note(id, note))))
+      else
+        val goal = changing(live)
+        Vector(
+          goal.ask(ctx.actor, goals)(DecisionQuery.ChooseOne(_,
+            heading = Some("True Oath: you may change the Oathkeeper goal"))),
+          BuildOps((ready, pending) =>
+            settle(ready, goal.chosen(pending.answered))),
+          Note(id, states => note(states, goal.chosen(states.answered))))))
 
-  private def settle(ready: ReadyGame, pending: PendingTree)
-      : Either[OathViolation, Vector[CoreOperation]] =
-    if PowerAnswers.one(pending, decisionId).contains(keep) then
-      Right(Vector.empty)
-    else OathkeeperGoalChoice.set(ready, pending, decisionId, Set.empty)
+  /** A goal to change to, as `ready` offers it, or `None` to keep the
+    * current goal. */
+  private def changing(ready: ReadyGame) = AskOne(decisionId,
+    OathkeeperGoalChoice.shown(ready, Map.empty)
+      .orButton(keep, "Keep the current goal"))
+  private val goals: Vector[Option[OathkeeperGoal]] =
+    OathkeeperGoal.all.map(Some(_)) :+ None
 
-  private def note(states: NoteStates): Option[LogNote] =
+  private def settle(ready: ReadyGame, chosen: Option[Option[OathkeeperGoal]])
+      : Either[OathViolation, Vector[CoreOperation]] = chosen match
+    case Some(None) => Right(Vector.empty)
+    case Some(Some(goal)) =>
+      OathkeeperGoalChoice.setTo(ready, goal, Set.empty)
+    case None => Left(AskOne.missing(decisionId))
+
+  private def note(states: NoteStates,
+      chosen: Option[Option[OathkeeperGoal]]): Option[LogNote] =
     OathkeeperGoalChoice.changedNote(states, changed, cardSource).orElse(
-      Option.when(NoteSupport.answer(states, decisionId).contains(keep))(
-        kept(cardSource)))
+      Option.when(chosen.contains(None))(kept(cardSource)))

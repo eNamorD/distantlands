@@ -4,6 +4,7 @@ import distantlands.protocol.art.ArtCatalog
 import org.scalajs.dom
 import scala.scalajs.js
 import ServerUiSupport._
+import CardInspection.Request
 
 /** The one place a projected `CardDetails` becomes DOM.
   *
@@ -93,11 +94,7 @@ private[frontend] object CardFace:
   def render(card: CardDetails): dom.html.Button =
     val node = dom.document.createElement("button").asInstanceOf[dom.html.Button]
     node.`type` = "button"
-    node.className = Vector("card-face", boxClass(card.cardKind),
-      if faceDown(card) && !dormantLegacy(card) then "card-face-down" else "",
-      if faceDown(card) && !card.hidden && !dormantLegacy(card) then
-        "card-face-knowable" else "",
-      if dormantLegacy(card) then "card-face-dormant" else "")
+    node.className = Vector("card-face", boxClass(card.cardKind))
       .filter(_.nonEmpty).mkString(" ")
     if !card.hidden then
       node.style.setProperty("--name-em",
@@ -110,15 +107,19 @@ private[frontend] object CardFace:
     val face = ArtCatalog.cardFace(card.name)
     val back = ArtCatalog.cardBack(card.cardKind)
     if card.hidden then
+      node.classList.add("card-face-down")
       node.appendChild(text("span", "card-back-letter printed", backLetter(card.cardKind)))
       ArtLayer.attach(node, back)
     else if dormantLegacy(card) then
+      node.classList.add("card-face-dormant")
       summary(card).foreach(node.appendChild)
       node.appendChild(text("span", "legacy-dormant", "Dormant"))
       ArtLayer.attach(node, face)
     else if faceDown(card) then
       // Knowable: the back is what shows at rest; the summary is revealed by
       // CSS on hover only, inside the same box, so nothing moves.
+      node.classList.add("card-face-down")
+      node.classList.add("card-face-knowable")
       node.appendChild(text("span", "card-back-letter printed", backLetter(card.cardKind)))
       val pip = element("span", "card-knowable-pip")
       pip.setAttribute("aria-hidden", "true")
@@ -140,7 +141,7 @@ private[frontend] object CardFace:
     // box on the board, ignores events that came from a card
     // (`WorldBoardRenderer.onCard`); the card itself does not stop them, so
     // an ancestor that wants to know a card was clicked still can.
-    node.onclick = _ => CardInspection.open(card, node)
+    node.onclick = _ => CardInspection.open(Request.Card(card, node))
     node
 
   /** Priority order, dropped from the bottom as the box shrinks: the header
@@ -214,7 +215,7 @@ private[frontend] object CardFace:
       PowerMarks.modifier(mark, power.persistent).foreach(marks.appendChild)))
     // A legacy's goal, in words until goals have icons (R34).
     val goal = card.legacyGoal.map(goal =>
-      text("span", s"legacy-goal legacy-goal-${goal.key} printed", goal.text))
+      text("span", "legacy-goal printed", goal.text))
     Vector(Some(header), goal,
       Option.when(tokens.childNodes.length > 0)(tokens),
       Option.when(marks.childNodes.length > 0)(marks)).flatten

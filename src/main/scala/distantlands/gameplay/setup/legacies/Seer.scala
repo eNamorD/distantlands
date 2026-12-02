@@ -26,7 +26,6 @@ object SeerCard extends Legacy(LegacyId("L22"), "Seer",
   * Seer". */
 case object Seer extends ContributingPower:
   val id: PowerId = SeerCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.SetupWorldDeck -> Vector(Transform((_, ops) => ops :+ step)))
 

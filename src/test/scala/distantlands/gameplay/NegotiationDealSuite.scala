@@ -107,17 +107,20 @@ class NegotiationDealSuite extends munit.FunSuite:
     assertEquals(fold(stray), fold())
 
   test("eligible lists the other players at the actor's site, in table order"):
-    assertEquals(NegotiationDeal.eligible(catalog, ready, p1), Vector(p2, p3))
+    assertEquals(NegotiationDeal.eligible(catalog, ready, p1, Vector.empty),
+      Vector(p2, p3))
     assertEquals(NegotiationDeal.eligible(catalog,
-      gathered.pawn(p3, at = DunesSite).ready, p1), Vector(p2))
+      gathered.pawn(p3, at = DunesSite).ready, p1, Vector.empty), Vector(p2))
     assertEquals(NegotiationDeal.eligible(catalog,
-      gathered.pawn(p2, at = DunesSite).pawn(p3, at = DunesSite).ready, p1),
+      gathered.pawn(p2, at = DunesSite).pawn(p3, at = DunesSite).ready, p1,
+      Vector.empty),
       Vector.empty[PlayerId])
 
   test("eligible adds the players a power reaches, in table order"):
     val away = gathered.pawn(p2, at = DunesSite)
       .adviser(p2, TravelingNegotiatorCard.id)
-    assertEquals(NegotiationDeal.eligible(catalog, away.ready, p1),
+    assertEquals(
+      NegotiationDeal.eligible(catalog, away.ready, p1, Vector.empty),
       Vector(p2, p3))
 
   test("participants come from the negotiator answer, else the one candidate"):

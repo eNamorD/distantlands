@@ -1,8 +1,9 @@
 package distantlands.gameplay.chronicle
 
+import distantlands.gameplay.{AskMany, AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.IronHand
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 /** Offer Citizenship, the Throne's first step (CR p. 37, Chronicle rulings
@@ -33,6 +34,13 @@ object OfferCitizenship:
   val accept: DecisionOptionRef.Button = DecisionOptionRef.Button("accept")
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
 
+  private val offer = AskMany(offerDecisionId, OptionKind.player)
+  /** An Exile's answer: `true` to become a Citizen. Decline is offered
+    * first. */
+  private def response(exile: PlayerId) = AskOne(answerDecisionId(exile),
+    OptionKind.yesNo(accept, "Become a Citizen", decline, "Decline"))
+  private val responses: Vector[Boolean] = Vector(false, true)
+
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
   private val notes = NoteSet(noteId)
   val offered: NoteKey = notes.key("offered", Vector(NotePart.Arg(0),
@@ -62,28 +70,31 @@ object OfferCitizenship:
     * Exile accepted still finds the offer it answered. */
   val steps: Vector[Operation] = Vector(Branch((state, pending) =>
     ChronicleTasks.forHolder(state, ChronicleTask.Throne)(holder =>
-      val answered = pending.answered.exists(_.decisionId == offerDecisionId)
-      val offeredTo = if answered then chosen(pending) else Vector.empty
+      val offeredTo = chosen(pending)
       ChronicleTasks.seated(state).filter(player =>
           exiles(state).contains(player) || offeredTo.contains(player))
       match
         case Vector() => Vector(Note(noteId, _ => Some(noExiles.sourceless())))
         case candidates => Vector(
-          Decide(offerDecisionId, holder, DecisionQuery.ChooseMany(0,
-            candidates.size, ChronicleTasks.playerOptions(candidates),
+          offer.ask(holder, candidates)(DecisionQuery.ChooseMany(0,
+            candidates.size, _,
             heading = Some("Offer Citizenship to any Exiles"),
             confirm = Some(CountedConfirm("Offer Citizenship to", "Exile",
               "Exiles")))),
-          Branch((live, pending) => answers(live, holder, chosen(pending)))))))
+          Branch((live, pending) =>
+            answers(live, holder, chosen(pending)))))))
 
   /** The seated Exiles, in seat order (ruling 21). */
   private def exiles(state: ReadyGame): Vector[PlayerId] =
     ChronicleTasks.seated(state).filter(player =>
       Imperials.role(state, player).contains(Role.Exile))
 
+  /** The players offered Citizenship, none before the offer is answered. */
   private def chosen(pending: PendingTree): Vector[PlayerId] =
-    PowerAnswers.many(pending, offerDecisionId).getOrElse(Vector.empty)
-      .collect { case DecisionOptionRef.Player(player) => player }
+    offer.chosen(pending.answered).getOrElse(Vector.empty)
+
+  private def accepted(pending: PendingTree, exile: PlayerId): Boolean =
+    response(exile).chosen(pending.answered).contains(true)
 
   private def answers(state: ReadyGame, holder: PlayerId,
       offeredTo: Vector[PlayerId]): Vector[Operation] =
@@ -101,18 +112,15 @@ object OfferCitizenship:
       // Once every answer is in, each new Citizen left above three active
       // legacies discards the excess (R19), in seat order: a simultaneous
       // answer cannot ask a second question.
-      Branch((_, pending) => ordered.filter(exile =>
-          PowerAnswers.one(pending, answerDecisionId(exile)).contains(accept))
+      Branch((_, pending) => ordered.filter(accepted(pending, _))
         .map(exile => ResolveLegacies.cap(exile, capDecisionId(exile), noteId,
           capped))))
 
   private def answer(exile: PlayerId): Vector[Operation] = Vector(
-    Decide(answerDecisionId(exile), exile, DecisionQuery.ChooseOne(Vector(
-      DecisionOption.Button(decline, "Decline"),
-      DecisionOption.Button(accept, "Become a Citizen")),
+    response(exile).ask(exile, responses)(DecisionQuery.ChooseOne(_,
       heading = Some("The new Chancellor offers you Citizenship"))),
     Branch((_, pending) =>
-      if PowerAnswers.one(pending, answerDecisionId(exile)).contains(accept)
+      if accepted(pending, exile)
       then Vector(BuildOps((live, _) => joins(live, exile), required = true),
         Note(noteId, _ => Some(accepted.sourceless(NoteArg.Player(exile)))),
         ResolveLegacies.reactivation(exile, noteId, reactivated))

@@ -40,7 +40,6 @@ case object ForgottenVault extends ContributingPower:
     NotePart.Text("'s relics cannot be targeted.")))
 
   val cardId: DenizenId = ForgottenVaultCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(ForgottenVaultCard.power)
 

@@ -9,7 +9,7 @@ import org.scalajs.dom
   * piece at the rectangle `MatLayout` gives it.
   */
 class MatBoardSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val tracks = distantlands.protocol.projection.GameTracksProjection(
     round = 1, visionsDrawn = 2, usurperLimited = false, limiterRound = 4,
     firstPlayerId = "red")
@@ -244,7 +244,7 @@ class MatBoardSuite extends munit.FunSuite:
     players = Vector(chancellor, citizen, red),
     oathkeeper = Some(distantlands.protocol.projection.OathkeeperProjection(
       goal = "supremacy", holderPlayerId = holder, side = "oathkeeper",
-      usurperLimited = false, winnerPlayerId = None)))
+      winnerPlayerId = None)))
 
   private def endDice(value: GameProjection): Vector[dom.Element] =
     all(WorldBoardRenderer.world(value, BoardOptions.none),

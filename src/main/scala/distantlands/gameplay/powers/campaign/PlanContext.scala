@@ -242,8 +242,7 @@ object PlanContext:
     case PowerWindow.CampaignDefenderBattlePlans =>
       Some(CampaignPlanSide.Defender)
     case _ => None
-  }).flatMap(side => CampaignSetup.setup(ctx.state, ctx.actor,
-    PendingTree(ctx.nodePath, ctx.answered))
+  }).flatMap(side => CampaignSetup.setup(ctx.state, ctx.actor, ctx.answered)
     .map(PlanContext(ctx.catalog, ctx.state, _, side)))
 
 /** A plan that was used, as a later window sees it. `result` is the Campaign's
@@ -253,7 +252,7 @@ object PlanContext:
   */
 final case class PlanUse(catalog: ExecutableCatalog, side: CampaignPlanSide,
     actor: PlayerId, result: Option[CampaignResult], ready: ReadyGame,
-    defender: Option[CampaignDefender] = None):
+    defender: Option[CampaignDefender]):
   /** The player who used the plan; `None` for a bandit defender. A defender
     * is read from the recorded result once the outcome is known, and from
     * the Campaign's setup before it. */
@@ -273,11 +272,11 @@ object PlanUse:
     * (`CampaignPlans.appliedMarker`). Both sides use one plan when the
     * Bandit Crown's holder attacks the bandits with a bandit card's plan
     * (catalog batch 11, ruling 3). */
-  def sidesUsed(ready: ReadyGame, pending: PendingTree,
+  def sidesUsed(ready: ReadyGame, answered: Vector[Answered],
       ref: DecisionOptionRef, sides: Set[CampaignPlanSide])
       : Vector[CampaignPlanSide] =
     val picked = CampaignPlanSide.values.toVector.filter(side => sides(side) &&
-      CampaignAnswers.picks(pending, CampaignIds.planDecision(side))
+      CampaignAnswers.picks(answered, CampaignIds.planDecision(side))
         .contains(ref))
     val banditApplied = Option.when(sides(CampaignPlanSide.Defender) &&
       ready.game.current.rollPools.contains(CampaignPlans.appliedMarker(ref)))(
@@ -289,20 +288,21 @@ object PlanUse:
     * whether `lastCampaignResult` is this Campaign's already.
     */
   def chosen(catalog: ExecutableCatalog, ready: ReadyGame,
-      pending: PendingTree, actor: PlayerId, ref: DecisionOptionRef,
+      answered: Vector[Answered], actor: PlayerId, ref: DecisionOptionRef,
       sides: Set[CampaignPlanSide], afterOutcome: Boolean): Vector[PlanUse] =
-    sidesUsed(ready, pending, ref, sides).map(side => PlanUse(catalog, side,
+    sidesUsed(ready, answered, ref, sides).map(side => PlanUse(catalog, side,
       actor, Option.when(afterOutcome)(ready.game.current.lastCampaignResult)
         .flatten.filter(_.attacker == actor), ready,
-      CampaignSetup.setup(ready, actor, pending).map(_.defender)))
+      CampaignSetup.setup(ready, actor, answered).map(_.defender)))
 
   /** The plans used on `side` in this Campaign: those a player picked, and
     * for the defender those bandits applied, which the application recorded
     * (`CampaignPlans.appliedMarker`). */
-  def plans(ready: ReadyGame, pending: PendingTree, side: CampaignPlanSide)
+  def plans(ready: ReadyGame, answered: Vector[Answered],
+      side: CampaignPlanSide)
       : Vector[DecisionOptionRef] =
     val applied =
       if side != CampaignPlanSide.Defender then Vector.empty
       else ready.game.current.rollPools.keys.toVector
         .flatMap(CampaignPlans.markedRef)
-    CampaignAnswers.picks(pending, CampaignIds.planDecision(side)) ++ applied
+    CampaignAnswers.picks(answered, CampaignIds.planDecision(side)) ++ applied

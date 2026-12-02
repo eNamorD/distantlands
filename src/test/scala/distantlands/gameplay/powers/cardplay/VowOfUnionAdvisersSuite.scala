@@ -8,7 +8,6 @@ import distantlands.gameplay.powers.action.{FaeMerchantCard, SecondChanceCard}
 import distantlands.gameplay.powers.campaign.VowOfUnionCard
 import distantlands.gameplay.powers.whenplayed.{ASmallFavor, ASmallFavorCard,
   FaithfulFriend, FaithfulFriendCard}
-import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.gameplay.walker.{WalkerOutcome, WalkerPowers}
 import distantlands.model._
 import distantlands.testkit.{Look, Table}
@@ -121,5 +120,5 @@ class VowOfUnionAdvisersSuite extends munit.FunSuite:
       thirdSlot(faceup = true),
       DecisionOption.Warned(thirdSlot(faceup = false), buryNote)))
     val holding = actWith(smallFavor)(_.adviser(actor, vow))
-    assertEquals(AdviserLimit.of(catalog, holding, actor),
+    assertEquals(AdviserLimit.of(holding, actor),
       AdviserLimit.Default)

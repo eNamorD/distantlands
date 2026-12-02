@@ -91,10 +91,10 @@ object LogPageCodec:
       kind <- decodeKind(value, path)
       rawSpans <- array(value, "spans", path)
       spans <- traverse(rawSpans, s"$path.spans")(decodeSpan)
-      section <- optionalAbsent(value, "section", path)(decodeSection)
+      section <- optional(value, "section", path)(decodeSection)
       _ <- Either.cond(section.isEmpty || kind.depth == 1, (),
         InvalidValue(s"$path.section", "only a line can carry a section"))
-      takenBack <- optionalAbsent(value, "takenBack", path)(decodeTakenBack)
+      takenBack <- optional(value, "takenBack", path)(decodeTakenBack)
     yield LogEntry(sequence, ordinal, kind, spans, section, takenBack)
 
   private def decodeKind(value: ujson.Obj, path: String): Result[LogKind] =

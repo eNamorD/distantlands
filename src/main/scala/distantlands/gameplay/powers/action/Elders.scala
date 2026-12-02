@@ -1,7 +1,6 @@
 package distantlands.gameplay.powers.action
 
-import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.catalog.{Denizen, PrintedPower}
 import distantlands.model._
 
 object EldersCard extends Denizen(DenizenId("26"), "Elders", Suit.Nomad):
@@ -10,18 +9,7 @@ object EldersCard extends Denizen(DenizenId("26"), "Elders", Suit.Nomad):
     text = "**ACTION:** Gain [secret].")
   val powers: Vector[PrintedPower] = Vector(power)
 
-/** Elders (card 26), ACTION: place 2 favor on this card, then gain 1 secret
-  * from the shared bank, which holds an unlimited supply. Its own line
-  * restates the gain in place of the generic Gain line.
+/** Elders (card 26), ACTION: place 2 favor on this card, then gain 1
+  * secret.
   */
-case object Elders extends PaidAction(EldersCard.power):
-  private val notes = NoteSet(id)
-  val gained: NoteKey = NoteSupport.gainedKey(notes, NoteKey.Used)
-  override def noteKeys: Vector[NoteKey] = notes.declared
-
-  def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
-      source: DecisionOptionRef)
-      : Either[OathViolation, Operation] = Right(Sequence(Vector(
-    Gain.Secrets(player, 1),
-    Note(id, NoteSupport.gainNote(gained, source, player, NoteUnit.Secret,
-      NoteSupport.secrets), covers = true))))
+case object Elders extends GainsSecret(EldersCard.power)

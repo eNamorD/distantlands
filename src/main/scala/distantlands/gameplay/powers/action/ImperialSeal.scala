@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.{NoteSupport, SiteRulers}
+import distantlands.gameplay.{AskOne, OptionKind, SiteRulers}
 import distantlands.gameplay.powerresolver.QueuedStarts
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
@@ -50,21 +50,22 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
 
   /** The Imperial warbands at `site`. */
   def imperialAt(ready: ReadyGame, site: SiteId): Int =
-    ready.game.current.map.sites.get(site)
-      .fold(0)(_.forces.count(ForceKind.Imperial))
+    ready.game.current.warbandsAt(site, ForceKind.Imperial)
 
   private def imperialPawnAt(ready: ReadyGame, site: SiteId): Boolean =
     ready.game.current.players.exists(state =>
       ready.game.current.pawnSite(state.player).contains(site) &&
         Imperials.isImperial(ready, state.player))
 
+  /** Where the warbands go: an Imperial site, or an Imperial's board. */
+  private val destination = AskOne(destinationDecisionId,
+    OptionKind.site.or(OptionKind.player))
+
   /** Where the warbands at `site` may go. */
   private def destinations(ready: ReadyGame, site: SiteId)
-      : Vector[DecisionOption] =
-    SiteRulers.imperialSites(ready).filterNot(_ == site).map(other =>
-      DecisionOption.Site(DecisionOptionRef.Site(other))) ++
-      Imperials.players(ready).map(player =>
-        DecisionOption.Player(DecisionOptionRef.Player(player)))
+      : Vector[Either[SiteId, PlayerId]] =
+    SiteRulers.imperialSites(ready).filterNot(_ == site).map(Left(_)) ++
+      Imperials.players(ready).map(Right(_))
 
   /** An Imperial user's own pawn is always at their site, so their role
     * can never use it. */
@@ -93,20 +94,18 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
           DecisionQuery.ChooseAmount(1, imperialAt(live, site),
             Some("Imperial Seal: move how many Imperial warbands?"),
             "Move")))),
-        Branch((live, _) => Vector(Decide(destinationDecisionId, player,
-          DecisionQuery.ChooseOne(destinations(live, site),
+        Branch((live, _) => Vector(destination.ask(player,
+          destinations(live, site))(DecisionQuery.ChooseOne(_,
             heading = Some("Imperial Seal: move them where?"))))),
         BuildOps((_, pending) => moved(site, pending), required = true),
         Note(id, movedNote(_, site, source), covers = true))))
 
   private def moved(site: SiteId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] = for
-    count <- PowerAnswers.amount(pending, countDecisionId)
-      .toRight(PowerAnswers.missing(countDecisionId))
-    to <- PowerAnswers.one(pending, destinationDecisionId).collect {
-      case DecisionOptionRef.Site(other) => Location.Site(other)
-      case DecisionOptionRef.Player(board) => Location.PlayArea(board)
-    }.toRight(PowerAnswers.missing(destinationDecisionId))
+    count <- PowerAnswers.amount(pending.answered, countDecisionId)
+      .toRight(AskOne.missing(countDecisionId))
+    chosen <- destination.required(pending.answered)
+    to = chosen.fold(Location.Site(_), Location.PlayArea(_))
   yield Vector(Move(Piece.Warbands(ForceKind.Imperial, count),
     PositionedLocation(Location.Site(site)), PositionedLocation(to)))
 
@@ -117,11 +116,9 @@ case object ImperialSeal extends PaidAction(ImperialSealCard.power):
     (before, _) <- states.previous
     count = imperialAt(before, site) - imperialAt(states.now, site)
     if count > 0
-    to <- NoteSupport.answer(states, destinationDecisionId)
-    line <- to match
-      case DecisionOptionRef.Site(other) =>
-        Some(toSite(card, NoteArg.Number(count), NoteArg.Site(other)))
-      case DecisionOptionRef.Player(board) =>
-        Some(toBoard(card, NoteArg.Number(count), NoteArg.Player(board)))
-      case _ => None
-  yield line
+    to <- destination.chosen(states.answered)
+  yield to match
+    case Left(other) =>
+      toSite(card, NoteArg.Number(count), NoteArg.Site(other))
+    case Right(board) =>
+      toBoard(card, NoteArg.Number(count), NoteArg.Player(board))

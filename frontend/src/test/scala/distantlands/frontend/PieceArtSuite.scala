@@ -14,7 +14,7 @@ import org.scalajs.dom
 class PieceArtSuite extends munit.FunSuite:
   override def afterEach(context: AfterEach): Unit = GameArt.reset()
 
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val black = GamePlayer("black", "Black", "Exile", PlayerColor.Black)
 
   private def site(id: String, forces: SiteForces): GameSite =
@@ -114,7 +114,7 @@ class PieceArtSuite extends munit.FunSuite:
       val boards = WorldBoardRenderer.playerBoards(
         TestProjections.actingProjection(players = Vector(red)).copy(
           oathkeeper = Some(OathkeeperProjection("supremacy", Some("red"),
-            side, usurperLimited = false, winnerPlayerId = None)),
+            side, winnerPlayerId = None)),
           playerBoards = Vector(TestBoards.quietBoard("red"))), "red",
         BoardOptions.none)
       one(boards, ".player-title").asInstanceOf[dom.html.Button].click()

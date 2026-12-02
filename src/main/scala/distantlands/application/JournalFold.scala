@@ -34,7 +34,7 @@ final case class FoldedJournal(state: OathState,
 /** Replays a journal forward, every event in order, voided or not. A
   * marker rewinds to a state the fold already holds, so no event is evolved
   * twice and no snapshot is stored. */
-private[application] final class JournalFold(
+private[distantlands] final class JournalFold(
     evolve: (OathState, OathEvent) => Either[OathViolation, OathState]):
   private type Result[A] = Either[EventReplayFailure[OathViolation], A]
 

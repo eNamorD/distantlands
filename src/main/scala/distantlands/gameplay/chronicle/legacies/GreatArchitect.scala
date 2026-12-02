@@ -3,7 +3,7 @@ package distantlands.gameplay.chronicle.legacies
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
 import distantlands.model.{Cost, LegacyId, PowerId, PowerWindow,
-  RuleSourceRef, Suit}
+  Suit}
 
 object GreatArchitectCard extends Legacy(LegacyId("L07"), "Great Architect",
     LegacyGoal.GrandScepter, Suit.Hearth):
@@ -26,5 +26,4 @@ object GreatArchitectCard extends Legacy(LegacyId("L07"), "Great Architect",
   * re-ruled by the owner 2026-11-14). This power hooks no window. */
 case object GreatArchitect extends ContributingPower:
   val id: PowerId = GreatArchitectCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

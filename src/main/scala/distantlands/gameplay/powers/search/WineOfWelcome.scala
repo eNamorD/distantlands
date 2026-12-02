@@ -61,7 +61,7 @@ case object WineOfWelcome extends SelectedModifier:
     * choosable while this is picked, merely warned, so a Search of a pile
     * under this power draws its top as usual and this must say nothing. */
   private def line: Operation = Note(id, states =>
-    Option.when(PowerAnswers.one(PendingTree(Vector.empty, states.answered),
+    Option.when(PowerAnswers.one(states.answered,
         SearchProcedure.sourceDecisionId)
       .flatMap(SearchSource.fromRef).contains(SearchSource.WorldDeck))(
         WineOfWelcome.drawing(PowerSourceRef.Card(cardId))))

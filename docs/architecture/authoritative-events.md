@@ -5,9 +5,8 @@ Status: accepted, reviewed August 2026.
 Commands are transient requests. Accepted gameplay emits domain events, and
 those events are the single durable game history. The application's
 `JournalFold` reconstructs state by folding every event through
-`OathRules.evolve`. `EventReplayEngine` (`engine`) is generic replay machinery
-used by tests, not an alternative authority. Snapshots, if introduced, are
-discardable caches rebuilt from the stream.
+`OathRules.evolve`; tests replay journals through the same fold. Snapshots,
+if introduced, are discardable caches rebuilt from the stream.
 
 ## Current event boundary
 

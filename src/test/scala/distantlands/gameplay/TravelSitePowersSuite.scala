@@ -55,7 +55,7 @@ class TravelSitePowersSuite extends munit.FunSuite:
 
   private def ctx(ready: ReadyGame, window: PowerWindow, operation: Operation,
       power: ContributingPower): PowerCtx =
-    PowerCtx(catalog, ready, actor, power.source, window, Vector.empty,
+    PowerCtx(catalog, ready, actor, window, Vector.empty,
       operation)
 
   private def gathered(ready: ReadyGame, node: Operation,

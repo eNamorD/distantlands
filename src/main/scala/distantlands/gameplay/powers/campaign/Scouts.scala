@@ -35,5 +35,5 @@ case object Scouts extends DenizenPlan(ScoutsCard, ScoutsCard.power):
         Vector(CampaignPlanEffect.Run(Vector(GainSupply(user, Scouts.Supply),
           Note(id, states => states.previous
             .map(NoteSupport.supply(_, user)).filter(_ > 0)
-            .map(supply => Scouts.gained(PowerSourceRef.Card(cardId),
+            .map(supply => Scouts.gained(cardSource,
               NoteArg.Amount(supply, NoteUnit.Supply))))))))))

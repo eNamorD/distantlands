@@ -128,8 +128,7 @@ private[gameplay] trait OathRulesWalker:
     * on every command alike, so a resume folds every window as the start
     * did.
     */
-  def walkerPowers: WalkerPowers =
-    WalkerPowers.selected(walkerPowerCatalog, Vector.empty)
+  def walkerPowers: WalkerPowers = walkerPowerCatalog.automatic
 
   /** The `ContributingPower`s a player could pick for `actor` on `procedure`
     * right now: `PlayerSelected` powers in `walkerPowerCatalog` that are

@@ -60,6 +60,4 @@ class EmpireTurnSuite extends munit.FunSuite:
 
   test("Rest accepts an Imperial player"):
     val ready = chancellorSecondInSeat.turn(p2, Phase.Act).ready
-    assertEquals(BeginRestProcedure.validateSupportedState(
-      distantlands.gameplay.setup.FirstGameSetupFixture.catalog, ready),
-      Right(()))
+    assertEquals(BeginRestProcedure.validateSupportedState(ready), Right(()))

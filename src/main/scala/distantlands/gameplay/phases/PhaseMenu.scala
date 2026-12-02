@@ -1,6 +1,7 @@
 package distantlands.gameplay.phases
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.phases.wake.TakeWealthProcedure
@@ -41,6 +42,13 @@ import distantlands.model._
   */
 object PhaseMenu:
   val decisionId: String = "phase.menu"
+  /** The option the actor picks among `listed`, by its reference: the
+    * Branch finds the entry it queues in the same `listed`, the menu as
+    * built, never one recomputed from a later state. */
+  private def pick(listed: Vector[Offered]) = AskOne(decisionId,
+    OptionKind[DecisionOptionRef](
+      listed.map(offered => offered.option.ref -> offered.option).toMap,
+      { case ref => ref }))
 
   /** One phase's menu: the procedure that asks it, the procedure that ends
     * the phase, which is always its last option, and its words. */
@@ -107,8 +115,17 @@ object PhaseMenu:
     * Act actions in Act, each phase power's source, then the ending. A
     * source that offers two powers of one phase lists a button for each,
     * named for its power. A resource Take Wealth cannot take now is left
-    * out rather than shown with its reason. */
+    * out rather than shown with its reason. `powers` keeps each state's
+    * options once priced (`OffersMemo`). */
   def offers(menu: Menu, catalog: ExecutableCatalog, ready: ReadyGame,
+      actor: PlayerId, phasePowers: PhasePowers, powers: WalkerPowers)
+      : Vector[Offered] =
+    val settled = OffersMemo.settled(ready)
+    powers.offersMemo.offers(
+      new OffersMemo.Key(menu, actor, catalog, phasePowers, settled))(
+      priced(menu, catalog, settled, actor, phasePowers, powers))
+
+  private def priced(menu: Menu, catalog: ExecutableCatalog, ready: ReadyGame,
       actor: PlayerId, phasePowers: PhasePowers, powers: WalkerPowers)
       : Vector[Offered] =
     def offered(procedure: StartableRef, args: Vector[DecisionOptionRef],
@@ -158,7 +175,13 @@ object PhaseMenu:
         if sourced.count(_._3 == ref) > 1 then
           Some(DecisionOption.Button(powerButton(power.id),
             power.buttonName.getOrElse(power.id.value)))
-        else DecisionOption.forRef(ref)
+        else DecisionOption.forRef(ref).map(option => ref match
+          // A site's own name says nothing of what its power does, so the
+          // option reads as the power (River, not Headwaters). The
+          // reference stays the site's, which the journal records.
+          case _: DecisionOptionRef.Site =>
+            power.buttonName.fold(option)(DecisionOption.Named(option, _))
+          case _ => option)
       val refused = PhasePowerProcedure.refusals(catalog, ready, actor,
         power, found, phasePowers.useRestrictions)
       shown.toVector.map(option =>
@@ -229,18 +252,13 @@ object PhaseMenu:
     yield
       val listed = offers(menu, catalog, ready, actor, phasePowers, powers)
       Sequence(Vector(
-        Decide(decisionId, actor, DecisionQuery.ChooseOne(
-          listed.map(_.option), heading = Some(menu.heading)),
-          presentation = DecisionPresentation.Panel),
-        Branch((_, pending) => listed.find(offered =>
-          picked(pending, offered.option.ref)).map(offered =>
-          QueueProcedure(offered.entry): Operation).toVector)))
-
-  private def picked(pending: PendingTree, ref: DecisionOptionRef): Boolean =
-    pending.answered.exists:
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(answer), _) =>
-        answer == ref
-      case _ => false
+        pick(listed).ask(actor, listed.map(_.option.ref))(
+          DecisionQuery.ChooseOne(_, heading = Some(menu.heading)))
+          .copy(presentation = DecisionPresentation.Panel),
+        Branch((_, pending) => pick(listed).chosen(pending.answered)
+          .flatMap(ref => listed.find(_.option.ref == ref))
+          .map(offered => QueueProcedure(offered.entry): Operation)
+          .toVector)))
 
   /** The plain reason of a waivable refusal no ask is left for, such as
     * the festival's ban on placing on a Trade's source card once its holder

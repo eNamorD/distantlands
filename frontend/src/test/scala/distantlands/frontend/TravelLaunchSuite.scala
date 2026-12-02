@@ -3,12 +3,11 @@ package distantlands.frontend
 import distantlands.frontend.Dom.one
 import distantlands.frontend.TestBoardOptions.recording
 import distantlands.frontend.TestSites.quietSite
-import distantlands.model.PlayerColor
 
 /** The parked destination decision draws each site's cost or reason on its site box (travel
   * destination design, rulings 2 to 4). */
 class TravelLaunchSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private def site(id: String, name: String) = quietSite(id, name)
   private val table = TestProjections.actingProjection(players = Vector(red),
     world = Vector(GameRegion("cradle", Vector(site("woods", "Deep Woods"),

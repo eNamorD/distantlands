@@ -177,8 +177,8 @@ class ServerModeSessionSuite extends FunSuite:
         GameProjectionCodec.encode(TestProjections.actingProjection(
           gameId = "g", nextSequence = sequence, phase = "act",
           activePlayer = Some(active),
-          players = Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red),
-            GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)),
+          players = Vector(TestProjections.redExile,
+            TestProjections.blueExile),
           ready = false).copy(walkerDecision = Some(ForgeFixture.parked)))
       var loads = 0
       val transport = ScriptedTransport((_, url, _) =>
@@ -216,7 +216,7 @@ class ServerModeSessionSuite extends FunSuite:
       val projection = GameProjectionCodec.encode(
         TestProjections.actingProjection(gameId = "g",
           phase = "act-menu-walker-decision",
-          players = Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red)))
+          players = Vector(TestProjections.redExile))
           .copy(walkerDecision = Some(actMenu(
             DecisionOptionState("button", "recover", "Recover",
               badge = Some("1 Supply"))))))

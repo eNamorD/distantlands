@@ -30,7 +30,6 @@ object PathfinderCard extends Legacy(LegacyId("L36"), "Pathfinder",
   */
 case object Pathfinder extends ContributingPower:
   val id: PowerId = PathfinderCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.TravelCost -> Vector(Transform((_, operations) => operations)),

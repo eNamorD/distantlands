@@ -1,6 +1,7 @@
 package distantlands.gameplay.actions.explore
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.actions.dice.RollStep
 import distantlands.gameplay.powerresolver.ModifierPicks
@@ -9,7 +10,6 @@ import distantlands.gameplay.setup.legacies.{SetupLegacyRules, WorldCrafter,
   WorldCrafterCard}
 import distantlands.gameplay.walker.{ModifierChoice, WalkerRollFeedback}
 import distantlands.model._
-import distantlands.model.DecisionAnswer.ChooseOneAnswer
 
 /** The node the `WhenExplored` window is folded on, right after an Explore
   * places a site: "it triggers when the card is placed on the map by the
@@ -91,9 +91,19 @@ object ExploreProcedure:
   /** The heading of the `explore.end` decision. */
   val endHeading: String = "Explore: place a site from"
 
-  /** The two answers of the `explore.end` decision. */
-  def endOption(end: AtlasEnd): DecisionOptionRef.Button =
-    AtlasPlacement.endOption(end)
+  /** `true` to roll again, `false` to stop. Rolling again is shown
+    * unavailable when `shortOfSupply`; the reading does not depend on it.
+    */
+  private def rollAgain(shortOfSupply: Boolean = false) = AskOne(
+    choiceDecisionId, OptionKind.yesNo(continueOption, continueLabel,
+      stopOption, stopLabel).shownAs((again, option) =>
+      if again && shortOfSupply then
+        DecisionOption.Unavailable(option, OptionReason.Written(noSupply))
+      else option))
+  /** The end of the Atlas the site is placed from. */
+  private val atlasEnd = AskOne(endDecisionId, OptionKind.buttons(
+    AtlasEnd.all.map(end => (end, AtlasPlacement.endOption(end),
+      AtlasPlacement.endLabel(end)))*))
 
   private val notes = NoteSet(ProcedureNotes.id(ActionRef.Explore))
   /** "Explored Recent Site: Found Deep Woods". */
@@ -155,10 +165,7 @@ object ExploreProcedure:
   /** The end the explorer chose, or Recent when the Atlas held one site and
     * nothing was asked. */
   def chosenEnd(answered: Vector[Answered]): AtlasEnd =
-    answered.reverse.collectFirst {
-      case Answered(`endDecisionId`, ChooseOneAnswer(ref), _) => ref
-    }.flatMap(AtlasPlacement.endOf)
-      .getOrElse(AtlasEnd.Recent)
+    atlasEnd.latest(answered).getOrElse(AtlasEnd.Recent)
 
   /** Tree closes only over the command-stable actor; everything else is
     * read live. */
@@ -168,24 +175,17 @@ object ExploreProcedure:
       ready.game.current.rollOutcomes.get(explorePool)
         .exists(_.score >= difficulty)
 
+    // The `Repeat` asks once per pass, so the latest answer is this pass's.
     def stopped(pending: PendingTree): Boolean =
-      pending.answered.lastOption.exists:
-        case Answered(_, ChooseOneAnswer(selected), _) =>
-          selected == stopOption
-        case _ => false
+      rollAgain().latest(pending.answered).contains(false)
 
     /** Roll again or stop. Without the Supply to roll again that option is
       * shown unavailable, with its reason. */
     def choice(ready: ReadyGame): Decide =
-      val again = DecisionOption.Button(continueOption, continueLabel)
       val affordable = ready.game.current.player(actor)
         .exists(_.board.supply.supply >= supplyCost)
-      Decide(choiceDecisionId, actor, DecisionQuery.ChooseOne(Vector(
-        if affordable then again
-        else DecisionOption.Unavailable(again,
-          OptionReason.Written(noSupply)),
-        DecisionOption.Button(stopOption, stopLabel)),
-        heading = Some("Explore")))
+      rollAgain(shortOfSupply = !affordable).ask(actor, Vector(true, false))(
+        DecisionQuery.ChooseOne(_, heading = Some("Explore")))
 
     // Payment precedes the roll, so the pipeline rejects a short Supply
     // before any die is asked for.
@@ -206,9 +206,8 @@ object ExploreProcedure:
       if ready.game.campaign.atlas.sites.sizeIs < 2 then Vector.empty
       else
         val chooser = SetupLegacyRules.exploreEndChooser(ready, actor)
-        Vector(Decide(endDecisionId, chooser, DecisionQuery.ChooseOne(
-          AtlasEnd.all.map(end => DecisionOption.Button(endOption(end),
-            AtlasPlacement.endLabel(end))), heading = Some(endHeading)))) ++
+        Vector(atlasEnd.ask(chooser, AtlasEnd.all)(DecisionQuery.ChooseOne(_,
+            heading = Some(endHeading)))) ++
           Option.when(chooser != actor)(Note(ProcedureNotes.id(
             ActionRef.Explore), states => Some(WorldCrafter.chose(
             chosenEnd(states.answered)).sourceless(NoteArg.Player(chooser),

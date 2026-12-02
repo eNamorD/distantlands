@@ -63,12 +63,11 @@ object ParkedNode:
                   "recorded")
               tree <- WalkerProcedureRegistry.rebuild(procedure, catalog,
                   ready, current.walkActor, current.walkerStartArgs,
-                  phasePowers, walkerPowers =
-                    WalkerPowers.selected(walkerPowers, Vector.empty))
+                  phasePowers, walkerPowers = walkerPowers.automatic)
                 .left.map(violation =>
                 s"could not rebuild $procedure's tree to read the park at " +
                   s"'$at': $violation")
-              powers = WalkerPowers.selected(walkerPowers, Vector.empty)
+              powers = walkerPowers.automatic
               awaiting = ProcedureWalker.awaitedInSeatOrder(ready, tree, pending,
                 powers).headOption
               seats = current.players.map(_.player)
@@ -102,7 +101,7 @@ object ParkedNode:
       case Ready(ready) =>
         val current = ready.game.current
         val seats = current.players.map(_.player)
-        val powers = WalkerPowers.selected(walkerPowers, Vector.empty)
+        val powers = walkerPowers.automatic
         (for
           pending <- current.walkerPending
           procedure <- current.walkerProcedure

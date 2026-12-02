@@ -1,8 +1,7 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.{NoteSupport, SpendableFavor}
-import distantlands.gameplay.phases.rest.FinishRestProcedure
+import distantlands.gameplay.{NoteSupport, SpendableFavor, TurnOrder}
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.model._
 
@@ -17,7 +16,7 @@ object RevelationCard extends Denizen(DenizenId("63"), "Revelation", Suit.Arcane
 /** Revelation (card 63), WHEN PLAYED: each player, following turn order, may
   * burn any number of favor to gain an equal number of secrets.
   *
-  * Turn order starts with the first player (`FinishRestProcedure.turnOrder`),
+  * Turn order starts with the first player (`TurnOrder.order`),
   * wherever the actor sits. Each player who holds favor is asked, as the
   * owner of their own question, for an amount from 0 to their favor; a
   * player with none is not asked. The burn and the gain are one step, so
@@ -47,10 +46,9 @@ case object Revelation extends WhenPlayedPower:
 
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
-    FinishRestProcedure.turnOrder(ctx.state).flatMap(turn) :+
+    TurnOrder.order(ctx.state).flatMap(turn) :+
       Note(id, noneNote)
 
   /** One player's place: their question while they hold favor, then what

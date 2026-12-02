@@ -34,7 +34,6 @@ object TyrantCard extends Denizen(DenizenId("111"), "Tyrant", Suit.Order) with L
 case object Tyrant extends ContributingPower:
   val cardId: DenizenId = TyrantCard.id
   val id: PowerId = TyrantCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   val Warbands: Int = 1
   private val notes = NoteSet(id)
   /** "Killed {n} {Blue} warband at {site}." */
@@ -75,15 +74,12 @@ case object Tyrant extends ContributingPower:
         Piece.Warbands(kind, Warbands), PositionedLocation(Location.Site(site))))
       case SiteForces.Empty => Vector.empty))
 
-  private def held(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    forcesAt(ready, site).count(kind)
-
   /** The warbands the step before killed at `site`, and whose. */
   private def killedNote(states: NoteStates, site: SiteId)
       : Option[LogNote] = states.previous.flatMap { case (before, after) =>
     forcesAt(before, site) match
       case SiteForces.Occupied(kind, count) =>
-        val lost = count - held(after, site, kind)
+        val lost = count - after.game.current.warbandsAt(site, kind)
         if lost > 0 then line(after, kind, lost, site) else None
       case SiteForces.Empty => None
   }
@@ -94,7 +90,5 @@ case object Tyrant extends ContributingPower:
     kind match
       case ForceKind.Bandit => Some(killedBandits(card, NoteArg.Number(lost),
         NoteArg.Site(site)))
-      case _ => ready.game.current.players.find(seat =>
-          PlayerFacts.forceKind(ready, seat.player).toOption.contains(kind))
-        .map(owner => killed(card, NoteArg.Number(lost),
-          NoteArg.Player(owner.player), NoteArg.Site(site)))
+      case _ => PlayerFacts.ownerOf(ready, kind).map(owner => killed(card,
+        NoteArg.Number(lost), NoteArg.Player(owner), NoteArg.Site(site)))

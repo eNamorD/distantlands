@@ -10,6 +10,9 @@ import distantlands.model._
   * suited reserve piles, or the atlas) is known by nobody, since no one at
   * the table tracks a card inside one.
   *
+  * A card that enters a temporary hand beside another card with the same
+  * back is forgotten too, with that other card: see `shuffled`.
+  *
   * `CardKnowledge` is derived during replay and never journaled, so a game
   * loaded after this change re-derives the fuller knowledge.
   */
@@ -18,8 +21,23 @@ private[operations] object CardKnowledgeMoves:
     * batch. */
   def follow(ready: ReadyGame, moved: Vector[(Location, LocatedCard)])
       : ReadyGame =
-    ready.copy(knowledge = moved.foldLeft(ready.knowledge) {
-      case (knowledge, (to, located)) => after(knowledge, located, to) })
+    val followed = moved.foldLeft(ready.knowledge) {
+      case (knowledge, (to, located)) => after(knowledge, located, to) }
+    val holders = moved.collect { case (Location.Hand(player), _) => player }
+      .distinct
+    ready.copy(knowledge = holders.foldLeft(followed)((knowledge, holder) =>
+      shuffled(ready, holder).foldLeft(knowledge)(forget)))
+
+  /** The cards of `holder`'s temporary hand that share their back with
+    * another card there. A hand can be shuffled, so a player outside it
+    * cannot tell such cards apart; a card alone with its back (a single
+    * draw, or one Vision among Denizens) can still be told. The holder
+    * knows its own hand without a record, and leaving the hand records it
+    * again. (Product owner's request, 2026-11-27.) */
+  private def shuffled(ready: ReadyGame, holder: PlayerId): Vector[CardId] =
+    ready.game.current.temporaryHands.getOrElse(holder, Vector.empty)
+      .groupBy(_.isInstanceOf[VisionId]).values
+      .filter(_.size >= 2).flatten.toVector
 
   private def after(knowledge: CardKnowledge, located: LocatedCard,
       to: Location): CardKnowledge =
@@ -72,7 +90,8 @@ private[operations] object CardKnowledgeMoves:
     }
 
   /** Nobody knows `id` any more: it went into a pile other than a regional
-    * discard, or its pile was shuffled. */
+    * discard, its pile was shuffled, or it lies in a temporary hand with a
+    * card of the same back. */
   def forget(knowledge: CardKnowledge, id: CardId): CardKnowledge =
     CardKnowledge(
       siteRelics = knowledge.siteRelics.view.mapValues(_.view

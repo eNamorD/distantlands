@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.{CardRule, NoteSupport, SiteRulers}
+import distantlands.gameplay.{CardRule, NoteSupport}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution, PowerCtx, Transform}
 import distantlands.gameplay.powers.{CatalogResolution, PayOrAsk}
 import distantlands.model._
@@ -57,7 +57,6 @@ case object GraspingVines extends ContributingPower:
   def free(site: SiteId): DecisionOptionRef.Button = PayOrAsk.free(site.value)
 
   val cardId: DenizenId = GraspingVinesCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(GraspingVinesCard.power)
 
@@ -82,7 +81,7 @@ case object GraspingVines extends ContributingPower:
     route <- TravelRoute.pawnMove(ctx.operation)
     ruler <- CardRule.rulerOf(ctx.state, cardId)
     if SiteRule.enemies(ruler, SiteRuler.Player(route.player))
-    if SiteRulers.rulerOf(ctx.state, route.source).contains(ruler)
+    if SiteRule.rulingPlayer(ctx.state, route.source).contains(ruler)
     if ctx.state.game.current.player(route.player)
       .exists(_.board.warbands >= GraspingVines.Warbands)
     warband <- TravelPayments.ownWarband(ctx.state, route.player,
@@ -96,8 +95,7 @@ case object GraspingVines extends ContributingPower:
       case Some(granter) =>
         GraspingVines.step.question(route.player, route.source.value,
           "Grasping Vines: kill 1 warband to travel on?",
-          DecisionOption.Button(PayOrAsk.pay, "Kill 1 warband"),
-          GraspingVines.step.freeLabel) +:
+          DecisionOption.Button(PayOrAsk.pay, "Kill 1 warband")) +:
           TravelRoute.beforeMove(operations, Vector(GraspingVines.step.outcome(
             killed, Vector(Note(id, _ => Some(GraspingVines.spared(
               PowerSourceRef.Card(cardId), NoteArg.Player(granter))))))))

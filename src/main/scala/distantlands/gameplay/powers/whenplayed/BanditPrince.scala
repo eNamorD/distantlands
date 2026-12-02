@@ -1,8 +1,10 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{AdviserOnly, Denizen, Locked, PrintedPower}
+import distantlands.gameplay.{AskMany, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.PlayerFacts
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.gameplay.powers.economy.VowOfWandering
 import distantlands.model._
 
@@ -48,21 +50,20 @@ case object BanditPrince extends WhenPlayedPower:
     ready.game.current.map.inPlay.filter(bandits(ready, _) > 0)
 
   private def bandits(ready: ReadyGame, site: SiteId): Int =
-    held(ready, site, ForceKind.Bandit)
-
-  private def held(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    ready.game.current.map.sites.get(site).fold(0)(_.forces.count(kind))
+    ready.game.current.warbandsAt(site, ForceKind.Bandit)
 
   /** The warbands in the actor's bank: what the replacement can draw on. */
   private def bank(ready: ReadyGame, actor: PlayerId): Int =
     PlayerFacts.forceKind(ready, actor).toOption
       .fold(0)(PlayerFacts.banked(ready, _))
 
+  /** The sites whose bandits the actor's warbands replace. */
+  private val replacing = AskMany(decisionId, OptionKind.site)
+
   /** The sites answered, in answer order. A question the search did not ask
     * reads as none. */
   private def chosen(pending: PendingTree): Vector[SiteId] =
-    PowerAnswers.many(pending, decisionId).getOrElse(Vector.empty).collect {
-      case DecisionOptionRef.Site(site) => site }
+    replacing.chosen(pending.answered).getOrElse(Vector.empty)
 
   /** A `Replace` of all the bandits at each chosen site, refused when a
     * site is not a bandit site or the bank cannot cover them all. */
@@ -95,28 +96,32 @@ case object BanditPrince extends WhenPlayedPower:
       val fits = sites.filter(bandits(live, _) <= banked)
       def ref(site: SiteId) = DecisionOptionRef.Site(site)
       if sites.isEmpty then Vector(Note(id, _ =>
-        Some(none(PowerSourceRef.Card(cardId)))))
-      else if VowOfWandering.holds(live, ctx.actor) then Vector(Note(id, _ =>
-        Some(VowOfWandering.forbidden(PowerSourceRef.Card(cardId)))))
+        Some(none(cardSource))))
+      else if VowOfWanderingRule.holds(live, ctx.actor) then
+        Vector(Note(id, _ =>
+          Some(VowOfWandering.forbidden(cardSource))))
       else if fits.isEmpty then Vector.empty
-      else Vector(
-        Decide(decisionId, ctx.actor, DecisionQuery.ChooseMany(0, fits.size,
-          sites.map(site =>
-            if fits.contains(site) then DecisionOption.Site(ref(site))
-            else DecisionOption.Unavailable(DecisionOption.Site(ref(site)),
-              OptionReason.Written(needs(bandits(live, site), banked)))),
-          heading = Some("Bandit Prince: choose the sites whose bandits " +
-            "your warbands replace"),
-          tallies = Vector(DecisionTally("Warbands needed", "warbands",
-            fits.map(site => ref(site) -> bandits(live, site)).toMap,
-            Some(banked))),
-          summary = Some(DecisionSummary("Replace bandits at", "site",
-            "sites")),
-          confirm = Some(CountedConfirm("Replace bandits at", "site", "sites",
-            Some("Replace none"))))),
-        BuildOps((ready, pending) => replace(ready, ctx.actor, pending)),
-        Branch((_, pending) => chosen(pending).map(site =>
-          Note(id, replacedNote(_, ctx.actor, site), covers = true))))))
+      else
+        // A site whose bandits alone outnumber the bank is shown unavailable.
+        val asked = AskMany(decisionId, OptionKind.site.shownAs((site, shown) =>
+          if fits.contains(site) then shown
+          else DecisionOption.Unavailable(shown,
+            OptionReason.Written(needs(bandits(live, site), banked)))))
+        Vector(
+          asked.ask(ctx.actor, sites)(DecisionQuery.ChooseMany(0,
+            fits.size, _,
+            heading = Some("Bandit Prince: choose the sites whose bandits " +
+              "your warbands replace"),
+            tallies = Vector(DecisionTally("Warbands needed", "warbands",
+              fits.map(site => ref(site) -> bandits(live, site)).toMap,
+              Some(banked))),
+            summary = Some(DecisionSummary("Replace bandits at", "site",
+              "sites")),
+            confirm = Some(CountedConfirm("Replace bandits at", "site", "sites",
+              Some("Replace none"))))),
+          BuildOps((ready, pending) => replace(ready, ctx.actor, pending)),
+          Branch((_, pending) => chosen(pending).map(site =>
+            Note(id, replacedNote(_, ctx.actor, site), covers = true))))))
 
   /** Why a site's bandits alone are more than the bank holds. */
   private def needs(count: Int, banked: Int): String =
@@ -128,7 +133,7 @@ case object BanditPrince extends WhenPlayedPower:
       site: SiteId): Option[LogNote] = for
     (before, after) <- states.previous
     kind <- PlayerFacts.forceKind(after, actor).toOption
-    count = held(after, site, kind)
+    count = after.game.current.warbandsAt(site, kind)
     if count > 0 && bandits(before, site) > 0
-  yield replaced(PowerSourceRef.Card(cardId), NoteArg.Number(count),
+  yield replaced(cardSource, NoteArg.Number(count),
     NoteArg.Site(site), NoteArg.Player(actor))

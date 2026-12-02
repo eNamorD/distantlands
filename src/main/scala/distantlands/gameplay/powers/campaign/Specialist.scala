@@ -42,9 +42,9 @@ case object Specialist extends DenizenPlan(SpecialistCard,
       (ctx, _) => Option.when(chosen(ctx))(OathViolation.CampaignUnavailable(
         "Specialist keeps the defender from using battle plans")),
       (ctx, _) => Option.when(chosen(ctx))(
-        Specialist.silenced(PowerSourceRef.Card(cardId))))))
+        Specialist.silenced(cardSource)))))
 
   /** Whether the attacker chose this plan in this Campaign. */
   private def chosen(ctx: PowerCtx): Boolean = CampaignAnswers.picks(
-    PendingTree(Vector.empty, ctx.answered), CampaignIds.attackerPlan)
+    ctx.answered, CampaignIds.attackerPlan)
     .contains(cardRef)

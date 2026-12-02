@@ -1,6 +1,5 @@
 package distantlands.gameplay.powers
 
-import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.actions.{AdviserFace, AdviserLimits, CardPlayRules}
 import distantlands.gameplay.powers.action.{Assassin, PiedPiper}
 import distantlands.gameplay.powers.cardplay.{FamilyWagon, LostTapestry}
@@ -26,11 +25,10 @@ import distantlands.model._
 object AdviserLimit extends AdviserLimits:
   val Default: Int = CardPlayRules.DefaultAdviserLimit
 
-  def of(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId): Int =
-    Vector(SilverTongue.limitFor(ready, player),
-      Insomnia.limitFor(ready, player),
-      Assassin.limitFor(ready, player))
-      .flatten.minOption.getOrElse(
+  def of(ready: ReadyGame, player: PlayerId): Int =
+    Vector(SilverTongue.adviserLimit, Insomnia.adviserLimit,
+      Assassin.adviserLimit).flatMap(_.limitFor(ready, player)).minOption
+      .getOrElse(
         if FamilyWagon.lifts(ready, player) then CardPlayRules.Unbounded
         else Default)
 
@@ -49,9 +47,8 @@ object AdviserLimit extends AdviserLimits:
   /** How many adviser slots `player`'s board draws: the limit and one more
     * per adviser that does not count, or, with no limit, the advisers held
     * and one empty slot. */
-  def drawn(catalog: ExecutableCatalog, ready: ReadyGame,
-      player: PlayerId): Int =
-    val limit = of(catalog, ready, player)
+  def drawn(ready: ReadyGame, player: PlayerId): Int =
+    val limit = of(ready, player)
     if limit == CardPlayRules.Unbounded then
       ready.game.current.player(player)
         .fold(0)(_.advisers.size) + 1

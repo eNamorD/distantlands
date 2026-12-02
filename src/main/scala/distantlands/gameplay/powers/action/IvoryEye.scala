@@ -1,8 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{ExecutableCatalog, PrintedPower, Relic}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object IvoryEyeCard extends Relic(RelicId("R16"), "Ivory Eye", value = 79, defense = 2):
@@ -54,7 +53,7 @@ case object IvoryEye extends PaidAction(IvoryEyeCard.power):
   private def peekNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] = for
     card <- PowerSourceRef.of(source)
-    ref <- NoteSupport.answer(states, decisionId)
+    ref <- peeking.chosen(states.answered)
     target <- targets(states.now).find(_.ref == ref)
   yield peeked(card, NoteArg.Player(actor), NoteArg.Card(target.card),
     NoteArg.Player(target.owner))
@@ -62,6 +61,9 @@ case object IvoryEye extends PaidAction(IvoryEyeCard.power):
   private final case class Target(owner: PlayerId, slot: Int,
       card: WorldCardId):
     def ref: DecisionOptionRef.AdviserSlot = optionFor(owner, slot)
+
+  /** The facedown adviser to peek at. */
+  private val peeking = AskOne(decisionId, OptionKind.adviserSlot)
 
   private def targets(ready: ReadyGame): Vector[Target] = for
     player <- ready.game.current.players
@@ -75,8 +77,7 @@ case object IvoryEye extends PaidAction(IvoryEyeCard.power):
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     val found = targets(ready)
     if found.isEmpty then Vector.empty
-    else Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      found.map(t => DecisionOption.AdviserSlot(t.ref)),
+    else Vector(peeking.ask(actor, found.map(_.ref))(DecisionQuery.ChooseOne(_,
       heading = Some("Ivory Eye: peek at a facedown adviser"))))
 
   private def peek(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
@@ -84,8 +85,7 @@ case object IvoryEye extends PaidAction(IvoryEyeCard.power):
     val found = targets(ready)
     if found.isEmpty then Right(Vector.empty)
     else for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
+      ref <- peeking.required(pending.answered)
       target <- found.find(_.ref == ref).toRight(OathViolation
         .InvalidEventOrder(s"${ref.wireId} is not a facedown adviser"))
     yield Vector(Peek(actor, target.card, Location.PlayArea(target.owner)))

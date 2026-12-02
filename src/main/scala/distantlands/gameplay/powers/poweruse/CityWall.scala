@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.poweruse
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{CardRule, PowerAccess}
 import distantlands.gameplay.actions.campaign.CampaignSetup
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
@@ -33,7 +33,6 @@ object CityWallCard extends Denizen(DenizenId("252"), "City Wall", Suit.Order) w
   */
 case object CityWall extends ContributingPower with PowerUseRestriction:
   val id: PowerId = CityWallCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   private val notes = NoteSet(id)
   override def noteKeys: Vector[NoteKey] = notes.declared
@@ -73,8 +72,7 @@ case object CityWall extends ContributingPower with PowerUseRestriction:
       site <- ready.game.current.faceUpDenizenSite(CityWallCard.id)
       if PowerAccess.asIfSite(ready, player)
         .orElse(CampaignSetup.originOf(ready, player)).contains(site)
-      ruler <- RulerBans.ruler(ready, CityWallCard.id)
-      if RulerBans.enemy(ruler, player)
+      ruler <- CardRule.enemyRuler(ready, CityWallCard.id, player)
     yield ruler
 
   /** The plain and asked reasons for `use`: the use's own when it is

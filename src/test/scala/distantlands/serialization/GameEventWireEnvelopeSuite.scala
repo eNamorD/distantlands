@@ -1,6 +1,7 @@
 package distantlands.serialization
 
-import distantlands.engine.{EventReplayEngine, RecordedEvent}
+import distantlands.application.JournalFold
+import distantlands.engine.RecordedEvent
 import distantlands.gameplay.OathRules
 import distantlands.gameplay.setup.FirstGameSetupFixture.{catalog,
   setupThroughWake}
@@ -47,8 +48,10 @@ class GameEventWireEnvelopeSuite extends munit.FunSuite:
       t == GameEventWire.WalkerStepRecordedType ||
         t == GameEventWire.WalkerParkedType ||
         t == GameEventWire.LogNotedType))
+    val rules = new OathRules(catalog)
     assertEquals(
-      new EventReplayEngine(new OathRules(catalog)).replay(replayRecords),
+      new JournalFold(rules.evolve).fold(rules.initialState, replayRecords)
+        .map(_.state),
       Right(setup.state)
     )
 

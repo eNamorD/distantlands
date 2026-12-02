@@ -19,7 +19,7 @@ object AppendedAutomaticUses:
   def nodes(power: ContributingPower, window: PowerWindow,
       operation: Operation, actor: PlayerId = Table.p1)
       : Vector[AutomaticUse] =
-    val ctx = PowerCtx(catalog, Table.start.ready, actor, power.source, window,
+    val ctx = PowerCtx(catalog, Table.start.ready, actor, window,
       Vector.empty, operation)
     val children = operation match
       case leaf: LeafOperation => Vector(leaf)

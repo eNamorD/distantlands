@@ -4,7 +4,6 @@ import distantlands.frontend.Dom.{all, one}
 import distantlands.frontend.TestBoardOptions.adviserPlayAtRedSlot3
 import distantlands.frontend.TestBoards.quietBoard
 import distantlands.frontend.TestSites.quietSite
-import distantlands.model.PlayerColor
 import distantlands.protocol.{DecisionAnswerWire, GameIntent => Intent,
   WalkerStartArgWire}
 import distantlands.protocol.projection.WalkerStatusProjection
@@ -18,7 +17,7 @@ import org.scalajs.dom
   */
 class BoardDecisionPanelSuite extends munit.FunSuite:
   private val context = BoardSelectionContext("game", "red", 1L)
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private def site(id: String) = quietSite(id, s"Site $id")
   private val table = TestProjections.actingProjection(players = Vector(red),
     world = Vector(GameRegion("cradle", Vector(site("plains"),

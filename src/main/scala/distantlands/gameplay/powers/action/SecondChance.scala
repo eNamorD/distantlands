@@ -1,8 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.{AskOne, EffectiveSuit, NoteSupport,
+  OptionKind}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.model._
 
 object SecondChanceCard extends Denizen(DenizenId("181"), "Second Chance", Suit.Beast):
@@ -48,6 +49,9 @@ case object SecondChance extends PaidAction(SecondChanceCard.power):
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
+  /** The player whose warband to kill. */
+  private val target = AskOne(decisionId, OptionKind.player)
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
@@ -68,8 +72,7 @@ case object SecondChance extends PaidAction(SecondChanceCard.power):
     candidates(catalog, ready) match
       case Vector() =>
         Vector(Note(this.id, _ => PowerSourceRef.of(source).map(nobody(_))))
-      case found => Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-        found.map(p => DecisionOption.Player(DecisionOptionRef.Player(p))),
+      case found => Vector(target.ask(actor, found)(DecisionQuery.ChooseOne(_,
         heading = Some("Second Chance: kill a warband on the board of a " +
           "player with a faceup Order or Discord adviser"))))
 
@@ -77,20 +80,18 @@ case object SecondChance extends PaidAction(SecondChanceCard.power):
     * then the gain as its own step, then the line; with none, the line. */
   private def strike(ready: ReadyGame, actor: PlayerId,
       source: DecisionOptionRef, pending: PendingTree): Vector[Operation] =
-    PowerAnswers.one(pending, decisionId).toVector.flatMap {
-      case DecisionOptionRef.Player(target) =>
-        val held = PlayerFacts.player(ready, target)
-          .fold(_ => 0, _.board.warbands)
-        if held == 0 then Vector(Note(this.id, _ => PowerSourceRef.of(source)
-          .map(spared(_, NoteArg.Player(target)))))
-        else Vector(
-          BuildOps((live, _) => PlayerFacts.forceKind(live, target).map(kind =>
-            Vector(Kill(Piece.Warbands(kind, Killed),
-              PositionedLocation(Location.PlayArea(target)))))),
-          BuildOps((live, _) => PlayerFacts.forceKind(live, actor).map(kind =>
-            Vector(Gain.Warbands(actor, kind, Gained)))),
-          Note(this.id, gainNote(_, actor, target, source)))
-      case _ => Vector.empty
+    this.target.chosen(pending.answered).toVector.flatMap { target =>
+      val held = PlayerFacts.player(ready, target)
+        .fold(_ => 0, _.board.warbands)
+      if held == 0 then Vector(Note(this.id, _ => PowerSourceRef.of(source)
+        .map(spared(_, NoteArg.Player(target)))))
+      else Vector(
+        BuildOps((live, _) => PlayerFacts.forceKind(live, target).map(kind =>
+          Vector(Kill(Piece.Warbands(kind, Killed),
+            PositionedLocation(Location.PlayArea(target)))))),
+        BuildOps((live, _) => PlayerFacts.forceKind(live, actor).map(kind =>
+          Vector(Gain.Warbands(actor, kind, Gained)))),
+        Note(this.id, gainNote(_, actor, target, source)))
     }
 
   /** The player's warband change in the step before the note: the gain's,

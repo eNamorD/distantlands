@@ -119,3 +119,18 @@ class SitePowerShieldSuite extends munit.FunSuite:
     val (site, _) = siteWithPowers("Mines", power("mountain", "Mountain"))
     assertEquals(site.asInstanceOf[dom.html.Element].style
       .getPropertyValue("--shield-reach"), "7.9556%")
+
+  /** As the card prints them (rulings R77 and R78): the name and the
+    * requirement share one band, right of the shield, the name first. */
+  test("the name and the requirement share one band right of the shield"):
+    val value = TestProjections.actingProjection(world = Vector(
+      GameRegion("cradle", Vector.empty), GameRegion("provinces", Vector(
+        quietSite("keep", "Mines").copy(recoverDifficulty = Some(4))))))
+    val site = one(WorldBoardRenderer.world(value, BoardOptions.none),
+      "article.site")
+    val band = one(site, ":scope > .site-name-band")
+    assertEquals(all(band, ":scope > *").map(_.getAttribute("class")),
+      Vector("site-name printed", "site-footer"))
+    assertEquals(one(band, ".site-requirement").textContent, "Recover 4")
+    // Each is drawn once, in the band alone.
+    assertEquals(all(site, ".site-name, .site-footer").size, 2)

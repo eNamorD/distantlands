@@ -2,6 +2,7 @@ package distantlands.gameplay.setup
 
 import distantlands.catalog.ExecutableCatalog
 import distantlands.model._
+import distantlands.model.DomainValidation.firstDuplicate
 import distantlands.model.OathViolation._
 
 /**
@@ -204,10 +205,6 @@ object GameStartRules:
         UnsupportedChronicle("the world deck is not the rest of the deal"))
     yield ()
 
-  private def duplicate[A](values: Vector[A]): Option[A] =
-    val seen = scala.collection.mutable.HashSet.empty[A]
-    values.find(value => !seen.add(value))
-
   private def validateIds(catalog: ExecutableCatalog, chronicle: Chronicle)
       : Either[OathViolation, Unit] =
     ChronicleAccounting.knownAndUnique(catalog, chronicle)
@@ -219,15 +216,12 @@ object GameStartRules:
     val lineageIds = orders.participants.map(_.lineageId)
     val colors = orders.participants.map(_.color)
     if orders.participants.isEmpty then Left(ParticipantsEmpty)
-    else if duplicate(playerIds).nonEmpty then
-      Left(DuplicatePlayer(duplicate(playerIds).get))
-    else if duplicate(lineageIds).nonEmpty then
-      Left(DuplicateLineage(duplicate(lineageIds).get))
-    else if duplicate(colors).nonEmpty then
-      Left(DuplicateColor(duplicate(colors).get))
-    else if !playerIds.contains(orders.firstPlayer) then
-      Left(UnknownFirstPlayer(orders.firstPlayer))
-    else Right(())
+    else firstDuplicate(playerIds).map[OathViolation](DuplicatePlayer(_))
+      .orElse(firstDuplicate(lineageIds).map(DuplicateLineage(_)))
+      .orElse(firstDuplicate(colors).map(DuplicateColor(_)))
+      .orElse(Option.unless(playerIds.contains(orders.firstPlayer))(
+        UnknownFirstPlayer(orders.firstPlayer)))
+      .toLeft(())
 
   /** Each Homeland in play with its stored edifice. A first game's
     * Homelands each store one of their suit, or the Chronicle carries

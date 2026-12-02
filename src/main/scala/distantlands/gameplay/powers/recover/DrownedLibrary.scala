@@ -36,7 +36,6 @@ case object DrownedLibrary extends OnEdificeFace:
   /** Why it cannot be picked with no relic left to recover. */
   val emptyRelicDeck: String = "The relic deck is empty"
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution = CatalogResolution.of(printed)
   override def selectionCard: Option[CardId] = Some(edifice)
   override def selectionWindows: Set[PowerWindow] =

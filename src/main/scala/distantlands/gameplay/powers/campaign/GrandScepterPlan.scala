@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.campaign
 
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.operations.TheGrandScepterCard
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.roles.{Citizenship, CouncilSeat}
 import distantlands.model._
 
@@ -30,6 +30,13 @@ case object GrandScepterPlan extends BattlePlan:
     CampaignProcedure.decisionPrefix + "grand-scepter.exile"
   val exile: DecisionOptionRef.Button = DecisionOptionRef.Button("exile")
   val spare: DecisionOptionRef.Button = DecisionOptionRef.Button("spare")
+  /** The user's answer: `true` to exile `enemy`, offered first with the
+    * Council Seat's warning read from `ready`. */
+  private def exiling(ready: ReadyGame, enemy: PlayerId) = AskOne(decisionId,
+    OptionKind.yesNo(exile, s"Exile ${enemy.value}", spare, "Do not exile")
+      .shownAs((exiles, option) =>
+        if exiles then CouncilSeat.warned(ready, enemy, option) else option))
+  private val answers: Vector[Boolean] = Vector(true, false)
   private val notes = NoteSet(id)
   /** "Exiled {0}." */
   val exiled: NoteKey = notes.key("exiled", Vector(NotePart.Text("Exiled "),
@@ -74,14 +81,12 @@ case object GrandScepterPlan extends BattlePlan:
 
   private def ask(ready: ReadyGame, user: PlayerId, enemy: PlayerId)
       : Vector[Operation] =
+    val asking = exiling(ready, enemy)
     Vector(
-      Decide(decisionId, user, DecisionQuery.ChooseOne(Vector(
-        CouncilSeat.warned(ready, enemy,
-          DecisionOption.Button(exile, s"Exile ${enemy.value}")),
-        DecisionOption.Button(spare, "Do not exile")),
+      asking.ask(user, answers)(DecisionQuery.ChooseOne(_,
         heading = Some("The Grand Scepter: you may exile the Citizen"))),
       Branch((_, pending) =>
-        if PowerAnswers.one(pending, decisionId).contains(exile) then
+        if asking.chosen(pending.answered).contains(true) then
           Vector(Citizenship.exile(enemy), Note(id, states => Some(
             if Imperials.role(states.now, enemy).contains(Role.Exile) then
               exiled(card, NoteArg.Player(enemy))

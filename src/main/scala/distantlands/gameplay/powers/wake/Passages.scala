@@ -95,7 +95,6 @@ case object HiddenPassages extends PassagesPower with ContributingPower
   val decisionId: String = "power.hidden-passages.site"
   protected val heading: String =
     "Hidden Passages: place your pawn at which site?"
-  val source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   val card: PowerSourceRef = PowerSourceRef.Card(edifice)
   private val notes = NoteSet(id)
   val placed: NoteKey = PawnMoves.placedKey(notes, NoteKey.Used)
@@ -124,7 +123,7 @@ case object HiddenPassages extends PassagesPower with ContributingPower
     if use.power != id then None
     else for
       site <- passagesSite(ready)
-      ruler <- SiteRulers.rulerOf(ready, site)
+      ruler <- SiteRule.rulingPlayer(ready, site)
       if ruler != SiteRuler.Player(use.user)
       allowed = SiteRulers.consentGranterAt(ready, site)
       // The Bandit Crown's holder uses it as its ruler would.

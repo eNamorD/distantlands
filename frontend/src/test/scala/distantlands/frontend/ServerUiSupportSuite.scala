@@ -1,7 +1,6 @@
 package distantlands.frontend
 
 import distantlands.frontend.ServerModeFixtures.twoSeatProjection
-import distantlands.frontend.TestSites.*
 import distantlands.model.PlayerColor
 
 import munit.FunSuite
@@ -53,46 +52,11 @@ class ServerUiSupportSuite extends FunSuite:
       assertEquals(ServerUiSupport.forceCssClass(forces), cssClass)
     }
 
-  test("round tracker geometry is eight circular ring wedges"):
-    // The tracker is drawn on a 200 by 200 viewBox, so its center is
-    // (100, 100); a round label sits 68.5 from it, inside the 30 to 170
-    // band.
-    val segments = (1 to 8).map(WorldBoardRenderer.roundSegment)
-    assertEquals(segments.map(_.path).distinct.size, 8)
-    segments.foreach { segment =>
-      assert(segment.path.startsWith("M "))
-      assertEquals(" A ".r.findAllIn(segment.path).length, 2)
-      assert(segment.path.contains(" L "))
-      assert(segment.path.endsWith(" Z"))
-      assert(segment.centreX >= 30.0 && segment.centreX <= 170.0)
-      assert(segment.centreY >= 30.0 && segment.centreY <= 170.0)
-    }
-    // The segments start at round 1, so index 3 is round 4. The limiter's
-    // diamond stands in the rim, farther out than the label.
-    val roundFour = segments(3)
-    val rimRadius = Math.hypot(roundFour.rimX - 100.0,
-      roundFour.rimY - 100.0)
-    val labelRadius = Math.hypot(roundFour.centreX - 100.0,
-      roundFour.centreY - 100.0)
-    assert(rimRadius > labelRadius)
-
   test("winner banner class resolves the winner's stable color token"):
     assertEquals(ServerUiSupport.playerColorClass(
       twoSeatProjection(), "red-exile"), "player-red")
     assertEquals(ServerUiSupport.playerColorClass(
       twoSeatProjection(), "missing"), "player-neutral")
-
-  test("peeked site relics replace opaque slots only for the scoped viewer"):
-    val known = CardDetails("R1", "relic", "Ancient Crown", rulesText = Some("Rule"))
-    val site = quietSite("site", "Site").withDenizenCapacity(0)
-      .withRelicCapacity(2)
-    val owner = SiteCardPresentation.from(site.withRelics(2, known))
-    val other = SiteCardPresentation.from(site.withRelics(2))
-    assertEquals(owner.relics.count(_.hidden), 1)
-    assertEquals(other.relics.count(_.hidden), 2)
-    assertEquals(owner.relics.filterNot(_.hidden).map(_.name),
-      Vector("Ancient Crown"))
-    assertEquals(other.relics.filterNot(_.hidden), Vector.empty)
 
   test("pile symbols and shape classes distinguish public tops and empty piles"):
     assertEquals(ServerUiSupport.pileSymbol(2, Some("denizen")), "D")

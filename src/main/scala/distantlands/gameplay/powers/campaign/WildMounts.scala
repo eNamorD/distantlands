@@ -2,10 +2,11 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.{Deferred, OperationRewrite,
   Transform}
-import distantlands.gameplay.powers.{PowerAnswers, RuledCards}
+import distantlands.gameplay.powers.RuledCards
 import distantlands.model._
 
 object WildMountsCard extends Denizen(DenizenId("153"), "Wild Mounts", Suit.Nomad):
@@ -56,6 +57,9 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
     * decision. */
   val decisionId: String = CampaignProcedure.decisionPrefix + "wild-mounts"
   val skip: DecisionOptionRef.Button = DecisionOptionRef.Button("skip")
+  /** A Beast card to discard instead, or `None` to skip. */
+  private val swapping = AskOne(decisionId,
+    OptionKind.denizen.orButton(skip, "Skip Wild Mounts"))
   /** Exposed: other powers write this power's lines and include this
     * set to declare them. */
   val notes: NoteSet = NoteSet(id)
@@ -80,24 +84,24 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
 
   override def rewrites: Map[PowerWindow, Transform] = Map(
     PowerWindow.CampaignActionEligibility -> Transform((ctx, children) =>
-      OperationRewrite.ops(ctx, children)(swappable(ctx.actor)) :+
+      OperationRewrite.ops(ctx, children)(swappable) :+
         Deferred.resolve(WildMounts.deferred)(swap(ctx.catalog, ctx.actor))))
 
   /** The plan, when it was used in this Campaign: the attacker's use first,
     * when both sides used it. */
   private def used(catalog: ExecutableCatalog, ready: ReadyGame,
-      pending: PendingTree, actor: PlayerId): Option[PlanUse] =
-    PlanUse.chosen(catalog, ready, pending, actor, cardRef, sides,
+      answered: Vector[Answered], actor: PlayerId): Option[PlanUse] =
+    PlanUse.chosen(catalog, ready, answered, actor, cardRef, sides,
       afterOutcome = true).headOption
 
   /** Holds the discard of a Nomad card chosen as a battle plan on a side
     * the plan was used on. */
-  private def swappable(actor: PlayerId)
+  private def swappable
       : OperationRewrite.Matcher[CoreOperation, CoreOperation] =
     (ready, pending) => {
       case discard: Discard.Denizen if discard.suit == Suit.Nomad &&
-          PlanUse.sidesUsed(ready, pending, cardRef, sides).exists(side =>
-            PlanUse.plans(ready, pending, side).contains(
+          PlanUse.sidesUsed(ready, pending.answered, cardRef, sides).exists(
+            side => PlanUse.plans(ready, pending.answered, side).contains(
               DecisionOptionRef.Denizen(discard.card))) =>
         Vector(Defer(WildMounts.deferred, Vector(discard)))
     }
@@ -112,7 +116,8 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
       case discard: Discard.Denizen => discard.card
       case other => other
     }
-    used(catalog, ready, pending, actor).fold(discarded(catalog, held)) { use =>
+    used(catalog, ready, pending.answered, actor)
+      .fold(discarded(catalog, held)) { use =>
       use.user match
         case Some(user) => ask(catalog, use, user, discarded(catalog, held),
           beasts(catalog, ready, SiteRuler.Player(user)))
@@ -149,30 +154,25 @@ case object WildMounts extends DenizenPlan(WildMountsCard,
       use: PlanUse, user: PlayerId, discards: Vector[Operation],
       ruled: Vector[DenizenId]): Vector[Operation] =
     if ruled.isEmpty then discards
-    else Vector(
-      Decide(WildMounts.decisionId, user, DecisionQuery.ChooseOne(
-        ruled.flatMap(card =>
-          DecisionOption.forRef(DecisionOptionRef.Denizen(card))) :+
-          DecisionOption.Button(WildMounts.skip, "Skip Wild Mounts"),
-        heading = Some("Wild Mounts: discard a Beast card you rule " +
-          "instead of your Nomad battle plans"))),
-      Branch((_, pending) =>
-        PowerAnswers.one(pending, WildMounts.decisionId) match {
-          case Some(DecisionOptionRef.Denizen(card)) if ruled.contains(card) =>
-            instead(catalog, use, user, card)
-          case _ => discards
-        }))
+    else
+      val choices = ruled.map(Some(_)) :+ None
+      Vector(
+        WildMounts.swapping.ask(user, choices)(DecisionQuery.ChooseOne(_,
+          heading = Some("Wild Mounts: discard a Beast card you rule " +
+            "instead of your Nomad battle plans"))),
+        Branch((_, pending) =>
+          WildMounts.swapping.chosen(pending.answered).flatten
+            .fold(discards)(instead(catalog, use, user, _))))
 
   /** The discard of `card` in place of the plans', by `acting`, and its
     * line. A player defender is named; bandits are no player. */
   private def instead(catalog: ExecutableCatalog,
       use: PlanUse, acting: PlayerId, card: DenizenId)
       : Vector[Operation] =
-    val source = PowerSourceRef.Card(cardId)
     val line = (use.side, use.user) match
       case (CampaignPlanSide.Defender, Some(user)) => WildMounts
-        .swappedOffTurn(source, NoteArg.Player(user), NoteArg.Card(card))
-      case _ => WildMounts.swapped(source, NoteArg.Card(card))
+        .swappedOffTurn(cardSource, NoteArg.Player(user), NoteArg.Card(card))
+      case _ => WildMounts.swapped(cardSource, NoteArg.Card(card))
     Vector(PlanDiscard.denizen(catalog, acting, card,
         use.user.map(_ => DiscardCause(id))),
       Note(id, _ => Some(line)))

@@ -2,8 +2,11 @@ package distantlands.frontend
 
 import distantlands.protocol.{GameIntent => GameCommand}
 import distantlands.protocol.art.ArtCatalog
+import distantlands.protocol.reference.ReferenceAid
 import org.scalajs.dom
+import MatPlacement.place
 import ServerUiSupport._
+import CardInspection.Request
 
 private[frontend] object WorldBoardRenderer:
   /** A resource as its glyph and its count, with the sentence the words used
@@ -56,6 +59,11 @@ private[frontend] object WorldBoardRenderer:
       val identity = element("h3", "player-identity")
       identity.appendChild(playerReference(value, player.playerId))
       identity.appendChild(RoleText.span(player.role, "player-role"))
+      // The laws an Imperial lives under (player aid design, "The `?`
+      // beside an Imperial role"), before the First Player badge.
+      if RoleText.imperial(player.role) && PlayerAid.enabled then
+        identity.appendChild(PlayerAid.button(
+          ReferenceAid.citizenship.text, ReferenceAid.citizenship))
       // With the Empire in play the Chancellor is always the first player
       // (a Citizen standing in becomes the Chancellor), and the role says so.
       if value.tracks.exists(_.firstPlayerId == player.playerId) &&
@@ -64,7 +72,17 @@ private[frontend] object WorldBoardRenderer:
       playerSummary.appendChild(identity)
       value.playerBoards.find(_.playerId == player.playerId).foreach { board =>
       val resources = element("span", "resources")
-      val warbands = text("span", "resource", s"Warbands ${board.warbands}")
+      // The piece the player places (game art ruling R75): their own
+      // colour for an Exile, the Empire's for the Chancellor and a
+      // Citizen, whose warbands are Imperial.
+      val warbands = element("span", "resource")
+      warbands.setAttribute("aria-label", s"Warbands ${board.warbands}")
+      val force =
+        if RoleText.imperial(player.role) then "empire" else player.color.key
+      val piece = RulesTextRenderer.warband(force)
+      piece.classList.add(s"force-$force")
+      warbands.appendChild(piece)
+      warbands.appendChild(dom.document.createTextNode(board.warbands.toString))
       HoverTip.set(warbands, warbandsNote(board,
         own = player.playerId == playerId))
       resources.appendChild(warbands)
@@ -84,12 +102,12 @@ private[frontend] object WorldBoardRenderer:
       HoverTip.set(supply, SupplyAtRest.note(player.role, board))
       supply.onclick = _ =>
         if SupplyAtRest.readsTrack(player.role) then
-          CardInspection.openSupply(SupplyAtRest.panel(board,
+          CardInspection.open(Request.Supply(SupplyAtRest.panel(board,
             if board.supplyBands.nonEmpty then board.supplyBands
             else value.supplyBands, value.supplyMaximum, player.color,
-            own = player.playerId == playerId), supply)
-        else CardInspection.openText(SupplyAtRest.title,
-          SupplyAtRest.citizenLines, supply)
+            own = player.playerId == playerId), supply))
+        else CardInspection.open(Request.Text(SupplyAtRest.title,
+          SupplyAtRest.citizenLines, supply))
       resources.appendChild(supply)
       identity.appendChild(resources)
 
@@ -104,9 +122,9 @@ private[frontend] object WorldBoardRenderer:
           val pill = button(oath.side.capitalize, s"player-title title-${oath.side}")
           val title = presented.fold(oath.goal)(_.title)
           HoverTip.set(pill, title)
-          pill.onclick = _ => CardInspection.openText(title,
+          pill.onclick = _ => CardInspection.open(Request.Text(title,
             presented.fold(Vector.empty[String])(_.lines), pill,
-            Some("oathkeeper-title"), ArtCatalog.title(oath.side))
+            Some("oathkeeper-title"), ArtCatalog.title(oath.side)))
           slots.appendChild(pill)
         }
       // A Vision is a tile two lines tall: the Visions Drawn marker's eye
@@ -121,7 +139,7 @@ private[frontend] object WorldBoardRenderer:
       val replacing = lit.exists(_.option.replaces.nonEmpty)
       board.revealedVisions.foreach { card =>
         val tile = visionTile("player-slot-vision", None, card.name)
-        tile.onclick = _ => CardInspection.open(card, tile)
+        tile.onclick = _ => CardInspection.open(Request.Card(card, tile))
         // The warbands on the Vision (False Prophet's claims), one mark in
         // each claimant's colour; the card face counts them. The marks are
         // hidden from assistive technology, so the tile's name says them.
@@ -136,7 +154,7 @@ private[frontend] object WorldBoardRenderer:
         }
         slots.appendChild(
           if replacing then options.control(tile, visionKey,
-            Some(card.name -> (CardInspection.open(card, _))))
+            Some(card.name -> (origin => CardInspection.open(Request.Card(card, origin)))))
           else tile)
       }
       lit.filterNot(_ => replacing).foreach { _ =>
@@ -197,19 +215,18 @@ private[frontend] object WorldBoardRenderer:
     * rays, shown until the marker's image loads and wherever it is absent.
     */
   private def drawnEye(): dom.Element =
-    val svg = "http://www.w3.org/2000/svg"
-    val root = dom.document.createElementNS(svg, "svg")
+    val root = svgElement("svg")
     root.setAttribute("viewBox", "0 0 24 24")
     root.setAttribute("class", "vision-eye-drawn")
     Vector("M2 14 Q12 4 22 14 Q12 22 2 14 Z",
         "M12 3 V6", "M5 6 L7 8.5", "M19 6 L17 8.5").foreach { d =>
-      val path = dom.document.createElementNS(svg, "path")
+      val path = svgElement("path")
       path.setAttribute("d", d)
       root.appendChild(path)
     }
-    val pupil = dom.document.createElementNS(svg, "ellipse")
+    val pupil = svgElement("ellipse")
     Vector("cx" -> "12", "cy" -> "13.5", "rx" -> "1.6", "ry" -> "3")
-      .foreach((name, value) => pupil.setAttribute(name, value))
+      .foreach(pupil.setAttribute)
     root.appendChild(pupil)
     root
 
@@ -218,7 +235,7 @@ private[frontend] object WorldBoardRenderer:
   private[frontend] def warbandsNote(board: PlayerBoard, own: Boolean): String =
     Vector(s"Warbands on ${if own then "your" else "their"} board: ${board.warbands}",
       s"Warbands on sites: ${board.siteWarbands}",
-      s"Warbands in bank: ${board.bankedWarbands}").mkString("\n")
+      SupplyAtRest.bankLine(board)).mkString("\n")
 
   /** The keys a card on a player board answers to: its slot, and the card
     * itself when the viewer may know which card it is.
@@ -231,10 +248,10 @@ private[frontend] object WorldBoardRenderer:
   /** The parked decision's badge for the option on `keys`, drawn inside
     * `target`: what choosing it costs (travel destination and search source
     * designs, ruling 3). */
-  private def badged(target: dom.Element, keys: Vector[String],
+  private[frontend] def badged(target: dom.Element, keys: Vector[String],
       options: BoardOptions): Unit =
     options.view(keys).flatMap(_.option.badge).foreach { badge =>
-      val chip = text("span", "target-detail-badge", "")
+      val chip = element("span", "target-detail-badge")
       RulesTextRenderer.cost(badge, chip)
       target.appendChild(chip)
     }
@@ -274,6 +291,8 @@ private[frontend] object WorldBoardRenderer:
       val header = element("div", "region-header")
       header.appendChild(place(text("h3", "region-label printed", name),
         MatLayout.regionName(column)))
+      header.appendChild(MatCostStrips.travel(column))
+      header.appendChild(MatCostStrips.discardSearch(column))
       val discardTitle = s"$name discard pile"
       val discardKeys = Vector(BoardOptionViews.key("discard-pile",
         region.regionId))
@@ -284,16 +303,14 @@ private[frontend] object WorldBoardRenderer:
       badged(discard, discardKeys, options)
       header.appendChild(place(deckFigure("Discard", options.control(discard,
         discardKeys, Option.when(region.discardCount > 0)(discardTitle ->
-          (anchor => CardInspection.openCards(
+          (anchor => CardInspection.open(Request.Cards(
             s"$discardTitle (${region.discardCount})", region.discardCards,
-            anchor))))), MatLayout.discard(column)))
+            anchor)))))), MatLayout.discard(column)))
       section.appendChild(header)
       val sites = element("div", "sites")
       region.sites.zipWithIndex.foreach { (site, row) =>
-        val pawns = value.pawnLocations.filter(_.siteId == site.siteId)
-          .map(pawn => SitePieces.pawn(value, pawn.playerId, options))
-        sites.appendChild(siteRow(site, column, row, MatLayout.Mat, options,
-          links, pawns))
+        sites.appendChild(SiteRow.render(value, site, column, row,
+          MatLayout.Mat, options, links))
       }
       // A slot no site fills is the frame the mat prints for it.
       (0 until region.emptySlots).foreach(extra =>
@@ -313,102 +330,13 @@ private[frontend] object WorldBoardRenderer:
     panel.appendChild(tableEdge(value, options, links))
     panel
 
-  /** One site's row on the mat (Chronicle Details design, slice 3): the
-    * `article.site` placed at its row inside `within`, then its face,
-    * heading, cost badge, `pawns`, cards and festival marker, each placed
-    * relative to the row `MatLayout.siteRow(column, row)`. `world()`
-    * passes the mat; the Chronicle Details overlay passes the row itself,
-    * so the row fills a box of its ratio. `links` opens the site's powers;
-    * `options` marks what the parked decision offers. */
-  private[frontend] def siteRow(site: GameSite, column: Int, row: Int,
-      within: MatRect, options: BoardOptions, links: SitePowerLinks,
-      pawns: Vector[dom.Element]): dom.Element =
-    val rowRect = MatLayout.siteRow(column, row)
-    val faceRect = MatLayout.siteCard(column, row)
-    val control = place(element("article", "site site-readonly"), rowRect,
-      within)
-    control.setAttribute("aria-label", site.label)
-    // The site's words are laid over its face, so the stylesheet needs
-    // the face's extent in the row.
-    val faceBox = faceRect.percentOf(rowRect).toMap
-    val style = control.asInstanceOf[dom.html.Element].style
-    style.setProperty("--face-left", faceBox("left"))
-    style.setProperty("--face-w", faceBox("width"))
-    // The face reaches past the row's foot by the frame's line; the name
-    // band stands at the face's foot, not the row's.
-    style.setProperty("--face-bottom", MatRect(0, 0, 1,
-      rowRect.bottom - faceRect.bottom).percentOf(MatRect(0, 0, 1, rowRect.h))
-      .toMap.apply("height"))
-    val siteKeys = Vector(BoardOptionViews.key("site", site.siteId))
-    options.decorate(control, siteKeys)
-    // The card itself: drawn wherever its image is missing.
-    val face = place(element("div", "site-face"), faceRect, rowRect)
-    face.setAttribute("aria-hidden", "true")
-    control.appendChild(face)
-    // The image fills the face; the site's printed words lie in the row,
-    // so the row is the box that turns ready.
-    ArtLayer.attach(face, ArtCatalog.cardFace(site.label), Some(control))
-    control.appendChild(siteHeading(site))
-    // What reaching this site costs, or why it cannot be reached, comes
-    // from the decision that offers it.
-    badged(control, siteKeys, options)
-    // The pieces in play, each row at its place on the card, and the
-    // shield the card prints its powers in.
-    control.appendChild(place(SitePieces.pawnRow(pawns),
-      MatLayout.sitePawnRow(column, row), rowRect))
-    control.appendChild(place(SitePieces.warbandRow(site),
-      MatLayout.siteWarbandRow(column, row), rowRect))
-    val shield = MatLayout.sitePowerShield(column, row)
-    control.appendChild(place(SitePieces.powerShield(site, links, column,
-      row), shield, rowRect))
-    // The drawn name starts right of the shield, as the card prints it:
-    // how far the shield reaches into the face, as a share of the row.
-    style.setProperty("--shield-reach", MatRect(0, 0,
-      shield.right - faceRect.x, 1).percentOf(MatRect(0, 0, rowRect.w, 1))
-      .toMap.apply("width"))
-    val details = siteDetails(site, options, links)
-    placeCards(details, column, row, rowRect)
-    control.appendChild(details)
-    // Last, so it lies over the cards.
-    if site.festival then
-      val band = MatLayout.festivalMarker(column, row)
-      control.appendChild(place(FestivalMarker.band(band, links.festivalGrid),
-        band, rowRect))
-    control
-
-  /** Places `node` at `rect`, each length a percentage of `parent`, which
-    * is the rectangle of the element it is positioned in. */
-  private[frontend] def place[E <: dom.Element](node: E, rect: MatRect,
-      parent: MatRect = MatLayout.Mat): E =
-    node.classList.add("mat-slot")
-    val style = node.asInstanceOf[dom.html.Element].style
-    rect.percentOf(parent).foreach((property, value) =>
-      style.setProperty(property, value))
-    node
-
-  /** Stands each of a site's cards in its slot, in the row's order: a
-    * relic in the square top of its slot, anything else in the whole of
-    * it. */
-  private def placeCards(details: dom.Element, column: Int, row: Int,
-      rowRect: MatRect): Unit =
-    Option(details.querySelector(".site-cards")).foreach { cards =>
-      (0 until cards.children.length).foreach { slot =>
-        val card = cards.children(slot)
-        val relic = card.classList.contains("card-face-relic") ||
-          card.querySelector(".card-face-relic") != null
-        place(card,
-          if relic then MatLayout.relicSlot(column, row, slot)
-          else MatLayout.cardSlot(column, row, slot), rowRect)
-      }
-    }
-
   /** The Cradle's foot, as the mat prints it: the round wheel, the Visions
     * Drawn track, the relic deck and the world deck. */
   private def cradleFoot(value: GameProjection, deck: dom.Element)
       : dom.Element =
     val row = element("div", "deck-row")
     value.tracks.foreach { track =>
-      row.appendChild(roundTracker(value, track))
+      row.appendChild(RoundWheel.render(value, track))
       row.appendChild(visionsDrawn(track.visionsDrawn))
     }
     // The relic deck first, as the mat prints it left of the world deck.
@@ -426,9 +354,14 @@ private[frontend] object WorldBoardRenderer:
     val track = element("div", "visions-drawn")
     track.setAttribute("role", "img")
     track.setAttribute("aria-label", s"Visions Drawn $count")
-    MatLayout.visionCells.zipWithIndex.foreach((cell, at) =>
-      track.appendChild(place(text("span", "vision-cell printed",
-        at.toString), cell)))
+    // The mat prints the world deck's search cost over the cells (R84).
+    MatCostStrips.worldSearch.foreach(track.appendChild)
+    MatLayout.visionCells.zipWithIndex.foreach { (cell, at) =>
+      val printed = place(text("span", "vision-cell printed", at.toString),
+        cell)
+      HoverTip.set(printed, MatCostStrips.visionCellNote(at))
+      track.appendChild(printed)
+    }
     track.appendChild(place(text("span", "visions-drawn-label printed",
       "Visions Drawn"), MatLayout.visionsLabel))
     val current = math.max(0, math.min(count, MatLayout.visionCells.size - 1))
@@ -467,199 +400,6 @@ private[frontend] object WorldBoardRenderer:
     slot.setAttribute("role", "img")
     slot.setAttribute("aria-label", s"Empty site slot, $regionName")
     slot
-
-  /** A Stable Regime check the mat prints on the round wheel: after
-    * `round`, the end die's `pips` face or better ends the game for the
-    * Chancellor, read as `words`. */
-  private final case class EndDieTarget(round: Int, pips: Int,
-      words: String)
-
-  private val EndDieTargets = Vector(EndDieTarget(5, 6, "6"),
-    EndDieTarget(6, 5, "5 or 6"), EndDieTarget(7, 3, "3 or more"))
-
-  /** Each face's pips, from the die's centre, laid out as the mat's. */
-  private val EndDiePips: Map[Int, Vector[(Double, Double)]] =
-    val d = 5.5
-    Map(6 -> Vector((-d, -d), (-d, 0.0), (-d, d), (d, -d), (d, 0.0), (d, d)),
-      5 -> Vector((-d, -d), (d, -d), (0.0, 0.0), (-d, d), (d, d)),
-      3 -> Vector((-d, -d), (0.0, 0.0), (d, d)))
-
-  /** The purple die the mat prints on the line after the target's round,
-    * tilted along that line as the mat tilts it. It is dimmed while
-    * `rolls` is false: no roll is made unless the Chancellor or a Citizen
-    * is the Oathkeeper. */
-  private def endDie(target: EndDieTarget, rolls: Boolean): dom.Element =
-    val angle = -90.0 + target.round * 45.0
-    val radians = Math.toRadians(angle)
-    val (x, y) = (100.0 + 60.0 * Math.cos(radians),
-      100.0 + 60.0 * Math.sin(radians))
-    val die = svgElement("g")
-    die.setAttribute("class",
-      if rolls then "end-die printed" else "end-die end-die-idle printed")
-    die.setAttribute("data-after-round", target.round.toString)
-    die.setAttribute("transform",
-      f"translate($x%.2f $y%.2f) rotate(${(angle - 180.0) / 2}%.1f)")
-    die.setAttribute("role", "img")
-    die.setAttribute("aria-label",
-      s"End die after round ${target.round}: ${target.words}")
-    val wins = target.pips match
-      case 6 => "a 6"
-      case 5 => "a 5 or 6"
-      case _ => "a 3 or more"
-    HoverTip.set(die, s"End of round ${target.round}: if the Chancellor or " +
-      s"a Citizen is the Oathkeeper, roll the end die. The Chancellor wins " +
-      s"on $wins." + (if rolls then "" else " No roll now: the Oathkeeper " +
-        "is not the Chancellor or a Citizen."))
-    val face = svgElement("rect")
-    face.setAttribute("class", "end-die-face")
-    Vector("x" -> "-10", "y" -> "-10", "width" -> "20", "height" -> "20",
-      "rx" -> "3").foreach(face.setAttribute)
-    die.appendChild(face)
-    EndDiePips(target.pips).foreach { (px, py) =>
-      val pip = svgElement("circle")
-      pip.setAttribute("class", "end-die-pip")
-      pip.setAttribute("cx", px.toString); pip.setAttribute("cy", py.toString)
-      pip.setAttribute("r", "1.9")
-      die.appendChild(pip)
-    }
-    die
-
-  /** One wedge of the round wheel, in the wheel's 200 by 200 units: its
-    * outline; its centre, where its number, the round marker and the
-    * Usurper's token stand (game art ruling R57); a point in its rim,
-    * where the limiter's drawn diamond stands clear of the number; and
-    * its middle angle in degrees, clockwise from the right. */
-  private[frontend] final case class RoundSegment(path: String,
-      centreX: Double, centreY: Double, rimX: Double, rimY: Double,
-      middle: Double)
-
-  private[frontend] def roundSegment(round: Int): RoundSegment =
-    val center = 100.0; val outer = 88.0; val inner = 49.0
-    val start = Math.toRadians(-90.0 + (round - 1) * 45.0 + 2.0)
-    val end = Math.toRadians(-90.0 + round * 45.0 - 2.0)
-    def point(radius: Double, angle: Double) =
-      (center + radius * Math.cos(angle), center + radius * Math.sin(angle))
-    val (outerStartX, outerStartY) = point(outer, start)
-    val (outerEndX, outerEndY) = point(outer, end)
-    val (innerEndX, innerEndY) = point(inner, end)
-    val (innerStartX, innerStartY) = point(inner, start)
-    val middle = (start + end) / 2.0
-    val (rimX, rimY) = point(82.0, middle)
-    val (centreX, centreY) = point((outer + inner) / 2, middle)
-    def n(value: Double) = f"$value%.2f"
-    RoundSegment(s"M ${n(outerStartX)} ${n(outerStartY)} " +
-      s"A ${n(outer)} ${n(outer)} 0 0 1 ${n(outerEndX)} ${n(outerEndY)} " +
-      s"L ${n(innerEndX)} ${n(innerEndY)} " +
-      s"A ${n(inner)} ${n(inner)} 0 0 0 ${n(innerStartX)} ${n(innerStartY)} Z",
-      centreX, centreY, rimX, rimY,
-      Math.toDegrees(middle))
-
-  private def roundTracker(value: GameProjection,
-      track: distantlands.protocol.projection.GameTracksProjection): dom.Element =
-    val section = element("section", "round-tracker")
-    val first = playerReference(value, track.firstPlayerId)
-    // The lock is in the tracker's name as well as in its words, which the
-    // far zoomed-out map takes out of sight.
-    val lock = Option.when(track.usurperLimited)(
-      s"Usurper locked until round ${track.limiterRound}")
-    val empire = value.players.exists(_.role.toLowerCase == "chancellor")
-    // The dice's targets are in the tracker's name too, for the far
-    // zoomed-out map that takes the dice out of sight.
-    val endDieWords = Option.when(empire)("end die after rounds 5, 6 and 7: " +
-      EndDieTargets.map(_.words).mkString(", "))
-    section.setAttribute("aria-label", s"Round ${track.round} of 8; " +
-      s"Visions Drawn ${track.visionsDrawn}; " +
-      lock.fold("")(words => s"$words; ") +
-      endDieWords.fold("")(words => s"$words; ") +
-      s"first player ${first.textContent}")
-    val svg = svgElement("svg")
-      .asInstanceOf[dom.svg.SVG]
-    svg.setAttribute("viewBox", "0 0 200 200")
-    svg.setAttribute("role", "img")
-    svg.setAttribute("aria-label", s"Eight-segment round tracker, current round ${track.round}")
-    (1 to 8).foreach { round =>
-      val segment = roundSegment(round)
-      val group = svgElement("g")
-      group.setAttribute("data-round", round.toString)
-      val path = svgElement("path")
-      path.setAttribute("d", segment.path)
-      // The wheel as printed, every segment in one fill (ruling R8); the
-      // current round is a wedge of its own laid over its segment.
-      path.setAttribute("class", "round-segment printed")
-      val label = svgElement("text")
-      label.setAttribute("x", segment.centreX.toString)
-      label.setAttribute("y", segment.centreY.toString)
-      label.setAttribute("text-anchor", "middle"); label.setAttribute("dominant-baseline", "middle")
-      // The current round's number stands on the round marker, in Base.
-      // The marker covers the number the mat prints, so this one is play
-      // and shows over the mat too (R57); the others are printed.
-      label.setAttribute("class",
-        if round == track.round then "round-number round-number-current"
-        else "round-number printed")
-      label.textContent = round.toString
-      group.appendChild(path)
-      // The Usurper's token lies on the limiter's round and fills its
-      // wedge (R33, R39): drawn, the wedge's own shape with a diamond in
-      // its rim, clear of the number; with art, the token's picture, turned so its point faces the
-      // hub. It lies under the current round's border and marker.
-      if track.usurperLimited && round == track.limiterRound then
-        val marker = svgElement("path")
-        marker.setAttribute("d", segment.path)
-        marker.setAttribute("class", "limiter-marker")
-        // The lock's words are the whole wedge's (R58): its note shows
-        // wherever the pointer is over the round, token or drawn. The
-        // group has no name of its own, which nothing would announce
-        // inside the wheel's picture (R67): the tracker's name and its
-        // line of words carry the lock.
-        lock.foreach(words => HoverTip.set(group, words))
-        group.appendChild(marker)
-        val diamond = svgElement("text")
-        diamond.setAttribute("x", segment.rimX.toString)
-        diamond.setAttribute("y", segment.rimY.toString)
-        diamond.setAttribute("text-anchor", "middle")
-        diamond.setAttribute("dominant-baseline", "middle")
-        diamond.setAttribute("class", "limiter-diamond")
-        diamond.textContent = "◆"
-        group.appendChild(diamond)
-        // The file stands point up: turned by the wedge's angle less a
-        // quarter, the point faces the hub.
-        ArtLayer.attachMark(group, marker, Some(ArtCatalog.usurperMarker),
-          segment.centreX, segment.centreY, 54, 55, segment.middle - 90)
-      if round == track.round then
-        val current = svgElement("path")
-        current.setAttribute("d", segment.path)
-        current.setAttribute("class", "round-current")
-        group.appendChild(current)
-        // The game's silver round marker, at the centre of the current
-        // round's wedge (R40, R57).
-        val disc = svgElement("circle")
-        disc.setAttribute("cx", segment.centreX.toString)
-        disc.setAttribute("cy", segment.centreY.toString)
-        disc.setAttribute("r", "16")
-        disc.setAttribute("class", "round-marker")
-        group.appendChild(disc)
-      group.appendChild(label)
-      svg.appendChild(group)
-    }
-    // Over every segment, so the current round's wedge never hides one.
-    if empire then
-      val rolls = value.oathkeeper.flatMap(_.holderPlayerId)
-        .flatMap(id => value.players.find(_.playerId == id))
-        .exists(holder => RoleText.imperial(holder.role))
-      EndDieTargets.foreach(target => svg.appendChild(endDie(target, rolls)))
-    section.appendChild(place(svg, MatLayout.roundWheel))
-    // The tracker's words, in the clear band the mat leaves over the
-    // Cradle's foot.
-    val note = place(element("div", "track-note"), MatLayout.trackNote)
-    val summary = text("p", "track-summary",
-      s"Visions Drawn ${track.visionsDrawn} · First player ")
-    summary.appendChild(first)
-    note.appendChild(summary)
-    // Beside the marker the tracker already draws on that round, rather than
-    // in the action panel, which is about this turn rather than the game.
-    lock.foreach(words => note.appendChild(text("p", "usurper-notice", words)))
-    section.appendChild(note)
-    section
 
   private def favorBanks(value: GameProjection,
       options: BoardOptions): dom.Element =
@@ -726,9 +466,9 @@ private[frontend] object WorldBoardRenderer:
       short.setAttribute("aria-hidden", "true")
       goal.appendChild(short)
       ArtLayer.attach(goal, ArtCatalog.oathGoal(oath.goal))
-      goal.onclick = _ => CardInspection.openText(title,
+      goal.onclick = _ => CardInspection.open(Request.Text(title,
         presented.fold(Vector.empty[String])(_.lines), goal, Some("oath-goal"),
-        ArtCatalog.oathGoal(oath.goal))
+        ArtCatalog.oathGoal(oath.goal)))
       status.appendChild(goal)
       status.appendChild(text("span", "oathkeeper-holder",
         s"${oath.side.capitalize}: ${oath.holderPlayerId.getOrElse("unheld")}"))

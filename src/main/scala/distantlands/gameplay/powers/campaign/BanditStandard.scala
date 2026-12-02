@@ -33,9 +33,8 @@ case object BanditStandard extends BattlePlan:
       context.setup.defender == CampaignDefender.Bandits
     val dice = bandits(context)
     if againstBandits || dice == 0 then None
-    else context.relic(relicId).map(source => CampaignPlanOffer(source,
-      PlanDice.label("Bandit Standard", context.side, dice), Vector.empty,
-      Vector(CampaignPlanEffect.AddAttackDice(dice))))
+    else context.relic(relicId).map(source => PlanDice.offer(source,
+      "Bandit Standard", context.side, dice, Vector.empty))
 
   /** The bandit warbands at the sites of the region of the attacker's pawn. */
   private def bandits(context: PlanContext): Int =

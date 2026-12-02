@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower,
   SiteOnly}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.dice.RollStep
 import distantlands.model._
 
@@ -30,6 +30,8 @@ case object GamblingHall extends PaidAction(GamblingHallCard.power):
   val Dice: Int = 4
   val pool: PoolKey = PoolKey("gambling-hall")
   val decisionId: String = "gambling-hall.bank"
+  /** The bank to gain favor from. */
+  private val bank = AskOne(decisionId, OptionKind.favorBank)
 
   /** Its own line: the roll and its total, in place of "Used Gambling Hall"
     * and the generic "Rolled" line. */
@@ -60,10 +62,7 @@ case object GamblingHall extends PaidAction(GamblingHallCard.power):
     for
       card <- PowerSourceRef.of(source)
       step <- states.previous
-      suit <- states.answered.collectFirst {
-        case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(
-            DecisionOptionRef.FavorBank(suit)), _) => suit
-      }
+      suit <- bank.chosen(states.answered)
       amount = NoteSupport.favor(step, player)
       if amount > 0
     yield NoteSupport.toBank(step, player)(gained(card,
@@ -77,17 +76,13 @@ case object GamblingHall extends PaidAction(GamblingHallCard.power):
   def bankHeading(total: Int): String = s"Gain $total favor from one bank"
 
   private def choice(player: PlayerId, total: Int): Decide =
-    Decide(decisionId, player, DecisionQuery.ChooseOne(Suit.all.map(suit =>
-      DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))),
+    bank.ask(player, Suit.all)(DecisionQuery.ChooseOne(_,
       heading = Some(bankHeading(total))))
 
   private def take(state: ReadyGame, player: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
     val total = RollResults.score(state, pool)
     if total <= 0 then Right(Vector.empty)
-    else pending.answered.collectFirst {
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(
-          DecisionOptionRef.FavorBank(suit)), _) => suit
-    }.toRight(OathViolation.InvalidEventOrder(
-      "no Gambling Hall bank is recorded")).map(suit =>
-      Vector(Gain.Favor(player, suit, total)))
+    else bank.chosen(pending.answered).toRight(
+      OathViolation.InvalidEventOrder("no Gambling Hall bank is recorded"))
+      .map(suit => Vector(Gain.Favor(player, suit, total)))

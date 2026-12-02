@@ -1,6 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.campaign.ObsidianCageCard
 import distantlands.model._
@@ -75,8 +76,10 @@ case object ObsidianCageAction extends PaidAction(ObsidianCageCard.action):
   private def chosen(boards: Vector[Destination], pending: PendingTree)
       : Option[Vector[(Destination, Int)]] = boards match
     case Vector(only) =>
-      PowerAnswers.amount(pending, decisionId).map(n => Vector(only -> n))
-    case several => PowerAnswers.distribution(pending, decisionId).map(rows =>
+      PowerAnswers.amount(pending.answered, decisionId)
+        .map(n => Vector(only -> n))
+    case several => PowerAnswers.distribution(pending.answered, decisionId)
+        .map(rows =>
       several.map(board => board -> rows.collectFirst {
         case DistributeAmount(DecisionOptionRef.Player(p), n)
             if p == board.player => n }.getOrElse(0)))
@@ -87,7 +90,7 @@ case object ObsidianCageAction extends PaidAction(ObsidianCageCard.action):
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
     for
       amounts <- chosen(boards, pending).toRight(
-        PowerAnswers.missing(decisionId))
+        AskOne.missing(decisionId))
       _ <- amounts.groupBy(_._1.kind).toVector.find((kind, rows) =>
           rows.map(_._2).sum > ready.game.current.warbandsOn(relic, kind))
         .fold(Right(()))((kind, _) => Left(OathViolation.InvalidEventOrder(

@@ -3,6 +3,7 @@ package distantlands.gameplay.powers.action
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
 import distantlands.gameplay.EffectiveSuit
 import distantlands.gameplay.powers.PlayerFacts
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.gameplay.powers.economy.VowOfWandering
 import distantlands.model._
 
@@ -65,16 +66,6 @@ case object BallotBox extends PaidAction(BallotBoxCard.power):
   private def forcesAt(ready: ReadyGame, site: SiteId): Option[SiteForces] =
     ready.game.current.map.sites.get(site).map(_.forces)
 
-  private def held(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    forcesAt(ready, site) match
-      case Some(SiteForces.Occupied(`kind`, n)) => n
-      case _ => 0
-
-  /** The player whose warbands are of `kind`; none for bandits. */
-  private def whose(ready: ReadyGame, kind: ForceKind): Option[PlayerId] =
-    ready.game.current.players.find(state =>
-      PlayerForceKind.of(ready, state).contains(kind)).map(_.player)
-
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = source match
@@ -99,7 +90,7 @@ case object BallotBox extends PaidAction(BallotBoxCard.power):
     else enemies(ready, player, site) match
       case None => line(empty, NoteArg.Site(site))
       case Some((kind, count)) =>
-        (if VowOfWandering.holds(ready, player) then
+        (if VowOfWanderingRule.holds(ready, player) then
           line(VowOfWandering.forbidden) else Vector.empty) ++ Vector(
           BuildOps((live, _) =>
             replacement(live, player, site, kind, count)),
@@ -136,7 +127,7 @@ case object BallotBox extends PaidAction(BallotBoxCard.power):
       : Either[OathViolation, Vector[CoreOperation]] =
     PlayerFacts.forceKind(ready, player).map { mine =>
       val covered =
-        if VowOfWandering.holds(ready, player) then 0
+        if VowOfWanderingRule.holds(ready, player) then 0
         else count.min(PlayerFacts.banked(ready, mine))
       val at = PositionedLocation(Location.Site(site))
       Vector[CoreOperation]() ++
@@ -153,14 +144,15 @@ case object BallotBox extends PaidAction(BallotBoxCard.power):
     val placed = forcesAt(after, site) match
       case Some(SiteForces.Occupied(other, n)) if other != kind => n
       case _ => 0
-    (placed, held(before, site, kind) - held(after, site, kind) - placed)
+    (placed, before.game.current.warbandsAt(site, kind) -
+      after.game.current.warbandsAt(site, kind) - placed)
   }
 
   private def replacedNote(states: NoteStates, site: SiteId, kind: ForceKind,
       source: DecisionOptionRef): Option[LogNote] =
     val (placed, _) = counts(states, site, kind)
     PowerSourceRef.of(source).filter(_ => placed > 0).map(card =>
-      whose(states.now, kind) match
+      PlayerFacts.ownerOf(states.now, kind) match
         case Some(owner) => replaced(card, NoteArg.Number(placed),
           NoteArg.Player(owner), NoteArg.Site(site))
         case None => replacedBandits(card, NoteArg.Number(placed),
@@ -170,7 +162,7 @@ case object BallotBox extends PaidAction(BallotBoxCard.power):
       source: DecisionOptionRef): Option[LogNote] =
     val (_, killed) = counts(states, site, kind)
     PowerSourceRef.of(source).filter(_ => killed > 0).map(card =>
-      whose(states.now, kind) match
+      PlayerFacts.ownerOf(states.now, kind) match
         case Some(owner) => removed(card, NoteArg.Number(killed),
           NoteArg.Player(owner), NoteArg.Site(site))
         case None => removedBandits(card, NoteArg.Number(killed),

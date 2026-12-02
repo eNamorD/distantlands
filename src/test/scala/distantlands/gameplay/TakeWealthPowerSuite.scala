@@ -56,7 +56,7 @@ class TakeWealthPowerSuite extends munit.FunSuite:
 
   private def ctx(state: ReadyGame, window: PowerWindow, node: Operation,
       power: ContributingPower): PowerCtx =
-    PowerCtx(catalog, state, actor, power.source, window, Vector.empty, node)
+    PowerCtx(catalog, state, actor, window, Vector.empty, node)
 
   private def violation(state: ReadyGame, node: Operation,
       window: PowerWindow = PowerWindow.WakeTakeWealth): Option[OathViolation] =

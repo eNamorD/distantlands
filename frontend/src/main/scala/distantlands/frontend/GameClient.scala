@@ -2,6 +2,7 @@ package distantlands.frontend
 
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import scala.util.control.NonFatal
 import distantlands.protocol.{ActorlessCommandCodec, ActorlessCommandRequest,
@@ -9,7 +10,9 @@ import distantlands.protocol.{ActorlessCommandCodec, ActorlessCommandRequest,
 import distantlands.protocol.projection.{GameProjection, GameProjectionCodec,
   LogPage, LogPageCodec}
 
-final case class TransportResponse(status: Int, body: String)
+final case class TransportResponse(status: Int, body: String):
+  /** A 2xx status: the request did what it asked. */
+  def ok: Boolean = status >= 200 && status < 300
 final case class RawEvent(sequence: Long, discriminator: String, rawPayload: String)
 trait JsonTransport:
   def request(
@@ -147,8 +150,7 @@ final class HttpGameClient(transport: JsonTransport)
   override def loadLog(gameId: String, selectedPlayerId: String, after: Long) =
     transport.request("GET", s"/api/dev/first-games/${encode(gameId)}/log/$after" +
       "?playerId=" + encode(selectedPlayerId), None)
-      .map(_.flatMap(GameJson.logResponse))(
-        using scala.scalajs.concurrent.JSExecutionContext.queue)
+      .map(_.flatMap(GameJson.logResponse))
 
   def loadRawEventHistory(gameId: String, limit: Int = 25)
       : Future[Either[GameClientFailure, Vector[RawEvent]]] =
@@ -170,11 +172,10 @@ final class HttpGameClient(transport: JsonTransport)
           case NonFatal(error) => Left(GameClientFailure.DecodeFailure("$.events",
             Option(error.getMessage).getOrElse("invalid event history")))
       }
-    }(using scala.scalajs.concurrent.JSExecutionContext.queue)
+    }
 
   private def send(method: String, url: String, body: Option[String]) =
-    transport.request(method, url, body).map(_.flatMap(GameJson.projectionResponse))(
-      using scala.scalajs.concurrent.JSExecutionContext.queue)
+    transport.request(method, url, body).map(_.flatMap(GameJson.projectionResponse))
 
   private def encode(value: String): String =
     js.URIUtils.encodeURIComponent(value)
@@ -198,17 +199,15 @@ final class TrustedHttpGameClient(transport: JsonTransport, playerId: String)
 
   override def loadLog(gameId: String, selectedPlayerId: String, after: Long) =
     transport.request("GET", api(gameId) + s"/log/$after", None)
-      .map(_.flatMap(GameJson.logResponse))(
-        using scala.scalajs.concurrent.JSExecutionContext.queue)
+      .map(_.flatMap(GameJson.logResponse))
 
   private def send(method: String, url: String, body: Option[String]) =
-    transport.request(method, url, body).map(_.flatMap(GameJson.projectionResponse))(
-      using scala.scalajs.concurrent.JSExecutionContext.queue)
+    transport.request(method, url, body).map(_.flatMap(GameJson.projectionResponse))
 
 object GameJson:
   def projectionResponse(response: TransportResponse)
       : Either[GameClientFailure, GameProjection] =
-    if response.status >= 200 && response.status < 300 then
+    if response.ok then
       decodeProjection(response.body)
     else Left(responseFailure(response))
 
@@ -218,7 +217,7 @@ object GameJson:
     * cannot. */
   def logResponse(response: TransportResponse)
       : Either[GameClientFailure, LogPage] =
-    if response.status >= 200 && response.status < 300 then
+    if response.ok then
       LogPageCodec.decode(response.body).left.map(projectionFailure)
     else Left(responseFailure(response))
 

@@ -2,10 +2,10 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.{AskMany, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.{ChronicleLegacyRules, GatherDenizens}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object OathsOfLoyaltyCard extends Legacy(LegacyId("L25"), "Oaths of Loyalty",
@@ -36,7 +36,6 @@ object OathsOfLoyaltyCard extends Legacy(LegacyId("L25"), "Oaths of Loyalty",
   * of Loyalty", "p2 buried Fae Merchant with Oaths of Loyalty". */
 case object OathsOfLoyalty extends ContributingPower:
   val id: PowerId = OathsOfLoyaltyCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
 
   /** The most faceup advisers the holder keeps (ruling 15). */
@@ -44,6 +43,8 @@ case object OathsOfLoyalty extends ContributingPower:
 
   def keepDecisionId(player: PlayerId): String =
     s"chronicle.world.legacy.oaths-of-loyalty.${player.value}"
+  private def keeping(holder: PlayerId) =
+    AskMany(keepDecisionId(holder), OptionKind.denizen)
 
   private val worldId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleWorld)
   private val worldNotes = NoteSet(worldId)
@@ -103,18 +104,16 @@ case object OathsOfLoyalty extends ContributingPower:
           case card @ DenizenState(_, Orientation.FaceUp, _) => card }
       if faceup.isEmpty then Vector.empty
       else Vector(
-        Decide(keepDecisionId(holder), holder, DecisionQuery.ChooseMany(0,
-          math.min(MaxKept, faceup.size), faceup.map(card =>
-            DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id))),
-          heading = Some("Oaths of Loyalty: keep up to three faceup " +
-            "advisers as starting advisers"),
-          confirm = Some(CountedConfirm("Keep", "adviser", "advisers",
-            Some("Keep none"))))),
+        keeping(holder).ask(holder, faceup.map(_.id))(
+          DecisionQuery.ChooseMany(0, math.min(MaxKept, faceup.size), _,
+            heading = Some("Oaths of Loyalty: keep up to three faceup " +
+              "advisers as starting advisers"),
+            confirm = Some(CountedConfirm("Keep", "adviser", "advisers",
+              Some("Keep none"))))),
         Branch((live, pending) =>
-          val chosen = PowerAnswers.many(pending, keepDecisionId(holder))
+          val chosen = keeping(holder).chosen(pending.answered)
             .getOrElse(Vector.empty).toSet
-          val kept = faceup.filter(card =>
-            chosen(DecisionOptionRef.Denizen(card.id)))
+          val kept = faceup.filter(card => chosen(card.id))
           live.game.current.player(holder).map(_.lineage).toVector.flatMap(
             lineage => if kept.isEmpty then Vector.empty
             else Vector(

@@ -21,10 +21,18 @@ class MatLayoutSuite extends munit.FunSuite:
     sites.map(siteFrame).toVector ++ slots ++
       (0 until 3).map(discard) ++ (0 until 3).map(regionName) ++
       Vector(relicDeck, worldDeck, roundWheel, trackNote, visionsLabel) ++
-      visionCells ++ banks
+      visionCells ++ banks ++ (0 until 3).map(regionTravelCosts) ++
+      (0 until 3).map(regionSearchCost) ++ worldSearchCosts
 
   private def near(actual: Double, expected: Double): Boolean =
     math.abs(actual / expected - 1) < 0.01
+
+  /** `inner` within `outer`, allowing for floating-point error at the
+    * edges they share. */
+  private def nearlyWithin(inner: MatRect, outer: MatRect): Boolean =
+    val slack = 1e-6
+    inner.x >= outer.x - slack && inner.y >= outer.y - slack &&
+      inner.right <= outer.right + slack && inner.bottom <= outer.bottom + slack
 
   test("the mat has the image's proportions"):
     assertEquals(Width, 5787.0)
@@ -80,24 +88,130 @@ class MatLayoutSuite extends munit.FunSuite:
     assertEqualsDouble(actual.w, w, 0.01, actual.toString)
     assertEqualsDouble(actual.h, h, 0.01, actual.toString)
 
-  /** The pieces on a site stand in two rows on its card (game art
-    * rulings R48, R49): pawns from 19% of the frame's height for 30%,
-    * warbands from 50% for 20%, both 4% in from each side. The card
-    * prints its resources and its die above them and its power shield
-    * and name below. */
-  test("a site's pawns and warbands have a row each on its card, between " +
-      "the print's resources and its power shield"):
-    assertRect(sitePawnRow(0, 0), 97.76, 524.71, 615.48, 152.7)
-    assertRect(siteWarbandRow(0, 0), 97.76, 682.5, 615.48, 101.8)
+  /** The pieces on a site (game art rulings R69 and R70): the warbands
+    * stand inside the card's top edge, in a row ending just left of the
+    * die the card prints at x 666 of its 770-pixel image; the pawns take
+    * two rows below them. */
+  test("a site's warbands stand inside the card's top edge, left of its " +
+      "printed die, and its pawns take the rows below them"):
+    assertRect(siteWarbandRow(0, 0), 296.05, 435.63, 352.74, 106.89)
+    assertRect(sitePawnRow(0, 0), 124.52, 557.8, 588.72, 292.67)
     sites.foreach { (column, row) =>
       val frame = siteFrame(column, row)
-      val pawns = sitePawnRow(column, row)
+      val card = siteCard(column, row)
+      val printedDie = card.x + 666 * card.w / 770
       val warbands = siteWarbandRow(column, row)
-      assert(pawns.within(frame) && warbands.within(frame))
-      assert(!pawns.overlaps(warbands))
-      // The print's coins and die end 18% down the card.
-      assert(pawns.y >= frame.y + frame.h * 0.18)
-      assert(warbands.bottom <= sitePowerShield(column, row).y)
+      val pawns = sitePawnRow(column, row)
+      assert(warbands.within(frame) && pawns.within(frame))
+      assert(warbands.y <= frame.y + frame.h * 0.02, warbands.toString)
+      assert(warbands.right < printedDie, warbands.toString)
+      assertEqualsDouble(printedDie - warbands.right, frame.w * 0.01, 0.01)
+      // Three warbands, the second and third each half under the one
+      // before, and the count's chip.
+      assert(warbands.w >= warbands.h * 3.3, warbands.toString)
+      assert(pawns.y > warbands.bottom)
+      // The lower row of pawns starts half a place in, right of the
+      // power shield the card prints at its lower left.
+      assert(sitePawnPlace(column, row, PawnsPerSite / 2).x >=
+        sitePowerShield(column, row).right, pawns.toString)
+    }
+
+  /** R69: two rows of three. A place is two sevenths of the row; the
+    * upper row starts at the row's left, and the lower row starts half a
+    * place right and reaches up over the upper by 6% of the row. */
+  test("a site's six pawn places stand in two rows of three, the lower " +
+      "half a place right and a little over the upper"):
+    sites.foreach { (column, row) =>
+      val pawns = sitePawnRow(column, row)
+      val places = (0 until PawnsPerSite).map(sitePawnPlace(column, row, _))
+      val (upper, lower) = places.splitAt(PawnsPerSite / 2)
+      places.foreach(place => assert(nearlyWithin(place, pawns),
+        place.toString))
+      places.foreach(place => assertEqualsDouble(place.w, pawns.w * 2 / 7,
+        0.001))
+      assertEqualsDouble(upper.head.x, pawns.x, 0.001)
+      upper.foreach(place => assertEqualsDouble(place.y, pawns.y, 0.001))
+      upper.foreach(place => assertEqualsDouble(place.h, pawns.h / 2, 0.001))
+      lower.foreach(place => assertEqualsDouble(place.bottom, pawns.bottom,
+        0.001))
+      lower.foreach(place => assertEqualsDouble(place.y,
+        pawns.y + pawns.h * 0.44, 0.001))
+      upper.zip(lower).foreach((above, below) =>
+        assertEqualsDouble(below.x - above.x, above.w / 2, 0.001))
+      // Side by side in each row: each place starts where the one before
+      // it ends.
+      Vector(upper, lower).foreach(line => line.zip(line.tail).foreach(
+        (left, right) => assertEqualsDouble(right.x, left.right, 0.001)))
+    }
+
+  /** R70: up to three pieces, each a square of the row's height, each
+    * after the first half a piece right of the one before; then the
+    * count's chip, after a gap, to the row's end. */
+  test("a site's warband pieces stand from its row's left, each half " +
+      "over the one before, and the count's chip ends the row"):
+    sites.foreach { (column, row) =>
+      val warbands = siteWarbandRow(column, row)
+      val pieces = (0 until WarbandsDrawn).map(siteWarbandPiece(column, row, _))
+      val count = siteWarbandCount(column, row)
+      assertEqualsDouble(pieces.head.x, warbands.x, 0.001)
+      pieces.foreach { piece =>
+        assert(nearlyWithin(piece, warbands), piece.toString)
+        assertEqualsDouble(piece.w, warbands.h, 0.001)
+        assertEqualsDouble(piece.h, warbands.h, 0.001)
+      }
+      pieces.zip(pieces.tail).foreach((before, after) =>
+        assertEqualsDouble(after.x - before.x, warbands.h / 2, 0.001))
+      assertEqualsDouble(count.x - pieces.last.right, warbands.h * 0.08,
+        0.001)
+      assertEqualsDouble(count.right, warbands.right, 0.001)
+      assert(nearlyWithin(count, warbands), count.toString)
+    }
+
+  /** A site's loose tokens (game art ruling R74): a corner inside the
+    * card's top edge, from its left to just short of the warbands, at
+    * the warbands' height, so tokens set large on the zoomed-out map
+    * stay out of the warbands' way. */
+  test("a site's loose tokens stand in the corner left of its warbands"):
+    assertRect(siteTokenCorner(0, 0), 77.69, 435.63, 211.67, 106.89)
+    sites.foreach { (column, row) =>
+      val frame = siteFrame(column, row)
+      val corner = siteTokenCorner(column, row)
+      val warbands = siteWarbandRow(column, row)
+      assert(corner.within(frame), corner.toString)
+      assertEqualsDouble(corner.y, warbands.y, 0.01)
+      assertEqualsDouble(corner.h, warbands.h, 0.01)
+      assert(corner.right < warbands.x, corner.toString)
+      assert(corner.w > warbands.h, corner.toString)
+    }
+
+  /** Where the card prints its defense die (rulings R80): the warbands
+    * end just short of it. */
+  test("a site's defense badge stands where the card prints its die"):
+    sites.foreach { (column, row) =>
+      val card = siteCard(column, row)
+      val badge = siteDefenseBadge(column, row)
+      assertEqualsDouble(badge.x, card.x + 666 * card.w / 770, 0.01)
+      assertEqualsDouble(badge.w, 88 * card.w / 770, 0.01)
+      assertEqualsDouble(siteWarbandRow(column, row).right +
+        siteFrame(column, row).w * 0.01, badge.x, 0.01)
+      assert(badge.within(siteFrame(column, row)), badge.toString)
+    }
+
+  /** Where five site cards print their starting resources (game art
+    * ruling R76): the same box on each, x 10 to 146 and y 10 to 116 of
+    * the 770 by 596 image, inside the card's upper left, under the
+    * loose tokens' corner and clear of the warbands. */
+  test("the cover over a card's printed starting resources lies in its " +
+      "upper left, clear of the warbands"):
+    sites.foreach { (column, row) =>
+      val card = siteCard(column, row)
+      val cover = sitePrintedResources(column, row)
+      val corner = siteTokenCorner(column, row)
+      assert(cover.within(card), cover.toString)
+      assertEqualsDouble(cover.x, card.x + 10 * card.w / 770, 0.01)
+      assertEqualsDouble(cover.w, 136 * card.w / 770, 0.01)
+      assert(cover.right < siteWarbandRow(column, row).x, cover.toString)
+      assert(cover.x <= corner.x && cover.y <= corner.y, cover.toString)
     }
 
   /** The shield a site card prints its powers in is the same on all 24
@@ -274,6 +388,15 @@ class MatLayoutSuite extends munit.FunSuite:
     assertEquals((0 until 3).map(regionName),
       Vector(MatRect(46, 60, 900, 240), MatRect(1969, 60, 900, 240),
         MatRect(3920, 60, 900, 240)))
+    // The cost strips under each region's name, measured from the image.
+    assertEquals((0 until 3).map(regionTravelCosts),
+      Vector(MatRect(149, 300, 490, 86), MatRect(2072, 300, 490, 86),
+        MatRect(4023, 300, 490, 86)))
+    assertEquals((0 until 3).map(regionSearchCost),
+      Vector(MatRect(776, 300, 170, 86), MatRect(2699, 300, 170, 86),
+        MatRect(4650, 300, 170, 86)))
+    assertEquals(worldSearchCosts, Vector(MatRect(768, 1590, 177, 97),
+      MatRect(983, 1590, 264, 97), MatRect(1278, 1590, 375, 97)))
     assertEquals(visionCells.map(_.x),
       Vector(805.0, 1000.0, 1120.0, 1295.0, 1415.0, 1535.0))
     visionCells.foreach(cell =>

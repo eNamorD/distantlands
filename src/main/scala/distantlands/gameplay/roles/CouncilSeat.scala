@@ -23,7 +23,6 @@ object CouncilSeatCard extends Denizen(DenizenId("123"), "Council Seat", Suit.Or
   */
 case object CouncilSeat extends ContributingPower:
   val id: PowerId = CouncilSeatCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   val warning: String = "Council Seat: cannot be exiled."
 

@@ -17,7 +17,7 @@ class AutomaticPowerUseSuite extends munit.FunSuite:
   private val ready = Table.start.turn(p1, Phase.Act).ready
 
   private def ctxAt(power: ContributingPower, window: PowerWindow)
-      : PowerCtx = PowerCtx(catalog, ready, p1, power.source, window,
+      : PowerCtx = PowerCtx(catalog, ready, p1, window,
     Vector.empty,
     Sequence(Vector.empty, Some(window)))
 

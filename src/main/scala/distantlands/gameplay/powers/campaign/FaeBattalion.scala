@@ -41,4 +41,4 @@ case object FaeBattalion extends DenizenPlan(FaeBattalionCard,
     PowerWindow.CampaignAttackResult -> (use => Vector(
       AttackScore.rescore(use.actor),
       Note(id, states => Option.when(AttackScore.hollowRolled(states.now))(
-        FaeBattalion.counted(PowerSourceRef.Card(cardId)))))))
+        FaeBattalion.counted(cardSource))))))

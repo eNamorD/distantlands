@@ -34,7 +34,6 @@ case object Gossip extends ContributingPower:
   val gained: NoteKey = NoteSupport.gainedFromKey(notes, "gained")
 
   val cardId: DenizenId = GossipCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(GossipCard.power)
 

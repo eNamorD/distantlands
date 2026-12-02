@@ -36,4 +36,4 @@ case object RainBoots extends DenizenPlan(RainBootsCard,
   override def otherWindows
       : Map[PowerWindow, PlanUse => Vector[Operation]] = Map(
     PowerWindow.CampaignDefenseResult -> (use =>
-      SingleShields.ignore(use, id, PowerSourceRef.Card(cardId))))
+      SingleShields.ignore(use, id, cardSource)))

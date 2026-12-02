@@ -58,8 +58,8 @@ private[frontend] object PlanAidPanel:
   private def list(title: String, options: Vector[DecisionOptionState],
       drafted: Vector[String], saved: Vector[String], used: Vector[String],
       canControl: Boolean, toggle: String => Unit): dom.Element =
-    val block = element("div", "plan-aid-list")
-    block.appendChild(text("h3", "plan-aid-list-title", title))
+    val block = element("div", "")
+    block.appendChild(text("h3", "", title))
     val rows = element("ul", "plan-aid-items")
     options.filter(option => option.kind == "button" ||
       drafted.contains(BoardOptionViews.key(option)) ||
@@ -96,8 +96,8 @@ private[frontend] object PlanAidPanel:
     * still give. */
   private def amounts(prompt: PlanAidPromptState, draft: PlanAidDraft,
       canControl: Boolean, controls: TableControls): dom.Element =
-    val block = element("div", "plan-aid-amounts")
-    block.appendChild(text("h3", "plan-aid-list-title", "Amounts"))
+    val block = element("div", "")
+    block.appendChild(text("h3", "", "Amounts"))
     val saved = prompt.saved
     val used = prompt.used
     def left(pay: Int, payUsed: Int, burn: Int, burnUsed: Int) =

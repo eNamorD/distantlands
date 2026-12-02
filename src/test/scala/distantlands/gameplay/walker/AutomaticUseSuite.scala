@@ -22,7 +22,6 @@ class AutomaticUseSuite extends munit.FunSuite:
   private object RefusesTestPowerWithoutFavor extends ContributingPower
       with PowerUseRestriction:
     val id: PowerId = PowerId("test.refuses-without-favor")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def powerUseRestrictions: Vector[PowerUseRestriction] =
       Vector(this)
@@ -39,7 +38,6 @@ class AutomaticUseSuite extends munit.FunSuite:
   private object RefusesTestPowerWithoutFavorUnlessP2Consents
       extends ContributingPower with PowerUseRestriction:
     val id: PowerId = PowerId("test.refuses-without-favor-waivably")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     override def powerUseRestrictions: Vector[PowerUseRestriction] =
       Vector(this)

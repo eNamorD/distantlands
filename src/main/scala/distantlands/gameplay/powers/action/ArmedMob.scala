@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.gameplay.actions.{BannerRules, CardPlay}
-import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
+import distantlands.gameplay.powers.PlayerFacts
 import distantlands.gameplay.powers.banner.CardPowerBanners
 import distantlands.model._
 
@@ -46,6 +46,18 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
   val playerHeading: String =
     "Armed Mob: discard a faceup adviser of which player?"
   val noAdviser: String = "No faceup adviser to discard"
+
+  /** The adviser to discard. */
+  private val adviser = AskOne(decisionId, OptionKind.denizen)
+
+  /** The target whose adviser to discard, unavailable while they have no
+    * faceup adviser in `ready`. The option's ref is the player's either
+    * way, so any state reads the answer. */
+  private def whose(ready: ReadyGame) = AskOne(playerDecisionId,
+    OptionKind.player.shownAs((owner, option) =>
+      if candidates(ready, owner).nonEmpty then option
+      else DecisionOption.Unavailable(option,
+        OptionReason.Written(noAdviser))))
 
   /** The adviser question's heading, for the player's own advisers or the
     * banner holder's. */
@@ -108,31 +120,25 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
     val found = targets(ready, actor)
     if found.size < 2 || found.forall(candidates(ready, _).isEmpty) then
       Vector.empty
-    else Vector(Decide(playerDecisionId, actor, DecisionQuery.ChooseOne(
-      found.map { owner =>
-        val option = DecisionOption.Player(DecisionOptionRef.Player(owner))
-        if candidates(ready, owner).nonEmpty then option
-        else DecisionOption.Unavailable(option,
-          OptionReason.Written(noAdviser))
-      },
+    else Vector(whose(ready).ask(actor, found)(DecisionQuery.ChooseOne(_,
       heading = Some(playerHeading))))
 
   private def askAdviser(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
     val target = owner(ready, actor, pending)
-    Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      target.toVector.flatMap(candidates(ready, _)).map(card =>
-        DecisionOption.Denizen(DecisionOptionRef.Denizen(card.id))),
-      heading = Some(adviserHeading(target.contains(actor)))),
-      passWhenEmpty = true))
+    Vector(adviser.ask(actor,
+      target.toVector.flatMap(candidates(ready, _)).map(_.id))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some(adviserHeading(target.contains(actor)))))
+      .copy(passWhenEmpty = true))
 
   /** The target the discard comes from: the player chosen, else the only
     * target. */
   private def owner(ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Option[PlayerId] =
-    PowerAnswers.one(pending, playerDecisionId) match
-      case Some(DecisionOptionRef.Player(chosen)) => Some(chosen)
-      case _ => targets(ready, actor) match
+    whose(ready).chosen(pending.answered) match
+      case Some(chosen) => Some(chosen)
+      case None => targets(ready, actor) match
         case Vector(only) => Some(only)
         case _ => None
 
@@ -140,21 +146,21 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
   private def discard(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    adviser.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(ref) => discardOf(catalog, ready, actor, pending, ref)
+      case Some(card) => discardOf(catalog, ready, actor, pending, card)
 
   private def discardOf(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
-      pending: PendingTree, ref: DecisionOptionRef)
+      pending: PendingTree, card: DenizenId)
       : Either[OathViolation, Vector[CoreOperation]] =
     for
       target <- owner(ready, actor, pending).toRight(
         OathViolation.InvalidEventOrder("no player is an Armed Mob target"))
-      chosen <- candidates(ready, target)
-        .find(card => DecisionOptionRef.Denizen(card.id) == ref)
+      chosen <- candidates(ready, target).find(_.id == card)
         .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not an adviser Armed Mob can discard"))
+          s"${DecisionOptionRef.Denizen(card).wireId} is not an adviser " +
+            "Armed Mob can discard"))
       suit <- EffectiveSuit.of(catalog, ready, chosen.id)
         .toRight(OathViolation.UnknownWorldCard(chosen.id))
       region <- ready.game.current.pawnSite(actor)
@@ -169,19 +175,17 @@ case object ArmedMob extends PaidAction(ArmedMobCard.power):
   private def discardedNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).flatMap(card =>
-      NoteSupport.answer(states, decisionId) match
-        case Some(DecisionOptionRef.Denizen(chosen)) =>
-          discardedLine(states, actor, card, chosen)
-        case _ => Some(unansweredLine(states, actor, card)))
+      adviser.chosen(states.answered) match
+        case Some(chosen) => discardedLine(states, actor, card, chosen)
+        case None => Some(unansweredLine(states, actor, card)))
 
   /** Why nothing was discarded: no target, a target with nothing to lose,
     * or two such targets. */
   private def unansweredLine(states: NoteStates, actor: PlayerId,
       card: PowerSourceRef): LogNote =
-    NoteSupport.answer(states, playerDecisionId) match
-      case Some(DecisionOptionRef.Player(chosen)) =>
-        bare(card, NoteArg.Player(chosen))
-      case _ => targets(states.now, actor) match
+    whose(states.now).chosen(states.answered) match
+      case Some(chosen) => bare(card, NoteArg.Player(chosen))
+      case None => targets(states.now, actor) match
         case Vector() => nobody(card)
         case Vector(only) => bare(card, NoteArg.Player(only))
         case _ => neither(card)

@@ -28,7 +28,6 @@ class OrderedWindowSuite extends munit.FunSuite
   private final case class Offering(name: String, stands: Int => Boolean,
       steps: Vector[Operation]) extends ContributingPower:
     def id: PowerId = PowerId(s"test.$name")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.SetupPawnPlaced -> Vector(OfferResolution(ctx =>
         Option.when(stands(Look(ctx.state).supply(p1)))(ResolutionOffer(

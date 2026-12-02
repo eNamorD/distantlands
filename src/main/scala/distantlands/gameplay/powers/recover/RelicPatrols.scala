@@ -53,7 +53,6 @@ sealed abstract class PatrolRule extends ContributingPower:
   /** The menu's reason while the ruler may be asked. */
   def askedConsent: NoteKey
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   /** The card the consent prompt and the log name. */
   final def card: PowerSourceRef = PowerSourceRef.Card(edifice)
 
@@ -78,7 +77,7 @@ sealed abstract class PatrolRule extends ContributingPower:
       patrolsRuler <- CardRule.rulerAt(ctx.state, patrolsSite, edifice)
       if SiteRule.enemies(patrolsRuler, SiteRuler.Player(ctx.actor))
       recoverSite <- RecoverProcedure.actorSite(ctx.state, ctx.actor)
-      if patrolled(SiteRulers.rulerOf(ctx.state, recoverSite), patrolsRuler)
+      if patrolled(SiteRule.rulingPlayer(ctx.state, recoverSite), patrolsRuler)
     yield OathViolation.StartUnavailable(reason)
     refused
 

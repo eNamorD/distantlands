@@ -27,7 +27,6 @@ sealed abstract class BannerGuardian extends ContributingPower:
   def banner: Banner
   protected def shielded: NoteKey
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.CampaignTargetSelection ->

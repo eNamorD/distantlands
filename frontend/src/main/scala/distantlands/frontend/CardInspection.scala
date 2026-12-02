@@ -14,8 +14,7 @@ private[frontend] object CardInspection:
   /** What the slot is asked to show. Sealed rather than two slots: the shell
     * wires exactly one handler, and a second slot could be left unwired.
     */
-  sealed trait Request extends Product with Serializable:
-    def origin: dom.html.Element
+  sealed trait Request extends Product with Serializable
   object Request:
     final case class Card(card: CardDetails, origin: dom.html.Element)
         extends Request
@@ -73,46 +72,6 @@ private[frontend] object CardInspection:
 
   def clear(): Unit = handler = None
 
-  def open(card: CardDetails, origin: dom.html.Element): Unit =
-    handler.foreach(_(Request.Card(card, origin)))
-
-  def openText(title: String, lines: Vector[String],
-      origin: dom.html.Element, plate: Option[String] = None,
-      art: Option[ArtKey] = None, banner: Option[BannerState] = None)
-      : Unit =
-    handler.foreach(_(Request.Text(title, lines, origin, plate, art,
-      banner)))
-
-  def openFestival(title: String, lines: Vector[String], at: Option[String],
-      grid: Option[ConsentGrid], origin: dom.html.Element,
-      banner: Option[BannerState] = None): Unit =
-    handler.foreach(_(Request.Festival(title, lines, at, grid, origin,
-      banner)))
-
-  def openFestivalMarker(grid: Option[ConsentGrid],
-      origin: dom.html.Element): Unit =
-    handler.foreach(_(Request.FestivalMarker(grid, origin)))
-
-  def openSupply(panel: SupplyAtRest.Panel, origin: dom.html.Element): Unit =
-    handler.foreach(_(Request.Supply(panel, origin)))
-
-  def openCards(title: String, cards: Vector[CardDetails],
-      origin: dom.html.Element): Unit =
-    handler.foreach(_(Request.Cards(title, cards, origin)))
-
-  def openConfirm(question: String, confirm: () => Unit,
-      origin: dom.html.Element): Unit =
-    handler.foreach(_(Request.Confirm(question, confirm, origin)))
-
-  def openChoices(question: String, choices: Vector[(String, () => Unit)],
-      origin: dom.html.Element): Unit =
-    handler.foreach(_(Request.Choices(question, choices, origin)))
-
-  def openPower(title: String, lines: Vector[String],
-      grid: Option[ConsentGrid], origin: dom.html.Element,
-      banner: Option[BannerState] = None): Unit =
-    handler.foreach(_(Request.Power(title, lines, grid, origin, banner)))
-
-  def openRuled(card: CardDetails, grid: ConsentGrid,
-      origin: dom.html.Element): Unit =
-    handler.foreach(_(Request.RuledCard(card, grid, origin)))
+  /** Shows `request` through the wired handler; with none wired, nothing
+    * opens. */
+  def open(request: Request): Unit = handler.foreach(_(request))

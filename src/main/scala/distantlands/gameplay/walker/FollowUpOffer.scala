@@ -1,6 +1,7 @@
 package distantlands.gameplay.walker
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.BannerRules
 import distantlands.gameplay.actions.campaign.CampaignProcedure
 import distantlands.gameplay.powerresolver.PhasePowers
@@ -24,6 +25,17 @@ object FollowUpOffer:
   val skip: DecisionOptionRef.Button =
     DecisionOptionRef.Button("follow-up.skip")
 
+  /** `true` to take the action, shown as `offered`, which may be
+    * unavailable; Skip is offered second. */
+  private def taking(offered: DecisionOption) = AskOne(decisionId,
+    OptionKind[Boolean](
+      takes => if takes then offered else DecisionOption.Button(skip, "Skip"),
+      {
+        case `take` => true
+        case `skip` => false
+      }))
+  private val answers: Vector[Boolean] = Vector(true, false)
+
   def build(phasePowers: PhasePowers, powers: WalkerPowers)(
       catalog: ExecutableCatalog, ready: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
@@ -42,13 +54,12 @@ object FollowUpOffer:
         .fold[DecisionOption](shown)(violation => DecisionOption.Unavailable(
           shown, OptionReason.Written(reason(entry.procedure, violation))))
       Sequence(
-        Decide(decisionId, entry.actor, DecisionQuery.ChooseOne(
-          Vector(offered, DecisionOption.Button(skip, "Skip")),
+        taking(offered).ask(entry.actor, answers)(DecisionQuery.ChooseOne(_,
           heading = Some(sourceName(catalog, entry.source)
             .fold(named)(name => s"$named · $name")))),
         Branch((_, pending) =>
-          if picked(pending, take) then
-            Vector(QueueProcedure(run, atFront = true))
+          if taking(offered).chosen(pending.answered).contains(true)
+          then Vector(QueueProcedure(run, atFront = true))
           else Vector.empty))
 
   /** Whether `event` records the Skip answer. */
@@ -56,12 +67,6 @@ object FollowUpOffer:
     case WalkerStepRecorded(_, ChoicePayload(`decisionId`,
         DecisionAnswer.ChooseOneAnswer(`skip`), _, _), _) => true
     case _ => false
-
-  private def picked(pending: PendingTree, ref: DecisionOptionRef): Boolean =
-    pending.answered.exists:
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(answer), _) =>
-        answer == ref
-      case _ => false
 
   /** "Campaign", "Travel": the action as the option names it. */
   private def action(procedure: StartableRef): String =

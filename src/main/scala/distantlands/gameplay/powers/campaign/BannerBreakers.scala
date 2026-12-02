@@ -27,7 +27,6 @@ case object BannerBreakers extends DenizenPlan(BannerBreakersCard,
 
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
     context.denizen(cardId).filter(_ => Banner.all.exists(context.enemyHolds))
-      .map(source => CampaignPlanOffer(source,
-        PlanDice.label("Banner Breakers", context.side, BannerBreakers.Dice),
-        Vector(CampaignPlanCost.Favor(1), CampaignPlanCost.FavorBurnt(1)),
-        Vector(CampaignPlanEffect.AddAttackDice(BannerBreakers.Dice))))
+      .map(source => PlanDice.offer(source, "Banner Breakers", context.side,
+        BannerBreakers.Dice,
+        Vector(CampaignPlanCost.Favor(1), CampaignPlanCost.FavorBurnt(1))))

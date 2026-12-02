@@ -2,6 +2,7 @@ package distantlands.frontend
 
 import org.scalajs.dom
 import ServerUiSupport.{element, svgElement, text}
+import CardInspection.Request
 
 /** The festival marker the Darkest Secret's holder lays over the cards at
   * their site, drawn as the printed marker is: a teal plate leaning to the
@@ -108,5 +109,5 @@ private[frontend] object FestivalMarker:
     node.appendChild(shape(rect.w, rect.h))
     node.appendChild(text("span", "festival-plate-title", Title))
     HoverTip.set(node, Rule)
-    node.onclick = _ => CardInspection.openFestivalMarker(grid, node)
+    node.onclick = _ => CardInspection.open(Request.FestivalMarker(grid, node))
     node

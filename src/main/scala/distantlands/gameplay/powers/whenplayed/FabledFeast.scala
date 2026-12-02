@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powerresolver.PowerCtx
-import distantlands.gameplay.powers.{PowerAnswers, RuledCards}
+import distantlands.gameplay.powers.RuledCards
 import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 
@@ -41,45 +41,42 @@ case object FabledFeast extends WhenPlayedPower:
   val none: NoteKey = notes.key("none", Vector(NotePart.Arg(0),
     NotePart.Text(" ruled no Hearth card.")))
 
+  /** The bank to take from. */
+  private val bank = AskOne(decisionId, OptionKind.favorBank)
+
   /** The question, when two or more banks hold favor. */
   private def ask(actor: PlayerId, banks: Vector[Suit], count: Int)
       : Vector[Operation] =
     if banks.size < 2 then Vector.empty
-    else Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      banks.map(suit => DecisionOption.FavorBank(
-        DecisionOptionRef.FavorBank(suit))),
+    else Vector(bank.ask(actor, banks)(DecisionQuery.ChooseOne(_,
       heading = Some(s"Fabled Feast: take $count favor from one bank"))))
 
   /** The gain from the only stocked bank, or from the bank answered. */
   private def take(ready: ReadyGame, actor: PlayerId, pending: PendingTree,
       count: Int): Either[OathViolation, Vector[CoreOperation]] =
     val banks = FavorBankChoice.stocked(ready)
-    val bank = banks match
+    val taken = banks match
       case Vector(only) => Right(only)
-      case _ => PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId)).flatMap {
-          case DecisionOptionRef.FavorBank(suit) if banks.contains(suit) =>
-            Right(suit)
-          case other => Left(OathViolation.InvalidEventOrder(
-            s"${other.wireId} is not a bank that holds favor"))
-        }
-    bank.map(suit => Vector(Gain.Favor(actor, suit, count)))
+      case _ => bank.required(pending.answered).flatMap(suit =>
+        Either.cond(banks.contains(suit), suit, OathViolation.InvalidEventOrder(
+          s"${DecisionOptionRef.FavorBank(suit).wireId} is not a bank that " +
+            "holds favor")))
+    taken.map(suit => Vector(Gain.Favor(actor, suit, count)))
 
   val cardId: DenizenId = FabledFeastCard.id
 
   override def narratedDecisions: Set[String] = Set(decisionId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
-    val source = PowerSourceRef.Card(cardId)
     Vector(Branch((live, _) =>
       val count = RuledCards.count(ctx.catalog, live,
         SiteRuler.Player(ctx.actor),
         Suit.Hearth)
       val banks = FavorBankChoice.stocked(live)
       if count == 0 then Vector(Note(id, _ =>
-        Some(none(source, NoteArg.Player(ctx.actor)))))
-      else if banks.isEmpty then Vector(Note(id, _ => Some(empty(source))))
+        Some(none(cardSource, NoteArg.Player(ctx.actor)))))
+      else if banks.isEmpty then Vector(Note(id, _ => Some(empty(cardSource))))
       else ask(ctx.actor, banks, count) ++ Vector(
         BuildOps((ready, pending) => take(ready, ctx.actor, pending, count)),
-        Note(id, NoteSupport.gainedFromNote(took, source, ctx.actor),
+        Note(id, NoteSupport.gainedFromNote(took, cardSource, ctx.actor),
           covers = true))))

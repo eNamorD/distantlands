@@ -15,7 +15,8 @@ private[campaign] object CampaignPlanSteps:
 
   /** A player defender chooses plans; a bandit defender applies its own. */
   def defender(catalog: ExecutableCatalog, actor: PlayerId): Operation =
-    Branch((ready, pending) => CampaignSetup.setup(ready, actor, pending)
+    Branch((ready, pending) =>
+      CampaignSetup.setup(ready, actor, pending.answered)
       .map(_.defender) match {
         case Some(CampaignDefender.Bandits) => Vector(
           new CampaignPlanChoice(catalog, actor, CampaignPlanSide.Defender))
@@ -25,6 +26,6 @@ private[campaign] object CampaignPlanSteps:
 
   private def loop(catalog: ExecutableCatalog, actor: PlayerId,
       side: CampaignPlanSide): Operation = Repeat(
-    (_, pending) => !CampaignAnswers.finished(pending,
+    (_, pending) => !CampaignAnswers.finished(pending.answered,
       CampaignIds.planDecision(side)),
     new CampaignPlanChoice(catalog, actor, side))

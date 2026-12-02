@@ -54,14 +54,6 @@ object NoteSupport:
   def relicsLost(step: Step, player: PlayerId): Vector[RelicId] =
     relics(step._1, player).filterNot(relics(step._2, player).contains)
 
-  /** The option `decisionId` was answered with in this action, if it was
-    * asked. */
-  def answer(states: NoteStates, decisionId: String): Option[DecisionOptionRef] =
-    states.answered.collectFirst {
-      case Answered(`decisionId`, DecisionAnswer.ChooseOneAnswer(ref), _)
-          if ref != Decide.Pass => ref
-    }
-
   /** "{player} gained {amount}.", declared in the borrowing power's own
     * set. The wording is this object's and the name is the caller's, so the
     * key does not exist until the caller asks for it: taking the set makes

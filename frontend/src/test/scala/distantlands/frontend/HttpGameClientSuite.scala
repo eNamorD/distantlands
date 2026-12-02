@@ -205,44 +205,45 @@ class HttpGameClientSuite extends FunSuite:
     assert(!coordinator.accepts(newGame))
     assert(coordinator.accepts(blueView))
 
+  /** A three-region game at `phase`, red to act, as the server writes it:
+    * the shared encoder writes it, so the body carries every field the
+    * decoder requires. `siteId` names the one populated site. */
   private def projectionJson(
       sequence: Long,
       phase: String = "act",
-      siteId: String = "site:001",
-      ready: Boolean = false,
-      completed: Boolean = false
+      siteId: String = "site:001"
   ): String =
-    s"""{
-       |"gameId":"game-1",
-       |"nextSequence":$sequence,
-       |"phase":"$phase",
-       |"activeParticipantId":"red-exile",
-       |"players":[
-       |{"playerId":"red-exile","displayName":"Red Exile","role":"exile","colorToken":"red"},
-       |{"playerId":"blue-exile","displayName":"Blue Exile","role":"exile","colorToken":"blue"},
-       |{"playerId":"yellow-exile","displayName":"Yellow Exile","role":"exile","colorToken":"yellow"}
-       |],
-       |"world":[
-       |{"regionId":"cradle","sites":[${siteJson(siteId, "Printed Site", populated = true)},${siteJson("site:002", "Second")}],"emptySlots":0},
-       |{"regionId":"provinces","sites":[${siteJson("site:003", "Third")},${siteJson("site:004", "Fourth")},${siteJson("site:005", "Fifth")}],"emptySlots":0},
-       |{"regionId":"hinterland","sites":[${siteJson("site:006", "Sixth")},${siteJson("site:007", "Seventh")},${siteJson("site:008", "Eighth")}],"emptySlots":0}
-       |],
-       |"pawnLocations":[],
-       |"ready":$ready,
-       |"completed":$completed,
-       |"foundations":[],
-       |"chronicleDetails":null
-       |}""".stripMargin
-
-  private def siteJson(
-      siteId: String,
-      label: String,
-      populated: Boolean = false
-  ): String =
-    if populated then
-      s"""{"siteId":"$siteId","label":"$label","looseFavor":2,"looseSecrets":1,"denizenCapacity":3,"relicCapacity":2,"denizens":[{"denizenId":"denizen:z","label":"Zed"},{"denizenId":"denizen:a","label":"Able"}],"relics":{"relics":[{"cardId":"hidden","cardKind":"relic","name":"Facedown relic","orientation":"face-down","hidden":true},{"cardId":"hidden","cardKind":"relic","name":"Facedown relic","orientation":"face-down","hidden":true}]},"forces":{"forceKind":"exile","count":2,"rulerKind":"player","rulerPlayerId":"red-exile","label":"Red Warbands","colorToken":"red"},"festival":true}"""
-    else
-      s"""{"siteId":"$siteId","label":"$label","looseFavor":0,"looseSecrets":0,"denizenCapacity":0,"relicCapacity":0,"denizens":[],"relics":{"relics":[]},"forces":null,"festival":false}"""
+    import distantlands.protocol.projection.{GameProjectionCodec,
+      SetupPlayerProjection, SetupRegionProjection, SetupSiteProjection,
+      SiteCardProjection, SiteForcesProjection, SiteRelicsProjection}
+    import distantlands.model.PlayerColor
+    def exileSeat(color: PlayerColor, name: String) = SetupPlayerProjection(
+      s"${color.key}-exile", s"$name Exile", "exile", color)
+    def emptySite(id: String, label: String) = SetupSiteProjection(id, label,
+      0, 0, 0, 0, Vector.empty, SiteRelicsProjection())
+    val facedownRelic = CardDetails("hidden", "relic", "Facedown relic",
+      orientation = Some("face-down"), hidden = true)
+    val populated = emptySite(siteId, "Printed Site").copy(looseFavor = 2,
+      looseSecrets = 1, denizenCapacity = 3, relicCapacity = 2,
+      denizens = Vector(SiteCardProjection("denizen:z", "Zed"),
+        SiteCardProjection("denizen:a", "Able")),
+      relics = SiteRelicsProjection(Vector(facedownRelic, facedownRelic)),
+      forces = Some(SiteForcesProjection.Exile(2, "red-exile",
+        PlayerColor.Red, "Red Warbands")), festival = true)
+    GameProjectionCodec.encode(GameProjection("game-1", sequence, phase,
+      Some("red-exile"), Vector(exileSeat(PlayerColor.Red, "Red"),
+        exileSeat(PlayerColor.Blue, "Blue"),
+        exileSeat(PlayerColor.Yellow, "Yellow")),
+      Vector(
+        SetupRegionProjection("cradle", Vector(populated,
+          emptySite("site:002", "Second"))),
+        SetupRegionProjection("provinces", Vector(
+          emptySite("site:003", "Third"), emptySite("site:004", "Fourth"),
+          emptySite("site:005", "Fifth"))),
+        SetupRegionProjection("hinterland", Vector(
+          emptySite("site:006", "Sixth"), emptySite("site:007", "Seventh"),
+          emptySite("site:008", "Eighth")))),
+      Vector.empty, ready = false))
 
   private def projection(
       gameId: String = "game-1",
@@ -258,7 +259,7 @@ class HttpGameClientSuite extends FunSuite:
       )
     ))
 
-  private val logPage = """{"gameId":"g","after":3,"nextSequence":5,"entries":[{"sequence":3,"ordinal":0,"kind":"turn","spans":[{"kind":"player","id":"red","name":"Red"},{"kind":"text","text":"'s turn"}]}]}"""
+  private val logPage = """{"gameId":"g","after":3,"nextSequence":5,"entries":[{"sequence":3,"ordinal":0,"kind":"turn","spans":[{"kind":"player","id":"red","name":"Red"},{"kind":"text","text":"'s turn"}],"section":null,"takenBack":null}]}"""
 
   test("the trusted client reads the log after a cursor on the seat's path"):
     val transport = transportAnsweringInOrder(

@@ -73,6 +73,17 @@ class PowerMarksSuite extends munit.FunSuite:
     assertEquals(crown("attack", "defense").getAttribute("aria-label"),
       "Battle plan for either side")
 
+  test("a restriction's banner can be drawn by its kind alone, for the " +
+      "Reference panel"):
+    assertEquals(label(PowerMarks.restrictionMark("site")),
+      Some("Site only"))
+    assertEquals(label(PowerMarks.restrictionMark("adviser")),
+      Some("Adviser only"))
+    assertEquals(label(PowerMarks.restrictionMark("locked")), Some("Locked"))
+    assertEquals(PowerMarks.restrictionMark("tower"), None)
+    assertEquals(PowerMarks.restrictionMark("site").map(emblems),
+      PowerMarks.restriction(denizenRestricted("site-only")).map(emblems))
+
   test("the sprite is mounted once, with the either-side gradient"):
     val root = dom.document.createElement("div")
     PowerMarks.mount(root)

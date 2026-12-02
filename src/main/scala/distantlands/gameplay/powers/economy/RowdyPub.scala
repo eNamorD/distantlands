@@ -32,7 +32,7 @@ case object RowdyPub extends SelectedModifier:
       operations :+ bonus(ctx.actor))))
 
   private def bonus(actor: PlayerId): Operation = BuildOps((ready, pending) =>
-    if PowerAnswers.one(pending, MusterProcedure.decisionId)
+    if PowerAnswers.one(pending.answered, MusterProcedure.decisionId)
         .contains(DecisionOptionRef.Denizen(card.id)) then
       PlayerFacts.forceKind(ready, actor).map(kind =>
         Vector[CoreOperation](Gain.Warbands(actor, kind, RowdyPub.Warbands)))

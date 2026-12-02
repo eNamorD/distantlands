@@ -121,7 +121,7 @@ object CampaignNotes:
   private def setupOf(states: NoteStates, actor: PlayerId)
       : Option[CampaignSetup] =
     CampaignSetup.setup(states.now, actor,
-      PendingTree(Vector.empty, states.answered))
+      states.answered)
 
   /** What the Campaign targets, each as the Game Log names it. */
   private def targeted(setup: CampaignSetup): Vector[NoteThing] =
@@ -172,7 +172,7 @@ object CampaignNotes:
     * so the pool still holds the attack before it. */
   def sacrificedNote(states: NoteStates): Option[LogNote] =
     val count = CampaignAnswers.sacrificed(
-      PendingTree(Vector.empty, states.answered))
+      states.answered)
     Option.when(count > 0)(sacrificed.sourceless(NoteArg.Number(count),
       NoteArg.Number(scoreOf(states.now, CampaignIds.attackPool) +
         count * CampaignBattle.sacrificeWorth(states.now))))
@@ -180,14 +180,14 @@ object CampaignNotes:
   /** The attack as it stands once every plan has scored it, with the skull
     * faces counted as the scoring counts them and, when the skulls killed
     * another number of warbands, that number (batch 8, item 13b). */
-  def attackNote(actor: PlayerId)(states: NoteStates): Option[LogNote] =
+  def attackNote(states: NoteStates): Option[LogNote] =
     states.now.game.current.rollOutcomes.get(CampaignIds.attackPool).map {
       outcome =>
         val kills = outcome.skulls
         val faces = AttackScore.skullFaces(
           CampaignBattle.attackFacesOf(states.now),
           AttackScore.rules(states.now,
-            PendingTree(Vector.empty, states.answered), actor))
+            states.answered))
         if kills == 0 then attack.sourceless(NoteArg.Number(outcome.score))
         else if kills == faces then attackWithSkulls.sourceless(
           NoteArg.Number(outcome.score), NoteArg.Number(faces))
@@ -258,7 +258,8 @@ object CampaignNotes:
     step <- states.previous
     kind <- forceKindOf(step._1, Some(result.attacker))
     entries = result.targetSites.flatMap { site =>
-      val added = atSite(step._2, site, kind) - atSite(step._1, site, kind)
+      val added = step._2.game.current.warbandsAt(site, kind) -
+        step._1.game.current.warbandsAt(site, kind)
       Option.when(added > 0)(added -> site)
     }
     if entries.nonEmpty
@@ -307,7 +308,7 @@ object CampaignNotes:
 
   /** Why a Campaign ended before its force was committed. */
   def endedNote(states: NoteStates): Option[LogNote] = Some(
-    if CampaignAnswers.skipped(PendingTree(Vector.empty, states.answered))
+    if CampaignAnswers.skipped(states.answered)
     then skipped.sourceless() else nothingToAttack.sourceless())
 
   private def resultOf(states: NoteStates): Option[CampaignResult] =
@@ -336,9 +337,6 @@ object CampaignNotes:
       .fold(0)(_.board.warbands)
     onBoard + ready.game.current.map.sites.valuesIterator
       .map(_.forces.count(kind)).sum
-
-  private def atSite(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    ready.game.current.map.sites.get(site).fold(0)(_.forces.count(kind))
 
   private def scoreOf(ready: ReadyGame, pool: PoolKey): Int =
     ready.game.current.rollOutcomes.get(pool).fold(0)(_.score)

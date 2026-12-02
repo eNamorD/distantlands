@@ -1,10 +1,9 @@
 package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.SiteRulers
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
-import distantlands.gameplay.powers.economy.VowOfWandering
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.model._
 
 object HospitalCard extends Denizen(DenizenId("149"), "Hospital", Suit.Hearth) with SiteOnly:
@@ -66,10 +65,6 @@ case object Hospital extends DenizenPlan(HospitalCard, HospitalCard.power):
   private def saved(ready: ReadyGame): Int =
     ready.game.current.rollPools.get(Saved).fold(0)(_.count)
 
-  /** The warbands of force `kind` at `site`. */
-  private def at(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    ready.game.current.map.sites.get(site).fold(0)(_.forces.count(kind))
-
   def sides: Set[CampaignPlanSide] =
     Set(CampaignPlanSide.Attacker, CampaignPlanSide.Defender)
   override def priority: Int = Hospital.Priority
@@ -109,8 +104,8 @@ case object Hospital extends DenizenPlan(HospitalCard, HospitalCard.power):
     * warbands that did not stay dead. */
   def placeable(ready: ReadyGame, user: PlayerId): Int = (for
     site <- ready.game.current.faceUpDenizenSite(cardId)
-    if SiteRulers.rulerOf(ready, site).contains(SiteRuler.Player(user))
-    if !VowOfWandering.holds(ready, user)
+    if SiteRule.rulingPlayer(ready, site).contains(SiteRuler.Player(user))
+    if !VowOfWanderingRule.holds(ready, user)
     kind <- PlayerFacts.forceKind(ready, user).toOption
   yield Hospital.saved(ready)
     .min(ready.banks.warbandSupply.getOrElse(kind, 0))).getOrElse(0)
@@ -147,7 +142,8 @@ case object Hospital extends DenizenPlan(HospitalCard, HospitalCard.power):
     (before, after) <- states.previous
     site <- after.game.current.faceUpDenizenSite(cardId)
     kind <- PlayerFacts.forceKind(after, user).toOption
-    count = Hospital.at(after, site, kind) - Hospital.at(before, site, kind)
+    count = after.game.current.warbandsAt(site, kind) -
+      before.game.current.warbandsAt(site, kind)
     if count > 0
-  yield Hospital.placed(PowerSourceRef.Card(cardId), NoteArg.Number(count),
+  yield Hospital.placed(cardSource, NoteArg.Number(count),
     NoteArg.Player(user), NoteArg.Site(site))

@@ -6,8 +6,8 @@ import org.scalajs.dom
 private[frontend] object PanelContent:
   private val controls = "button,input,select,textarea,a,[tabindex]"
   private def candidates(root: dom.Element): Vector[dom.html.Element] =
-    val nodes = root.querySelectorAll(controls)
-    (0 until nodes.length).map(nodes(_).asInstanceOf[dom.html.Element]).toVector
+    root.querySelectorAll(controls).toVector
+      .map(_.asInstanceOf[dom.html.Element])
   private def identity(node: dom.Element): String =
     val target = Option(node.closest("[data-target-ref],[data-player-id],[data-denizen-id]"))
       .map(n => Vector("data-target-ref", "data-player-id", "data-denizen-id")

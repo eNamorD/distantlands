@@ -3,19 +3,17 @@ package distantlands.frontend
 import Dom.{click, press}
 import distantlands.protocol.projection.LogKind
 import org.scalajs.dom
+import CardInspection.Request
 
 /** The Log pane's heading opens the whole log over the table (spec,
   * "Overlay"), and the shell keeps each seat's place (spec, "Divider").
   * Runs the real shell in `TestBrowser`, which stubs what the map needs.
   */
 class GameLogOverlaySuite extends munit.FunSuite:
-  private def entry(sequence: Long, kind: LogKind, text: String) =
-    TestLog.textEntry(sequence, kind, text)
-
-  private val entries = Vector(entry(0, LogKind.Round, "Setup"),
-    entry(3, LogKind.Turn, "Red's turn"),
-    entry(5, LogKind.Action, "Started Travel"))
-  private val searched = entry(8, LogKind.Action, "Started Search")
+  private val entries = Vector(TestLog.textEntry(0, LogKind.Round, "Setup"),
+    TestLog.textEntry(3, LogKind.Turn, "Red's turn"),
+    TestLog.textEntry(5, LogKind.Action, "Started Travel"))
+  private val searched = TestLog.textEntry(8, LogKind.Action, "Started Search")
 
   /** Where the shell keeps Red's place in game g's log. */
   private val redSeenKey = "distantlands.log.seen.g.red"
@@ -68,7 +66,7 @@ class GameLogOverlaySuite extends munit.FunSuite:
 
   test("a phase headline is a heading under its turn's"):
     withShell() { (browser, shell) =>
-      shell.showLog("g", "red", entries.take(2) :+ entry(4, LogKind.Phase, "Act"),
+      shell.showLog("g", "red", entries.take(2) :+ TestLog.textEntry(4, LogKind.Phase, "Act"),
         Map.empty)
       click(heading(browser))
       assertEquals(overlay(browser).querySelector("h5").textContent, "Act")
@@ -99,7 +97,7 @@ class GameLogOverlaySuite extends munit.FunSuite:
   test("while it is open the table behind is inert, and an open card overlay closes first"):
     withShell() { (browser, _) =>
       val table = browser.mount.querySelector(".game-table")
-      CardInspection.openText("Rules", Vector("A line"), heading(browser))
+      CardInspection.open(Request.Text("Rules", Vector("A line"), heading(browser)))
       assert(!browser.mount.querySelector(".card-overlay").hasAttribute("hidden"))
       click(heading(browser))
       assert(browser.mount.querySelector(".card-overlay").hasAttribute("hidden"))

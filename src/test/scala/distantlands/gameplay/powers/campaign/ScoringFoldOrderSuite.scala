@@ -17,7 +17,6 @@ import distantlands.model.DefenseDieFace.{OneShield, TwoShields}
 private final class Reprioritised(inner: ContributingPower,
     override val priority: Int) extends ContributingPower:
   def id: PowerId = inner.id
-  def source: RuleSourceRef = inner.source
   def contributions: Map[PowerWindow, Vector[Contribution]] =
     inner.contributions
   override def noteKeys: Vector[NoteKey] = inner.noteKeys

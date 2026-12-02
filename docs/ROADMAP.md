@@ -38,7 +38,6 @@ Left behind by earlier phases:
   the computed style on a synthetic button, but no browser session reached
   a Plan Aid decision. Confirm the −/+ pair sits level with the amount
   between them.
-
 Left behind by the
 [consent work](superpowers/specs/2026-10/2026-10-08-consent-system-design.md):
 
@@ -385,15 +384,6 @@ one.
   `SeatMode` enum, the `HttpGameClient` downcast for the raw event history in
   `TableSession`, and duplicate jsdom tests. Recorded in the typed decision
   form and table session designs.
-- [ ] **Gather each restriction window once.**
-  `WalkerPowerGather.attributed` gathers a window inside `windowsIn`, again
-  for `rejected` and again for `emptied`, and `applyWindow` rebuilds its
-  power-id map on every fold although `WalkerPowers` already caches five other
-  derived values as lazy vals. `PhasePowerProcedure.startsFor` keeps a second
-  state-keyed memo in the shape of `SearchMemo`. Gather once per window, make
-  the map a lazy val, and give the two memos one shape. Profile first; the
-  `ActMenuBudget` benchmark is the measure. Recorded as the first follow-up of
-  the [test speed design](superpowers/specs/2026-10/2026-10-07-test-speed-design.md).
 - [ ] **Settle the engine's parked roll.** The parked-roll command path is
   gone, but the engine still parks on a `Roll` whose mode is `Parked`, which
   is the model default. `OathRulesWalker.rollWalkerPrepared` has test callers

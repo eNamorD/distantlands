@@ -78,7 +78,7 @@ private[application] final class WalkerDecisionProjector(
         context.current.walkActor,
         context.current.walkerStartArgs).toOption
       // The modifiers picked in the walk join, so their warnings show.
-      powers = WalkerPowers.selected(walkerPowerCatalog, Vector.empty)
+      powers = walkerPowerCatalog.automatic
         .withAnswers(pending.answered)
       awaited = ProcedureWalker.awaitedInSeatOrder(context.ready, tree,
         pending, powers)
@@ -99,7 +99,7 @@ private[application] final class WalkerDecisionProjector(
       tree <- rebuild(ready, procedure, current.walkActor,
         current.walkerStartArgs).toOption
     yield ProcedureWalker.openDecisions(ready, tree, pending,
-      WalkerPowers.selected(walkerPowerCatalog, Vector.empty),
+      walkerPowerCatalog.automatic,
       probing = false)).getOrElse(Vector.empty)
 
   /** The full owner-private projection, for every player who may answer:
@@ -176,8 +176,7 @@ private[application] final class WalkerDecisionProjector(
         TriggeredProcedureRef.WakeMenu | TriggeredProcedureRef.RestMenu |
         TriggeredProcedureRef.ActMenu =>
       WalkerProcedureRegistry.rebuild(procedure, catalog, ready, actor, args,
-        phasePowers, walkerPowers = WalkerPowers.selected(walkerPowerCatalog,
-          Vector.empty))
+        phasePowers, walkerPowers = walkerPowerCatalog.automatic)
     case _ => rebuildTree(catalog, procedure, ready, actor, args)
 
   private def parked(procedure: ProcedureRef, tree: Operation,

@@ -131,8 +131,7 @@ private[frontend] object ParkedDecision:
       case surface: Surface.Menu => MenuPanel.render(surface, value,
         canControl, panel, controls)
       case surface: Surface.Partition => WalkerPanelSupport.renderPartitionPanel(
-        surface, drafts.partition, presentation.playerId, canControl, panel,
-        controls)
+        surface, drafts.partition, canControl, panel, controls)
       case surface: Surface.Distribute => DistributePanelRenderer.render(
         surface, drafts.distribute, canControl, panel, controls)
       case surface: Surface.ChooseAmounts => ChooseAmountsPanelRenderer.render(

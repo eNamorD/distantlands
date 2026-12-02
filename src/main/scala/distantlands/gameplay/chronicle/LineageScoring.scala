@@ -1,6 +1,7 @@
 package distantlands.gameplay.chronicle
 
 import distantlands.catalog.ExecutableCatalog
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.legacies.IronHand
 import distantlands.gameplay.powers.PowerAnswers
@@ -83,9 +84,8 @@ object LineageScoring:
     * re-ruled by the owner 2026-11-14). Chronicler, Score Lineage Points
     * and Iron Hand's scoring all read this set. */
   def unscored(ready: ReadyGame, player: PlayerId): Vector[LegacyId] =
-    ChronicleTasks.lineageOf(ready, player)
-      .flatMap(ready.game.campaign.lineages.get).toVector.flatMap(_.legacies)
-      .filter(_.active).map(_.id).filterNot(ready.game.current.scoredLegacies)
+    ChronicleTasks.legaciesOf(ready, player).filter(_.active).map(_.id)
+      .filterNot(ready.game.current.scoredLegacies)
 
   def steps(catalog: ExecutableCatalog): Vector[Operation] =
     Vector(Branch((state, _) =>
@@ -127,14 +127,14 @@ object LineageScoring:
           0, giftable, None)), 0, giftable,
         heading = Some("May give lineage points away at a 2-for-1 rate."),
         confirmLabel = "Score")),
-      Branch((live, pending) => PowerAnswers.distribution(pending,
+      Branch((live, pending) => PowerAnswers.distribution(pending.answered,
         giftsDecisionId) match
         case Some(rows) => Vector(award(live, winner, total, rows.collect {
           case DistributeAmount(DecisionOptionRef.Player(player), amount)
               if amount > 0 => player -> amount
         }))
         case None => Vector(ChronicleTasks.failing(
-          PowerAnswers.missing(giftsDecisionId)))))
+          AskOne.missing(giftsDecisionId)))))
 
   /** The winner's `total` less 2 per gift, recorded with each gift, then
     * one line per gift and, after any gift, the points kept. A winner who

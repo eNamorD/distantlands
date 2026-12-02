@@ -92,9 +92,8 @@ scripts/new-symbols.sh
   consume legal candidates produced by gameplay and do not recreate rules.
 - Recorded random facts are prepared by application-owned ports and validated
   during replay; clients never provide dice, draws, or hidden order.
-- `RuleSourceIndex` enumerates active factual sources.
-  `CatalogHandlerInventory` lists the complete catalog handler
-  vocabulary. Explicit Scala registries decide which handler IDs execute.
+- `RuleSourceIndex` enumerates active factual sources. Explicit Scala
+  registries decide which handler IDs execute.
   Catalog `rulesText` is never interpreted.
 - Player/public projection scope and redaction are decided in the application
   layer. Raw event history is a privileged loopback development view.

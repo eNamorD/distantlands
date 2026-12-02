@@ -37,10 +37,10 @@ class BagOfSiegeworksSuite extends munit.FunSuite:
   test("a single shield scores nothing; two shields and doublers " +
       "score as usual"):
     import DefenseDieFace._
-    assertEquals(BagOfSiegeworks.score(Vector(Blank, OneShield, Doubler)), 0)
-    assertEquals(BagOfSiegeworks.score(Vector(TwoShields, OneShield, Doubler)),
+    assertEquals(SingleShields.score(Vector(Blank, OneShield, Doubler)), 0)
+    assertEquals(SingleShields.score(Vector(TwoShields, OneShield, Doubler)),
       4)
-    assertEquals(BagOfSiegeworks.score(Vector(OneShield, OneShield)), 0)
+    assertEquals(SingleShields.score(Vector(OneShield, OneShield)), 0)
 
   test("an attacker places a secret on the relic"):
     val b = attackerWithBagAndSecret
@@ -63,7 +63,7 @@ class BagOfSiegeworksSuite extends munit.FunSuite:
     // Two bandits at each of the three targets.
     val banditDefense = 2 * (1 + b.extras.size)
     assertEquals(result.defenseScore,
-      BagOfSiegeworks.score(result.defenseFaces) + banditDefense)
+      SingleShields.score(result.defenseFaces) + banditDefense)
     assert(result.defenseScore <
       DefenseDieFace.score(result.defenseFaces) + banditDefense)
     assertEquals(lines(done), Vector(line))

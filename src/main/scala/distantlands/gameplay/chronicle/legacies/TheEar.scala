@@ -2,10 +2,10 @@ package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{ExecutableCatalog, Legacy, LegacyGoal,
   PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.chronicle.ReliquaryAndRelics
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.gameplay.powers.legacies.TheEarAction
 import distantlands.model._
 
@@ -34,7 +34,6 @@ object TheEarCard extends Legacy(LegacyId("L19"), "The Ear",
   * with The Ear". */
 case object TheEar extends ContributingPower:
   val id: PowerId = TheEarCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
   /** The ACTION half's lines: a power listed in both catalogs declares the
     * same notes in each. */
@@ -42,6 +41,8 @@ case object TheEar extends ContributingPower:
 
   def decisionId(player: PlayerId): String =
     s"chronicle.throne.legacy.the-ear.${player.value}"
+  private def placing(holder: PlayerId) =
+    AskOne(decisionId(holder), OptionKind.relic)
 
   private val noteId =
     ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
@@ -76,9 +77,8 @@ case object TheEar extends ContributingPower:
       holder: PlayerId): Vector[Operation] =
     val relics = state.game.current.setAsideRelics
     ReliquaryAndRelics.emptySlots(catalog, state).headOption
-      .filter(_ => relics.size >= 2).toVector.map(site => Decide(
-        decisionId(holder), holder, DecisionQuery.ChooseOne(
-          relics.map(relic => DecisionOption.Relic(DecisionOptionRef.Relic(relic))),
+      .filter(_ => relics.size >= 2).toVector.map(site =>
+        placing(holder).ask(holder, relics)(DecisionQuery.ChooseOne(_,
           heading = Some("The Ear: choose the relic for " +
             catalog.site(site).fold(site.value)(_.name)),
           confirmVerb = Some("Place"))))
@@ -92,8 +92,7 @@ case object TheEar extends ContributingPower:
     val relics = state.game.current.setAsideRelics
     val relic = relics match
       case Vector(only) => Some(only)
-      case _ => PowerAnswers.last(pending.answered, decisionId(holder))
-        .collect { case DecisionOptionRef.Relic(id) => id }
+      case _ => placing(holder).latest(pending.answered)
         .filter(relics.contains)
     (for
       chosen <- relic

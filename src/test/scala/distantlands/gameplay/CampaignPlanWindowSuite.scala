@@ -392,7 +392,6 @@ class CampaignPlanWindowSuite extends munit.FunSuite:
     * attacker plan. */
   private final case class Surcharge() extends ContributingPower:
     def id: PowerId = PowerId("test.surcharge")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.CampaignPlanApplication -> Vector[Contribution](
         Transform((ctx, children) => ctx.operation match {

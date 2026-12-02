@@ -14,7 +14,7 @@ import org.scalajs.dom
   * offered on every kind of piece.
   */
 class PrintedLayerSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val tracks = GameTracksProjection(round = 3, visionsDrawn = 5,
     usurperLimited = true, limiterRound = 5, firstPlayerId = "red")
   private val busyDenizen = GameSiteCard("d1", "Old Oak", Some(CardDetails("d1",

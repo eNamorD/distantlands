@@ -25,8 +25,12 @@ private[frontend] object SupplyAtRest:
     * Chancellor's do; a Citizen's copies the Chancellor's. */
   def readsTrack(role: String): Boolean = !role.equalsIgnoreCase("citizen")
 
+  /** The board's banked warbands, as every supply note and panel words it. */
+  def bankLine(board: PlayerBoard): String =
+    s"Warbands in bank: ${board.bankedWarbands}"
+
   def note(role: String, board: PlayerBoard): String =
-    val bank = s"Warbands in bank: ${board.bankedWarbands}"
+    val bank = bankLine(board)
     if readsTrack(role) then
       s"$bank\nSupply gain at Rest: +${board.restSupplyBase}"
     else s"$bank\n$citizen"
@@ -39,7 +43,7 @@ private[frontend] object SupplyAtRest:
   def panel(board: PlayerBoard, bands: Vector[SupplyBand], maximum: Int,
       color: PlayerColor, own: Boolean): Panel =
     Panel(
-      s"Warbands in bank: ${board.bankedWarbands}",
+      bankLine(board),
       s"(${board.warbands} on ${if own then "your" else "their"} board, " +
         s"${board.siteWarbands} on sites)",
       SupplyTracker.Track(bands, board.supply, board.bankedWarbands, maximum,

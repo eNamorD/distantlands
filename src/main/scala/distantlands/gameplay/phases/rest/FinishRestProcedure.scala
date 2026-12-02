@@ -1,5 +1,6 @@
 package distantlands.gameplay.phases.rest
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.{NoteSupport, TurnOrder}
 import distantlands.model.OathViolation._
@@ -51,20 +52,19 @@ object FinishRestProcedure:
     NotePart.Text(" to "), NotePart.Arg(1)))
   def noteKeys: Vector[NoteKey] = notes.declared
 
-  def gate(catalog: ExecutableCatalog, ready: ReadyGame,
-      player: PlayerId): Either[OathViolation, ReadyGame] =
+  def gate(ready: ReadyGame, player: PlayerId)
+      : Either[OathViolation, ReadyGame] =
     val current = ready.game.current
     if current.result.nonEmpty then Left(GameEnded)
     else if current.turn.activePlayer != player then
       Left(WrongPlayer(current.turn.activePlayer, player))
-    else BeginRestProcedure.validateSupportedState(catalog, ready)
+    else BeginRestProcedure.validateSupportedState(ready)
       .map(_ => ready)
 
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
-    _ <- Either.cond(args.isEmpty, (), InvalidEventOrder(
-      "Finish Rest selects nothing"))
-    _ <- gate(catalog, ready, player)
+    _ <- ProcedureStart.noSelection("Finish Rest", args)
+    _ <- gate(ready, player)
   yield Sequence(Vector(
     BuildOps((state, _) => RestCleanup.operations(catalog, state, player),
       window = Some(PowerWindow.RestReturnFavor)),
@@ -159,11 +159,10 @@ object FinishRestProcedure:
 
   private def beginNextTurn(ready: ReadyGame, resting: PlayerId)
       : Either[OathViolation, Vector[CoreOperation]] =
-    val order = turnOrder(ready)
+    val order = TurnOrder.order(ready)
     val index = order.indexOf(resting)
     if index < 0 then Left(UnsupportedRestState(s"$resting is not in turn order"))
     else if index == order.size - 1 then
       Right(Vector(BeginTurn(order.head, Phase.RoundEnd)))
     else Right(Vector(BeginTurn(order(index + 1), Phase.Wake)))
 
-  def turnOrder(ready: ReadyGame): Vector[PlayerId] = TurnOrder.order(ready)

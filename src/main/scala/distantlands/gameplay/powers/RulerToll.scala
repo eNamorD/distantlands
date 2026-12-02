@@ -1,11 +1,12 @@
 package distantlands.gameplay.powers
 
-import distantlands.gameplay.{CardRule, NoteSupport, SpendableFavor}
+import distantlands.gameplay.{NoteSupport, SpendableFavor}
 import distantlands.model._
 
 /** The toll Curfew and Forced Labor charge an enemy of their ruler, on top
   * of the action's own cost: 1 favor given to the ruling player, or burnt
-  * when bandits rule. The rule card's ruler is `CardRule.rulerOf`'s.
+  * when bandits rule. Whether the payer owes it is
+  * `CardRule.enemyRuler`.
   *
   * The payment is required, so an enemy who cannot pay, and is not let off,
   * is refused. When somebody may let the payer off (a player ruler, or the
@@ -46,21 +47,15 @@ private[powers] object RulerToll:
     * rest of the cost either way. */
   def owed(step: PayOrAsk, ready: ReadyGame, payer: PlayerId,
       ruler: SiteRuler, operations: Vector[Operation], occasion: String,
-      heading: String, freeLabel: String): Vector[Operation] =
+      heading: String): Vector[Operation] =
     val paid = Vector(payment(payer, ruler),
       Note(step.power, note(step.card, payer, ruler)))
     PayOrAsk.letOffBy(ready, ruler, payer) match
       case Some(granter) => step.around(operations, payer, occasion,
         heading, payOption(ready, payer, ruler, favorTaken(operations, payer)),
-        freeLabel, paid, Vector(Note(step.power, _ => Some(waived(
+        paid, Vector(Note(step.power, _ => Some(waived(
           step.source, NoteArg.Player(granter))))))
       case None => operations ++ paid
-
-  /** The ruler of `card`, when `payer` is its enemy. */
-  def enemyRuler(ready: ReadyGame, card: DenizenId, payer: PlayerId)
-      : Option[SiteRuler] =
-    CardRule.rulerOf(ready, card).filter(ruler =>
-      SiteRule.enemies(ruler, SiteRuler.Player(payer)))
 
   /** The paying option of a toll step, "Give 1 favor to {owner}", or "Burn
     * 1 favor" under bandits, unavailable with what it needs when `payer` holds less than the toll
@@ -68,7 +63,7 @@ private[powers] object RulerToll:
     * asked before any of its cost is paid, so the favor held now is the
     * favor the cost will find. */
   def payOption(ready: ReadyGame, payer: PlayerId, ruler: SiteRuler,
-      taken: Int = 0): DecisionOption =
+      taken: Int): DecisionOption =
     val option = DecisionOption.Button(PayOrAsk.pay, ruler match
       case SiteRuler.Player(owner) => s"Give $Favor favor to ${owner.value}"
       case _ => s"Burn $Favor favor")

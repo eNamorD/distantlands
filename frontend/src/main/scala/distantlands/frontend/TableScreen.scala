@@ -38,7 +38,7 @@ private[frontend] final class TableScreen(
     val selectedPlayer = view.viewedPlayerId
     val drafts = view.viewedDrafts
     val connection = view.viewedConnection
-    val actionContent = element("div", "action-content")
+    val actionContent = element("div", "")
     val disconnected = connection match
       case ServerConnectionState.Disconnected(_) =>
         val notice = text("div", "status error disconnected",
@@ -81,6 +81,7 @@ private[frontend] final class TableScreen(
         projection.fold(selectedPlayer)(playerDisplayName(_, selectedPlayer))))
     chronicle.flatMap(_.section(projection.flatMap(_.chronicle)))
       .foreach(actionContent.appendChild)
+    val submit = Option.when(view.controlsAvailable)(controls.submitCommand)
     val (players, world, decision) = projection match
       case None if failure.isEmpty =>
         actionContent.appendChild(text("div", "status", "Loading game…"))
@@ -115,11 +116,11 @@ private[frontend] final class TableScreen(
             BoardOptionViews.key(chosen)))))))
           .getOrElse(BoardOptions.none)
         (WorldBoardRenderer.playerBoards(value, selectedPlayer, options,
-          Option.when(view.controlsAvailable)(controls.submitCommand)),
+          submit),
           WorldBoardRenderer.world(value, options,
-            Option.when(view.controlsAvailable)(controls.submitCommand)),
+            submit),
           decisionKey)
-    val development = element("div", "development-content")
+    val development = element("div", "")
     if !view.trusted then
       development.appendChild(DevelopmentRenderer.controls(session))
       if projection.nonEmpty then
@@ -131,6 +132,7 @@ private[frontend] final class TableScreen(
         value.players.map(player =>
           player.playerId -> PlayerColorCss.of(player.color)).toMap))
     shell.showChronicleDetails(projection)
+    shell.showReference(projection)
     projection.foreach(value => shell.showConsentRequests(SitePowerLinks.of(
-      value, Option.when(view.controlsAvailable)(controls.submitCommand)),
+      value, submit),
       value.nextSequence, failure))

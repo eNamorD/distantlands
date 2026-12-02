@@ -10,8 +10,8 @@ import distantlands.gameplay.powers.travel.{SpecialEnvoy, SpecialEnvoyCard}
 import distantlands.gameplay.setup.FirstGameSetupFixture.catalog
 import distantlands.model._
 import distantlands.model.DecisionAnswer.ChooseOneAnswer
-import distantlands.testkit.{ActPowerHarness, Look, Outcomes, PhasePowerHarness,
-  RecordedOps, Table}
+import distantlands.testkit.{ActPowerHarness, Look, Outcomes, RecordedOps,
+  Table}
 import distantlands.testkit.Table.{p1, p2}
 import distantlands.testkit.Unwrap.accepted
 
@@ -99,7 +99,7 @@ class OffTurnWalkSuite extends munit.FunSuite:
     assertEquals(after.phase, Phase.Act)
     assertEquals(after.pawn(p2), buriedGiant)
     assertEquals(spent(done.events), Vector.empty)
-    assert(!PhasePowerHarness.ops(done.events).contains(
+    assert(!RecordedOps.all(done.events).contains(
       EnterPhase(Phase.Rest)), done.events)
 
   test("a replayed off-turn Travel reaches the same state"):

@@ -1,5 +1,6 @@
 package distantlands.gameplay.powers.action
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
@@ -24,6 +25,12 @@ object PawnMoves:
   /** Every site in play except `site`, in map order. */
   def sitesOtherThan(ready: ReadyGame, site: SiteId): Vector[SiteId] =
     ready.game.current.map.inPlay.filter(_ != site)
+
+  /** Other players whose pawn is at `player`'s site, in seat order. */
+  def othersAtSite(ready: ReadyGame, player: PlayerId): Vector[PlayerState] =
+    ready.game.current.pawnSite(player).toVector.flatMap(here =>
+      ready.game.current.players.filter(other =>
+        other.player != player && other.pawnSite.contains(here)))
 
   /** Other players whose pawn is at a site other than `player`'s. */
   def atOtherSites(ready: ReadyGame, player: PlayerId): Vector[PlayerId] =
@@ -51,9 +58,10 @@ object PawnMoves:
         PositionedLocation(Location.Site(to)))))
 
   def chosenSite(pending: PendingTree, decisionId: String)
-      : Either[OathViolation, SiteId] = PowerAnswers.one(pending, decisionId)
+      : Either[OathViolation, SiteId] =
+    PowerAnswers.one(pending.answered, decisionId)
     .collect { case DecisionOptionRef.Site(site) => site }
-    .toRight(PowerAnswers.missing(decisionId))
+    .toRight(AskOne.missing(decisionId))
 
   /** "{player} placed at {site}.": a pawn a power places does not travel or
     * move. */

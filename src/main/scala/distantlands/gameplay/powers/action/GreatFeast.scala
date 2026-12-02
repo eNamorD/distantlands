@@ -2,7 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
 import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PlayerFacts
+import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
 import distantlands.model._
 
 object GreatFeastCard extends Denizen(DenizenId("257"), "Great Feast", Suit.Order):
@@ -74,7 +74,7 @@ case object GreatFeast extends PaidAction(GreatFeastCard.power):
       states: NoteStates, player: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).flatMap(card =>
-      NoteSupport.answer(states, decisionId)
+      PowerAnswers.one(states.answered, decisionId)
         .flatMap(DecisionOptionRef.cardOf) match
         case Some(chosen) => Some(feasted(card, NoteArg.Player(player),
           NoteArg.Card(chosen), NoteArg.Amount(

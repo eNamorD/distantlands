@@ -1,6 +1,5 @@
 package distantlands.frontend
 
-import distantlands.model.PlayerColor
 import Dom.all
 import TestProjections.actingProjection
 import TestSites.quietSite
@@ -14,7 +13,7 @@ class EmptySiteSlotSuite extends munit.FunSuite:
   /** The World pane of a table whose map is `regions`. */
   private def world(regions: GameRegion*): dom.Element =
     WorldBoardRenderer.world(actingProjection(
-      players = Vector(GamePlayer("red", "Red", "Exile", PlayerColor.Red)),
+      players = Vector(TestProjections.redExile),
       world = regions.toVector), BoardOptions.none)
 
   /** The class of each box in the region's column of sites, top first. */

@@ -1,5 +1,6 @@
 package distantlands.gameplay.powers.rest
 
+import distantlands.gameplay.PowerAccess
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{Contribution, Transform}
 import distantlands.model._
@@ -19,11 +20,8 @@ import distantlands.model._
 final case class HolderAdviserLimit(cardId: DenizenId, limit: Int):
   /** `limit`, when `player` holds `cardId` as a faceup adviser. */
   def limitFor(ready: ReadyGame, player: PlayerId): Option[Int] =
-    ready.game.current.player(player)
-      .filter(_.advisers.exists {
-        case DenizenState(card, Orientation.FaceUp, _) => card == cardId
-        case _ => false
-      }).map(_ => limit)
+    Option.when(PowerAccess.faceupAdviserHolder(ready, cardId)
+      .contains(player))(limit)
 
   /** Whether `player` holds `cardId` among their advisers, in either face. */
   private def holds(ready: ReadyGame, player: PlayerId): Boolean =

@@ -2,6 +2,7 @@ package distantlands.gameplay.powers.setup
 
 import distantlands.gameplay.OathRules
 import distantlands.gameplay.actions.explore.ExploreProcedure
+import distantlands.gameplay.setup.AtlasPlacement
 import distantlands.gameplay.cards.{AncientCitySite, BuriedGiantSite,
   DeepWoodsSite}
 import distantlands.gameplay.chronicle.legacies.RivalCard
@@ -134,7 +135,7 @@ class LostDoorsSuite extends munit.FunSuite:
       ActionRef.Explore, p1))
     val placed = accepted(rules.resolveWalker(rolled.state, p1,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))))
     val discard = LostDoors.discardDecisionId(None)
     // The walk parks at the discard: resolving it under this id is the
     // proof, since the walker refuses an answer to any other question.

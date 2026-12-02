@@ -48,6 +48,12 @@ object DomainProblem:
   final case class CardProblem(problem: CardIndexProblem) extends DomainProblem
 
 object DomainValidation:
+  /** The first value `values` holds a second time, at its second place:
+    * the one a uniqueness check names. */
+  def firstDuplicate[A](values: Vector[A]): Option[A] =
+    val seen = scala.collection.mutable.HashSet.empty[A]
+    values.find(value => !seen.add(value))
+
   import DomainProblem._
 
   def validate(

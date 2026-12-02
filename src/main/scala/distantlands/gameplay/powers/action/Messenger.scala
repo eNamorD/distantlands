@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.PowerAccess
+import distantlands.gameplay.{AskOne, PowerAccess}
 import distantlands.gameplay.powers.{PowerAnswers, WarbandArrangement}
-import distantlands.gameplay.powers.economy.VowOfWandering
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.model._
 
 object MessengerCard extends Denizen(DenizenId("105"), "Messenger", Suit.Order):
@@ -44,7 +44,7 @@ case object Messenger extends PaidAction(MessengerCard.power):
       : Either[OathViolation, Operation] = Right(Branch((live, _) => {
     val (board, sites) = WarbandArrangement.holdings(live, player,
       ruled(live, player))
-    val toSites = !VowOfWandering.holds(live, player)
+    val toSites = !VowOfWanderingRule.holds(live, player)
     if !WarbandArrangement.movable(board, sites, toSites) then
       Vector(Note(id, _ => PowerSourceRef.of(source).map(stuck(_))))
     else Vector(
@@ -53,8 +53,8 @@ case object Messenger extends PaidAction(MessengerCard.power):
           "keeps, and each site keeps at least one", toSites)),
       Note(id, _ => PowerSourceRef.of(source).map(card =>
         redistributed(card, NoteArg.Player(player)))),
-      BuildOps((state, pending) => PowerAnswers.distribution(pending,
-        decisionId).toRight(PowerAnswers.missing(decisionId)).flatMap(rows =>
+      BuildOps((state, pending) => PowerAnswers.distribution(pending.answered,
+        decisionId).toRight(AskOne.missing(decisionId)).flatMap(rows =>
         WarbandArrangement.moves(state, player, ruled(state, player), rows))))
   }))
 

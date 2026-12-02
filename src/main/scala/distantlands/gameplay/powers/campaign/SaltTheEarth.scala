@@ -2,8 +2,8 @@ package distantlands.gameplay.powers.campaign
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, ModifierMark,
   PrintedPower}
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.campaign.CampaignProcedure
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object SaltTheEarthCard extends Denizen(DenizenId("89"), "Salt the Earth", Suit.Discord):
@@ -36,6 +36,8 @@ case object SaltTheEarth extends DenizenPlan(SaltTheEarthCard,
   /** Under the Campaign's prefix, so a parked question is a Campaign
     * decision. */
   val decisionId: String = CampaignProcedure.decisionPrefix + "salt-the-earth"
+  /** The targeted site to salt. */
+  private val salted = AskOne(decisionId, OptionKind.site)
   private val notes = NoteSet(id)
   override def noteKeys: Vector[NoteKey] = notes.declared
   /** "Buried {cards} from {site}." */
@@ -67,9 +69,8 @@ case object SaltTheEarth extends DenizenPlan(SaltTheEarthCard,
   private def salt(catalog: ExecutableCatalog,
       actor: PlayerId, targets: Vector[SiteId])
       : Vector[Operation] =
-    Option.when(targets.size >= 2)(Decide(SaltTheEarth.decisionId, actor,
-      DecisionQuery.ChooseOne(targets.map(site =>
-        DecisionOption.Site(DecisionOptionRef.Site(site))),
+    Option.when(targets.size >= 2)(salted.ask(actor, targets)(
+      DecisionQuery.ChooseOne(_,
         heading = Some("Salt the Earth: bury every card at one site")))
     ).toVector ++ Vector[Operation](
       BuildOps((ready, pending) => saltedSite(targets, pending)
@@ -80,9 +81,7 @@ case object SaltTheEarth extends DenizenPlan(SaltTheEarthCard,
   private def saltedSite(targets: Vector[SiteId], pending: PendingTree)
       : Either[OathViolation, SiteId] = targets match
     case Vector(only) => Right(only)
-    case _ => PowerAnswers.one(pending, SaltTheEarth.decisionId).collect {
-      case DecisionOptionRef.Site(chosen) if targets.contains(chosen) => chosen
-    }.toRight(PowerAnswers.missing(SaltTheEarth.decisionId))
+    case _ => salted.required(pending.answered)
 
   /** Every card at `site`, buried with the standard returns. */
   private def burials(catalog: ExecutableCatalog,
@@ -113,5 +112,5 @@ case object SaltTheEarth extends DenizenPlan(SaltTheEarthCard,
     gone = SaltTheEarth.cardsAt(before, site)
       .filterNot(SaltTheEarth.cardsAt(after, site).contains)
     if gone.nonEmpty
-  yield SaltTheEarth.buried(PowerSourceRef.Card(cardId), NoteArg.Cards(gone),
+  yield SaltTheEarth.buried(cardSource, NoteArg.Cards(gone),
     NoteArg.Site(site))

@@ -2,10 +2,10 @@ package distantlands.gameplay.powers.economy
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   ModifierMark, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.powerresolver.{AsksOnSelection, Contribution,
   ModifierPicks, OfferReason, PowerCtx}
-import distantlands.gameplay.powers.{PowerAnswers, SelectedModifier}
+import distantlands.gameplay.powers.SelectedModifier
 import distantlands.model._
 
 object MasterOfDisguiseCard extends Denizen(DenizenId("78"), "Master of Disguise", Suit.Arcane) with AdviserOnly:
@@ -44,6 +44,8 @@ case object MasterOfDisguise extends SelectedModifier, AsksOnSelection:
   val decisionId: String = "master-of-disguise.player"
   /** Why it is unavailable once another modifier is picked. */
   val notFirst: String = "Only as your first modifier"
+  /** The player whose advisers the holder acts with. */
+  private val disguise = AskOne(decisionId, OptionKind.player)
 
   private val notes = NoteSet(id)
   /** "Acted as if holding the advisers of {p2}." */
@@ -63,18 +65,15 @@ case object MasterOfDisguise extends SelectedModifier, AsksOnSelection:
     * line. The pick and its payment come before the question, so they are
     * judged on the holder's own advisers. */
   def selectionQuestions(catalog: ExecutableCatalog, ready: ReadyGame,
-      actor: PlayerId): Vector[Operation] = Vector(
-    Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      ready.game.current.players.map(_.player).filterNot(_ == actor)
-        .map(player => DecisionOption.Player(DecisionOptionRef.Player(player))),
-      heading = Some("Master of Disguise: act with whose advisers?"))),
-    BuildOps((_, tree) => Right(PowerAnswers.last(tree.answered, decisionId)
-      .toVector.collect { case DecisionOptionRef.Player(player) =>
-        ActAsIfAdvisers(player) })),
-    Note(id, actedNote))
+      actor: PlayerId): Vector[Operation] =
+    val others = ready.game.current.players.map(_.player).filterNot(_ == actor)
+    Vector(
+      disguise.ask(actor, others)(DecisionQuery.ChooseOne(_,
+        heading = Some("Master of Disguise: act with whose advisers?"))),
+      BuildOps((_, tree) => Right(disguise.latest(tree.answered)
+        .toVector.map(ActAsIfAdvisers(_)))),
+      Note(id, actedNote))
 
   private def actedNote(states: NoteStates): Option[LogNote] =
-    NoteSupport.answer(states, decisionId).collect {
-      case DecisionOptionRef.Player(player) =>
-        acted(PowerSourceRef.Card(cardId), NoteArg.Player(player))
-    }
+    disguise.chosen(states.answered).map(player =>
+      acted(PowerSourceRef.Card(cardId), NoteArg.Player(player)))

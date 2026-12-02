@@ -129,7 +129,7 @@ class SetupPowerOrderSuite extends munit.FunSuite:
       ChooseOneAnswer(DecisionOptionRef.Site(
         holding.game.current.map.inPlay.head)), p2))
     Vector(TheStandardBearer, Wealthy).foreach { power =>
-      val ctx = PowerCtx(catalog, holding, p1, power.source,
+      val ctx = PowerCtx(catalog, holding, p1,
         PowerWindow.SetupPawnPlaced, Vector.empty,
         OrderedWindow(p2, Vector.empty), answered = placed)
       val steps = present(power.contributions(PowerWindow.SetupPawnPlaced)

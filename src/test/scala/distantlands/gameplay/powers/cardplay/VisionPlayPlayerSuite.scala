@@ -28,7 +28,7 @@ class VisionPlayPlayerSuite extends munit.FunSuite:
     val hook = CardPlayedFaceup(vision, player,
       RuleSourceRef.Adviser(player, vision))
     val ctx = PowerCtx(catalog, pawnsApartWithSacredGroundAt(sacred), p1,
-      SacredGround.source, PowerWindow.ActionCardPlayedFaceup, Vector.empty,
+      PowerWindow.ActionCardPlayedFaceup, Vector.empty,
       hook, None)
     SacredGround.contributions(PowerWindow.ActionCardPlayedFaceup).collectFirst {
       case Restriction(fn, _, _) => fn(ctx, hook)
@@ -51,7 +51,7 @@ class VisionPlayPlayerSuite extends munit.FunSuite:
     def applies(player: PlayerId): Boolean =
       val hook = CardPlayedFaceup(vision, player,
         RuleSourceRef.Adviser(player, vision))
-      BookBinders.applicable(PowerCtx(catalog, ready, p1, BookBinders.source,
+      BookBinders.applicable(PowerCtx(catalog, ready, p1,
         PowerWindow.ActionCardPlayedFaceup, Vector.empty, hook, None))
     assert(applies(p2))
     assert(!applies(p1))

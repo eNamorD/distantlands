@@ -2,8 +2,9 @@ package distantlands.application
 
 import distantlands.gameplay.{OathRules, WalkerDiceFixture}
 import distantlands.gameplay.actions.explore.ExploreProcedure
-import distantlands.gameplay.cards.{AncientCitySite, BuriedGiantSite,
-  DeepWoodsSite, DesolateShoreSite}
+import distantlands.gameplay.setup.AtlasPlacement
+import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite,
+  BuriedGiantSite, DeepWoodsSite, DesolateShoreSite}
 import distantlands.gameplay.chronicle.ChronicleWalk
 import distantlands.gameplay.chronicle.legacies.IronHandCard
 import distantlands.gameplay.phases.rest.ArbiterCard
@@ -41,8 +42,8 @@ class ChronicleDetailsProjectionSuite extends munit.FunSuite:
       .storedInAtlas(DesolateShoreSite, ThreateningRoarCard).ready
 
   test("the Recent site shows its denizens faceup, its edifice intact " +
-      "after them, its relics facedown and hidden, and no loose " +
-      "resources or warbands"):
+      "after them, its relics facedown and hidden, and no warbands; a " +
+      "site printing no starting resources shows none"):
     val ready = recentDeepWoodsStoringAnEdificeADenizenAndARelic
     val site = presentation.atlasSite(present(
       ready.game.campaign.atlas.site(AtlasEnd.Recent), "the Recent site"))
@@ -57,6 +58,15 @@ class ChronicleDetailsProjectionSuite extends munit.FunSuite:
       Vector(("hidden", true)))
     assertEquals((site.looseFavor, site.looseSecrets, site.forces,
       site.festival), (0, 0, None, false))
+
+  /** Game art ruling R76: a site leaves the Atlas with the starting
+    * resources its card prints, so the Recent site shows them as its
+    * tokens, with art on or off. */
+  test("the Recent site shows the starting resources its card prints"):
+    val site = presentation.atlasSite(AtlasEntry.StoredSite(
+      BrokenPeaksSite.id, Vector.empty, Vector.empty))
+    assertEquals((site.looseFavor, site.looseSecrets,
+      site.printsStartingResources), (0, 2, true))
 
   test("every viewer identifies the Recent site's denizens and edifice, " +
       "and none its relics or another Atlas site's cards (R2)"):
@@ -212,7 +222,7 @@ class ChronicleDetailsProjectionSuite extends munit.FunSuite:
       p1))
     val placed = accepted(rules.resolveWalker(rolled.state, p1,
       ExploreProcedure.endDecisionId,
-      ChooseOneAnswer(ExploreProcedure.endOption(AtlasEnd.Recent))))
+      ChooseOneAnswer(AtlasPlacement.endOption(AtlasEnd.Recent))))
     val explored = distantlands.testkit.Outcomes.ready(placed.state)
     assertEquals(detailsFor(explored, Some(p1)).atlasRecent.map(_.siteId),
       Some(DesolateShoreSite.id.value))

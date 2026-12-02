@@ -1,9 +1,9 @@
 package distantlands.gameplay.chronicle.legacies
 
 import distantlands.catalog.{Legacy, LegacyGoal, PrintedPower}
-import distantlands.gameplay.EmpireEndings
+import distantlands.gameplay.{AskOne, EmpireEndings, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.chronicle.{ChronicleLegacyRules, ChronicleTasks}
+import distantlands.gameplay.chronicle.ChronicleLegacyRules
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   Transform}
 import distantlands.model._
@@ -32,7 +32,6 @@ object RoyalLineCard extends Legacy(LegacyId("L10"), "Royal Line",
   * with Royal Line" (R41). */
 case object RoyalLine extends ContributingPower:
   val id: PowerId = RoyalLineCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.ChronicleFinalWinner -> Vector(Transform(
       (_, ops) => ops :+ step)))
@@ -40,6 +39,10 @@ case object RoyalLine extends ContributingPower:
   def decisionId(player: PlayerId): String =
     s"chronicle.final-winner.royal-line.${player.value}"
   val decline: DecisionOptionRef.Button = DecisionOptionRef.Button("decline")
+
+  /** The Imperial to name the winner, or `None` to decline. */
+  private def naming(holder: PlayerId) = AskOne(decisionId(holder),
+    OptionKind.player.orButton(decline, "Decline"))
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleWinner)
   private val notes = NoteSet(noteId)
@@ -58,16 +61,15 @@ case object RoyalLine extends ContributingPower:
       holder <- ChronicleLegacyRules.holder(state, RoyalLineCard.id,
         Set(Role.Citizen))
       chancellor <- Imperials.chancellor(state)
+      choices = None +: (chancellor +:
+        Imperials.players(state).filterNot(_ == chancellor)).map(Some(_))
     yield Vector(
-      Decide(decisionId(holder), holder, DecisionQuery.ChooseOne(
-        DecisionOption.Button(decline, "Decline") +:
-          ChronicleTasks.playerOptions(chancellor +:
-            Imperials.players(state).filterNot(_ == chancellor)),
+      naming(holder).ask(holder, choices)(DecisionQuery.ChooseOne(_,
         heading = Some("Royal Line: you may choose the winner"),
         confirmVerb = Some("Name"))),
-      Branch((live, pending) => ChronicleTasks.chosenPlayer(pending,
-          decisionId(holder)).toOption.toVector.flatMap(chosen =>
-        named(live, holder, chancellor, result, chosen))))
+      Branch((live, pending) => naming(holder)
+        .chosen(pending.answered).flatten.toVector.flatMap(chosen =>
+          named(live, holder, chancellor, result, chosen))))
     ).getOrElse(Vector.empty))
 
   /** The nodes for `chosen`: none when they already win. */

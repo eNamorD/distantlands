@@ -17,20 +17,16 @@ import distantlands.model.{Answered, DecisionAnswer, OathViolation, Operation,
   * verdicts: when it is full it is emptied, so an instance that lives as
   * long as the application never holds more than that. A verdict depends on
   * the powers, the tree, the position, the state and the answers, so the key
-  * names the tree by identity and everything else by value.
+  * names the tree by identity and everything else by value. The number of
+  * instances that hold one is bounded too, since `withPicks` keeps at most 64.
   */
 private[walker] final class SearchMemo(limit: Int = 256):
-  private val entries = new java.util.concurrent.ConcurrentHashMap[
-    SearchMemo.Key, Either[OathViolation, Unit]]
+  private val entries =
+    new BoundedMemo[SearchMemo.Key, Either[OathViolation, Unit]](limit)
 
   def verdict(base: SearchMemo.Base, answer: DecisionAnswer)(
       compute: => Either[OathViolation, Unit]): Either[OathViolation, Unit] =
-    val key = SearchMemo.Key(base, answer)
-    Option(entries.get(key)).getOrElse:
-      val found = compute
-      if entries.size >= limit then entries.clear()
-      entries.put(key, found)
-      found
+    entries.get(SearchMemo.Key(base, answer))(compute)
 
 private[walker] object SearchMemo:
   /** What every answer to one decision shares. Its hash is taken once, since

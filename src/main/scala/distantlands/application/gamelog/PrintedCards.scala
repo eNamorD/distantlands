@@ -8,9 +8,8 @@ import distantlands.model._
   * power by its card.
   */
 private[gamelog] final class PrintedCards(catalog: ExecutableCatalog):
-  /** The card in play that carries `handlerId`. A walker power's source is
-    * usually only a `GameRule` naming its own id, which a card in play
-    * carries.
+  /** The card in play that carries `handlerId`. A walker power names
+    * no location, only its own id, which a card in play carries.
     *
     * Only a card the actor may already read is named: one of their own
     * advisers or relics first (they know those whichever way up), else a

@@ -43,4 +43,4 @@ case object RustingRay extends DenizenPlan(RustingRayCard,
     PowerWindow.CampaignAttackResult -> (use => Vector(
       AttackScore.rescore(use.actor),
       Note(id, states => Option.when(AttackScore.hollowRolled(states.now))(
-        RustingRay.ignored(PowerSourceRef.Card(cardId)))))))
+        RustingRay.ignored(cardSource))))))

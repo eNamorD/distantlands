@@ -30,7 +30,6 @@ object VowOfWanderingCard extends Denizen(VowOfWanderingRule.cardId, "Vow of Wan
 case object VowOfWanderingMuster extends ContributingPower:
   val cardId: DenizenId = VowOfWanderingCard.id
   val id: PowerId = VowOfWanderingCard.muster.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   val Warbands: Int = 2
   private val notes = NoteSet(id)
   notes.borrow(ExtraWarbands.gained)
@@ -42,7 +41,7 @@ case object VowOfWanderingMuster extends ContributingPower:
       ExtraWarbands.appended(ctx, id, cardId, Warbands, operations))))
 
   override def applicable(ctx: PowerCtx): Boolean =
-    VowOfWandering.holds(ctx.state, ctx.actor)
+    VowOfWanderingRule.holds(ctx.state, ctx.actor)
 
 /** Vow of Wandering (card 247, adviser-only, locked), a persistent rule of a
   * faceup adviser: "You cannot place warbands on sites."
@@ -69,7 +68,6 @@ case object VowOfWanderingMuster extends ContributingPower:
 case object VowOfWandering extends ContributingPower:
   val cardId: DenizenId = VowOfWanderingCard.id
   val id: PowerId = VowOfWanderingCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   /** The restriction's detail, which Move Warbands shows. */
   val Reason: String = VowOfWanderingRule.Reason
@@ -97,15 +95,11 @@ case object VowOfWandering extends ContributingPower:
       }))))
 
   override def applicable(ctx: PowerCtx): Boolean =
-    holds(ctx.state, ctx.actor)
+    VowOfWanderingRule.holds(ctx.state, ctx.actor)
 
   override def operationRestrictions(catalog: ExecutableCatalog)
       : Vector[OperationRestriction] =
     Vector(placing)
-
-  /** Whether `player` holds this card faceup. */
-  def holds(ready: ReadyGame, player: PlayerId): Boolean =
-    VowOfWanderingRule.holds(ready, player)
 
   private def holderOf(ready: ReadyGame): Option[PlayerId] =
     PowerAccess.faceupAdviserHolder(ready, cardId)

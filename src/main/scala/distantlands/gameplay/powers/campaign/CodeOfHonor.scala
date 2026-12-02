@@ -37,11 +37,10 @@ case object CodeOfHonor extends DenizenPlan(CodeOfHonorCard,
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   def plan(context: PlanContext): Option[CampaignPlanOffer] =
-    context.denizen(cardId).map(source => CampaignPlanOffer(source,
-      PlanDice.label("Code of Honor", context.side, CodeOfHonor.Dice),
-      Vector.empty, Vector(PlanDice.effect(context.side, CodeOfHonor.Dice)),
-      alone = true))
+    context.denizen(cardId).map(source => PlanDice.offer(source,
+      "Code of Honor", context.side, CodeOfHonor.Dice,
+      Vector.empty).copy(alone = true))
 
   override def restrictions: Map[PowerWindow, Vector[OptionRestriction]] =
-    SolePlan.restrictions(cardRef, sides, PowerSourceRef.Card(cardId),
+    SolePlan.restrictions(cardRef, sides, cardSource,
       CodeOfHonor.notWithOthers, CodeOfHonor.noOthers)

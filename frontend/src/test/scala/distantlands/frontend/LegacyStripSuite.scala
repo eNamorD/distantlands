@@ -5,7 +5,6 @@ import distantlands.frontend.TestBoardOptions.{available, recording}
 import distantlands.frontend.TestBoards.*
 import org.scalajs.dom
 import scala.scalajs.js
-import distantlands.model.PlayerColor
 import distantlands.protocol.projection.LegacyGoalProjection
 import distantlands.testkit.Unwrap.present
 
@@ -13,15 +12,14 @@ import distantlands.testkit.Unwrap.present
   * (Legacies design, slice 5; implementation rulings R36-R38), drawn from a
   * projection. */
 class LegacyStripSuite extends munit.FunSuite:
-  private val redExile = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val redExile = TestProjections.redExile
   private val seer = CardDetails("L22", "legacy", "Seer", suit = Some("arcane"),
     orientation = Some("face-up"),
     legacyGoal = Some(LegacyGoalProjection("darkest-secret",
       "Hold the Darkest Secret.")))
   private val arbiter = seer.copy(cardId = "L23", name = "Arbiter",
     suit = Some("discord"), orientation = Some("face-down"))
-  private val back = CardDetails("hidden", "legacy", "Legacy",
-    orientation = Some("face-down"), hidden = true)
+  private val back = TestCards.facedown("legacy", "Legacy")
 
   private def players(legacies: CardDetails*) =
     WorldBoardRenderer.playerBoards(

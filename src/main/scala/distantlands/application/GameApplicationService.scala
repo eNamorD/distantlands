@@ -4,6 +4,7 @@ import distantlands.catalog.ExecutableCatalog
 import distantlands.engine.{RecordedEvent, ReplayStep}
 import distantlands.gameplay.OathRules
 import distantlands.gameplay.powerresolver.PowerUseStep
+import distantlands.gameplay.walker.WalkerPowers
 import distantlands.gameplay.powers.{ConsentPowers, PhasePowerCatalog,
   WalkerPowerCatalog}
 import distantlands.gameplay.phases.rest.RoundEndRandomPort
@@ -89,23 +90,28 @@ final class GameApplicationService(
     campaignDicePort: CampaignDicePort = CampaignDicePort.random,
     roundEndRandomPort: RoundEndRandomPort =
       RoundEndRandomPort.random,
-    eventCodec: GameEventCodec = GameEventCodec.default,
     /** Where every stream of this service begins: `NoGame`, so a stream's
       * first event is `GameStarted`, unless a test seeds a start state. Only
       * tests pass it (`BackendArchitectureSuite`), until a journaled
       * arranged-start event replaces it (`docs/ROADMAP.md`). */
-    val genesis: OathState = OathState.NoGame
+    val genesis: OathState = OathState.NoGame,
+    /** The walker power catalog the rules run with. The server hands the
+      * projector the same instance, so both share its memos. */
+    walkerPowerCatalog: Option[WalkerPowers] = None
 ):
+  private val eventCodec = GameEventCodec.default
   import GameApplicationError._
   import GameCommand.Issued
   import RepositoryAppendResult._
 
+  private val walkerCatalog =
+    walkerPowerCatalog.getOrElse(WalkerPowerCatalog.default(catalog))
   private val rules = new OathRules(catalog,
     roundEndRandomPort = roundEndRandomPort,
-    walkerPowerCatalog = WalkerPowerCatalog.default(catalog),
+    walkerPowerCatalog = walkerCatalog,
     phasePowerCatalog = PhasePowerCatalog.default,
     walkerDice = CampaignDicePort.walkerDice(campaignDicePort))
-  private val presentation = new GamePresentationProjector(catalog)
+  private val presentation = new GamePresentationProjector(catalog, walkerCatalog)
   private val journalFold = new JournalFold(rules.evolve)
   private val consent = new ConsentDesk(rules, ConsentPowers.default)
   private val aid = new PlanAidDesk(rules)

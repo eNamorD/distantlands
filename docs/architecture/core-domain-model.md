@@ -13,8 +13,8 @@ a gameplay-rules specification.
   (`PendingTree`), dice pools and roll outcomes (`rollPools`,
   `rollOutcomes`), and used-power tracking (`usedPowers`). The event
   vocabulary (`OathEvent`, `GameEventProtocol.scala`) lives here too.
-- `distantlands.engine` owns only generic replay abstractions
-  (`EventReplayEngine`). Commands live in `application` (`GameCommands.scala`:
+- `distantlands.engine` owns only generic replay types (`RecordedEvent`,
+  `EventEvolution`, `ReplayStep`). Commands live in `application` (`GameCommands.scala`:
   `Begin`, `ResolveWalker`, `Undo`, `Redo` and the consent commands), and
   rules live in `gameplay`.
 - The frontend consumes projections. Its presentation IDs and image

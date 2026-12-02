@@ -35,6 +35,6 @@ case object ARoundOfAle extends WhenPlayedPower:
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(
-      Note(id, _ => Some(cleanup(PowerSourceRef.Card(cardId)))),
+      Note(id, _ => Some(cleanup(cardSource))),
       BuildOps((ready, _) =>
         RestCleanup.operations(ctx.catalog, ready, ctx.actor)))

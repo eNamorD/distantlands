@@ -1,8 +1,8 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower, SiteOnly}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
-import distantlands.gameplay.powers.{PowerAnswers, SiteRoom}
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
+import distantlands.gameplay.powers.SiteRoom
 import distantlands.model._
 
 object ResettleCard extends Denizen(DenizenId("159"), "Resettle", Suit.Nomad) with SiteOnly:
@@ -51,6 +51,11 @@ case object Resettle extends PaidAction(ResettleCard.power):
 
   private final case class Candidate(owner: PlayerId, card: DenizenId)
 
+  /** A faceup Nomad adviser. */
+  private val adviser = AskOne(adviserDecisionId, OptionKind.denizen)
+  /** The site to move it to. */
+  private val destination = AskOne(siteDecisionId, OptionKind.site)
+
   /** Every player's faceup Nomad denizen advisers, in seat then adviser
     * order, while some site in play has room. */
   private def candidates(catalog: ExecutableCatalog,
@@ -66,51 +71,44 @@ case object Resettle extends PaidAction(ResettleCard.power):
 
   private def askAdviser(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
-    Vector(Decide(adviserDecisionId, actor,
-      DecisionQuery.ChooseOne(candidates(catalog, ready).map(c =>
-        DecisionOption.Denizen(DecisionOptionRef.Denizen(c.card))),
-        heading = Some("Resettle: choose a faceup Nomad adviser to move")),
-      passWhenEmpty = true))
+    Vector(adviser.ask(actor, candidates(catalog, ready).map(_.card))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Resettle: choose a faceup Nomad adviser to move")))
+      .copy(passWhenEmpty = true))
 
   /** Asked once an adviser is chosen. */
   private def askSite(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
-    if PowerAnswers.one(pending, adviserDecisionId).isEmpty then Vector.empty
-    else Vector(Decide(siteDecisionId, actor, DecisionQuery.ChooseOne(
-      SiteRoom.open(catalog, ready).map(site =>
-        DecisionOption.Site(DecisionOptionRef.Site(site))),
-      heading = Some("Resettle: choose the site to move it to"))))
+    if adviser.chosen(pending.answered).isEmpty then Vector.empty
+    else Vector(destination.ask(actor, SiteRoom.open(catalog, ready))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Resettle: choose the site to move it to"))))
 
   /** No adviser answer means no adviser could be moved. */
   private def move(catalog: ExecutableCatalog,
       ready: ReadyGame, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    (PowerAnswers.one(pending, adviserDecisionId),
-        PowerAnswers.one(pending, siteDecisionId)) match
+    (adviser.chosen(pending.answered),
+        destination.chosen(pending.answered)) match
       case (None, _) => Right(Vector.empty)
-      case (Some(ref), Some(DecisionOptionRef.Site(site))) => (for
-          chosen <- candidates(catalog, ready)
-            .find(c => DecisionOptionRef.Denizen(c.card) == ref)
+      case (Some(card), Some(site)) => (for
+          chosen <- candidates(catalog, ready).find(_.card == card)
           if SiteRoom.open(catalog, ready).contains(site)
         yield Vector[CoreOperation](Move(Piece.Card(chosen.card),
           PositionedLocation(Location.PlayArea(chosen.owner)),
           PositionedLocation(Location.Site(site))))).toRight(
-        OathViolation.InvalidEventOrder(
-          s"Resettle cannot move ${ref.wireId} to ${site.value}"))
-      case (Some(_), Some(other)) => Left(OathViolation.InvalidEventOrder(
-        s"${other.wireId} is not a site Resettle can move to"))
-      case (Some(_), None) => Left(PowerAnswers.missing(siteDecisionId))
+        OathViolation.InvalidEventOrder(s"Resettle cannot move " +
+          s"${DecisionOptionRef.Denizen(card).wireId} to ${site.value}"))
+      case (Some(_), None) => Left(AskOne.missing(siteDecisionId))
 
   /** The owner is read before the move; written when the adviser now stands
     * at the chosen site. */
   private def movedNote(states: NoteStates, source: DecisionOptionRef)
       : Option[LogNote] =
     PowerSourceRef.of(source).map(card => (for
-      case DecisionOptionRef.Denizen(chosen) <-
-        NoteSupport.answer(states, adviserDecisionId)
-      case DecisionOptionRef.Site(site) <-
-        NoteSupport.answer(states, siteDecisionId)
+      chosen <- adviser.chosen(states.answered)
+      site <- destination.chosen(states.answered)
       (before, after) <- states.previous
       owner <- before.game.current.players
         .find(_.advisers.exists(_.id == chosen))

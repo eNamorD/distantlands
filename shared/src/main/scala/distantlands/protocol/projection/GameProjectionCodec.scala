@@ -12,8 +12,7 @@ import ActionProjectionCodec._
 object GameProjectionCodec:
   private val Fields = Set(
     "gameId", "nextSequence", "phase", "activeParticipantId", "players", "world",
-    "pawnLocations", "ready", "completed", "activePlayerResources",
-    "currentSiteResources",
+    "pawnLocations", "ready",
     "worldDeckCount", "worldDeckTopCardKind", "playerBoards",
     "oathkeeper", "banners",
     "favorBanks", "tracks",
@@ -37,20 +36,13 @@ object GameProjectionCodec:
     "world" -> encoded(value.world)(encodeRegion),
     "pawnLocations" -> encoded(value.pawnLocations)(p => ujson.Obj(
       "playerId" -> p.playerId, "siteId" -> p.siteId)),
-    "ready" -> value.ready, "completed" -> value.completed,
-    "activePlayerResources" -> option(value.activePlayerResources)(r => ujson.Obj(
-      "favor" -> r.favor, "faceUpSecrets" -> r.faceUpSecrets,
-      "faceDownSecrets" -> r.faceDownSecrets,
-      "committedSecrets" -> r.committedSecrets,
-      "totalSecrets" -> r.totalSecrets, "supply" -> r.supply)),
-    "currentSiteResources" -> option(value.currentSiteResources)(r => ujson.Obj(
-      "siteId" -> r.siteId, "favor" -> r.favor, "secrets" -> r.secrets)),
+    "ready" -> value.ready,
     "worldDeckCount" -> value.worldDeckCount,
     "worldDeckTopCardKind" -> stringOption(value.worldDeckTopCardKind),
     "playerBoards" -> encoded(value.playerBoards)(encodeBoard),
     "oathkeeper" -> option(value.oathkeeper)(o => ujson.Obj(
       "goal" -> o.goal, "holderPlayerId" -> stringOption(o.holderPlayerId),
-      "side" -> o.side, "usurperLimited" -> o.usurperLimited,
+      "side" -> o.side,
       "winnerPlayerId" -> stringOption(o.winnerPlayerId),
       "winnerVictoryKind" -> stringOption(o.winnerVictoryKind))),
     "banners" -> encoded(value.banners)(b => ujson.Obj(
@@ -87,10 +79,10 @@ object GameProjectionCodec:
     "reliquary" -> encoded(value.reliquary)(WorldProjectionCodec.encodeCard),
     "publicPreview" -> option(value.publicPreview)(encodePublicPreview),
     "chronicleDetails" -> option(value.chronicleDetails)(
-      ChronicleDetailsCodec.encode))
-    value.viewerPlayerId.foreach(player => result("viewerPlayerId") = ujson.Str(player))
-    value.planAidPrompt.foreach(prompt => result("planAidPrompt") =
-      PlanAidProjectionCodec.encodePrompt(prompt))
+      ChronicleDetailsCodec.encode),
+    "viewerPlayerId" -> stringOption(value.viewerPlayerId),
+    "planAidPrompt" -> option(value.planAidPrompt)(
+      PlanAidProjectionCodec.encodePrompt))
     result
 
   private[projection] def decodeValue(raw: ujson.Value, path: String): Result[GameProjection] = for
@@ -105,73 +97,66 @@ object GameProjectionCodec:
       player <- string(row, "playerId", child); site <- string(row, "siteId", child)
     yield PawnLocationProjection(player, site) }
     ready <- bool(value, "ready", path)
-    completed <- bool(value, "completed", path)
-    resources <- optionalAbsent(value, "activePlayerResources", path)(decodeResources)
-    siteResources <- optionalAbsent(value, "currentSiteResources", path)(decodeSiteResources)
-    deckCount <- intOr(value, "worldDeckCount", path, 0)
-    deckTop <- optionalAbsent(value, "worldDeckTopCardKind", path)(string)
-    boardRaws <- default(value, "playerBoards", path, Vector.empty[ujson.Value])(array)
+    deckCount <- int(value, "worldDeckCount", path)
+    deckTop <- optional(value, "worldDeckTopCardKind", path)(string)
+    boardRaws <- array(value, "playerBoards", path)
     boards <- traverse(boardRaws, s"$path.playerBoards")(decodeBoard)
-    oathkeeper <- optionalAbsent(value, "oathkeeper", path)(decodeOathkeeper)
-    bannerRaws <- default(value, "banners", path, Vector.empty[ujson.Value])(array)
+    oathkeeper <- optional(value, "oathkeeper", path)(decodeOathkeeper)
+    bannerRaws <- array(value, "banners", path)
     banners <- traverse(bannerRaws, s"$path.banners")(decodeBanner)
-    bankRaws <- default(value, "favorBanks", path, Vector.empty[ujson.Value])(array)
+    bankRaws <- array(value, "favorBanks", path)
     banks <- traverse(bankRaws, s"$path.favorBanks") { (raw, child) => for
       row <- obj(raw, child); _ <- exact(row, Set("suit", "count"), child)
       suit <- string(row, "suit", child); count <- int(row, "count", child)
     yield FavorBankProjection(suit, count) }
-    tracks <- optionalAbsent(value, "tracks", path) { (raw, child) => for
+    tracks <- optional(value, "tracks", path) { (raw, child) => for
       row <- obj(raw, child); _ <- exact(row, Set("round", "visionsDrawn",
         "usurperLimited", "limiterRound", "firstPlayerId"), child)
       round <- int(row, "round", child); visions <- int(row, "visionsDrawn", child)
       limited <- bool(row, "usurperLimited", child); limiter <- int(row, "limiterRound", child)
       first <- string(row, "firstPlayerId", child)
     yield GameTracksProjection(round, visions, limited, limiter, first) }
-    relicDeck <- intOr(value, "relicDeckCount", path, 0)
-    previewRaws <- default(value, "temporaryHandPreview", path,
-      Vector.empty[ujson.Value])(array)
+    relicDeck <- int(value, "relicDeckCount", path)
+    previewRaws <- array(value, "temporaryHandPreview", path)
     preview <- traverse(previewRaws, s"$path.temporaryHandPreview")(decodeCard)
-    walkerDecision <- optionalAbsent(value, "walkerDecision", path)(decodeWalkerDecision)
-    walkerWaiting <- optionalAbsent(value, "walkerWaiting", path)(decodeWalkerWaiting)
-    viewer <- optionalAbsent(value, "viewerPlayerId", path)(string)
-    supplyMaximum <- intOr(value, "supplyMaximum", path, 0)
-    bandRaws <- default(value, "supplyBands", path, Vector.empty[ujson.Value])(array)
+    walkerDecision <- optional(value, "walkerDecision", path)(decodeWalkerDecision)
+    walkerWaiting <- optional(value, "walkerWaiting", path)(decodeWalkerWaiting)
+    viewer <- optional(value, "viewerPlayerId", path)(string)
+    supplyMaximum <- int(value, "supplyMaximum", path)
+    bandRaws <- array(value, "supplyBands", path)
     bands <- traverse(bandRaws, s"$path.supplyBands")(decodeBand)
-    undo <- optionalAbsent(value, "undo", path)(decodeStepOffer)
-    redo <- optionalAbsent(value, "redo", path)(decodeStepOffer)
-    logRevision <- value.value.get("logRevision") match
-      case None | Some(ujson.Null) => Right(None)
-      case Some(_) => long(value, "logRevision", path).map(Some(_))
-    consentWaiting <- optionalAbsent(value, "consentWaiting", path)(
+    undo <- optional(value, "undo", path)(decodeStepOffer)
+    redo <- optional(value, "redo", path)(decodeStepOffer)
+    logRevision <- field(value, "logRevision", path).flatMap:
+      case ujson.Null => Right(None)
+      case _ => long(value, "logRevision", path).map(Some(_))
+    consentWaiting <- optional(value, "consentWaiting", path)(
       ConsentProjectionCodec.decodeWaiting)
-    consentPrompt <- optionalAbsent(value, "consentPrompt", path)(
+    consentPrompt <- optional(value, "consentPrompt", path)(
       ConsentProjectionCodec.decodePrompt)
-    preferenceRaws <- default(value, "consentPreferences", path,
-      Vector.empty[ujson.Value])(array)
+    preferenceRaws <- array(value, "consentPreferences", path)
     consentPreferences <- traverse(preferenceRaws,
       s"$path.consentPreferences")(ConsentProjectionCodec.decodePreferences)
-    chronicle <- optionalAbsent(value, "chronicle", path)(decodeChronicle)
-    planAidPrompt <- optionalAbsent(value, "planAidPrompt", path)(
+    chronicle <- optional(value, "chronicle", path)(decodeChronicle)
+    planAidPrompt <- optional(value, "planAidPrompt", path)(
       PlanAidProjectionCodec.decodePrompt)
     foundationRaws <- array(value, "foundations", path)
     foundations <- traverse(foundationRaws, s"$path.foundations")(
       decodeFoundation)
-    publicRaws <- default(value, "publicLegacies", path,
-      Vector.empty[ujson.Value])(array)
+    publicRaws <- array(value, "publicLegacies", path)
     publicLegacies <- traverse(publicRaws, s"$path.publicLegacies")(
       WorldProjectionCodec.decodeCard)
-    reliquaryRaws <- default(value, "reliquary", path,
-      Vector.empty[ujson.Value])(array)
+    reliquaryRaws <- array(value, "reliquary", path)
     reliquary <- traverse(reliquaryRaws, s"$path.reliquary")(
       WorldProjectionCodec.decodeCard)
-    publicPreview <- optionalAbsent(value, "publicPreview", path)(
+    publicPreview <- optional(value, "publicPreview", path)(
       decodePublicPreview)
     // Required: a snapshot without it is refused (Chronicle Details
     // design, slice 1).
     chronicleDetails <- optional(value, "chronicleDetails", path)(
       ChronicleDetailsCodec.decode)
   yield GameProjection(game, sequence, phase, active, players, world, pawns,
-    ready, completed, resources, siteResources,
+    ready,
     deckCount, deckTop, boards, oathkeeper, banners,
     banks, tracks, relicDeck, preview,
     walkerDecision, walkerWaiting, viewer,
@@ -215,11 +200,8 @@ object GameProjectionCodec:
   yield FoundationProjection(number, face, name, rulesText)
 
   private def encodeChronicle(value: ChronicleProjection): ujson.Value =
-    val result = ujson.Obj("name" -> value.name,
-      "startingDigest" -> value.startingDigest)
-    value.evolved.foreach(entry =>
-      result("evolved") = ChronicleEntryCodec.encodeValue(entry))
-    result
+    ujson.Obj("name" -> value.name, "startingDigest" -> value.startingDigest,
+      "evolved" -> option(value.evolved)(ChronicleEntryCodec.encodeValue))
 
   private def decodeChronicle(raw: ujson.Value, path: String)
       : Result[ChronicleProjection] = for
@@ -227,7 +209,7 @@ object GameProjectionCodec:
     _ <- exact(row, Set("name", "startingDigest", "evolved"), path)
     name <- string(row, "name", path)
     digest <- string(row, "startingDigest", path)
-    evolved <- optionalAbsent(row, "evolved", path)(
+    evolved <- optional(row, "evolved", path)(
       ChronicleEntryCodec.decodeValue)
   yield ChronicleProjection(name, digest, evolved)
 
@@ -237,24 +219,13 @@ object GameProjectionCodec:
     note <- string(row, "note", path)
   yield StepOfferProjection(note)
 
-  private def decodeResources(raw: ujson.Value, path: String): Result[ActivePlayerResourcesProjection] = for
-    v <- obj(raw, path); _ <- exact(v, Set("favor", "faceUpSecrets", "faceDownSecrets",
-      "committedSecrets", "totalSecrets", "supply"), path)
-    favor <- int(v, "favor", path); up <- int(v, "faceUpSecrets", path)
-    down <- int(v, "faceDownSecrets", path)
-    committed <- int(v, "committedSecrets", path)
-    total <- int(v, "totalSecrets", path); supply <- int(v, "supply", path)
-  yield ActivePlayerResourcesProjection(favor, up, down, committed, total, supply)
-  private def decodeSiteResources(raw: ujson.Value, path: String): Result[CurrentSiteResourcesProjection] = for
-    v <- obj(raw, path); _ <- exact(v, Set("siteId", "favor", "secrets"), path)
-    site <- string(v, "siteId", path); favor <- int(v, "favor", path); secrets <- int(v, "secrets", path)
-  yield CurrentSiteResourcesProjection(site, favor, secrets)
   private def decodeOathkeeper(raw: ujson.Value, path: String): Result[OathkeeperProjection] = for
-    v <- obj(raw, path); _ <- exact(v, Set("goal", "holderPlayerId", "side", "usurperLimited", "winnerPlayerId", "winnerVictoryKind"), path)
+    v <- obj(raw, path); _ <- exact(v, Set("goal", "holderPlayerId", "side",
+      "winnerPlayerId", "winnerVictoryKind"), path)
     goal <- string(v, "goal", path); holder <- optionalString(v, "holderPlayerId", path)
-    side <- string(v, "side", path); limited <- bool(v, "usurperLimited", path)
+    side <- string(v, "side", path)
     winner <- optionalString(v, "winnerPlayerId", path); kind <- optionalString(v, "winnerVictoryKind", path)
-  yield OathkeeperProjection(goal, holder, side, limited, winner, kind)
+  yield OathkeeperProjection(goal, holder, side, winner, kind)
   private def decodeBanner(raw: ujson.Value, path: String): Result[BannerProjection] = for
     v <- obj(raw, path); _ <- exact(v, Set("banner", "face", "holderPlayerId", "resources"), path)
     key <- string(v, "banner", path); face <- string(v, "face", path)

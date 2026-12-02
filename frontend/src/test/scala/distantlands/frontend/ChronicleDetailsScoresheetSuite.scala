@@ -21,8 +21,7 @@ class ChronicleDetailsScoresheetSuite extends munit.FunSuite:
 
   private val seer = CardDetails("L22", "legacy", "Seer",
     suit = Some("arcane"), orientation = Some("face-up"))
-  private val legacyBack = CardDetails("hidden", "legacy", "Facedown legacy",
-    orientation = Some("face-down"), hidden = true)
+  private val legacyBack = TestCards.facedown("legacy")
 
   /** Red, a Chancellor at 3 holding Seer and a legacy the viewer may not
     * know, and Blue, an Exile at 2 holding none, after `games` games in

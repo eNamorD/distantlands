@@ -3,7 +3,6 @@ package distantlands.frontend
 import distantlands.frontend.Dom.{all, one}
 import distantlands.frontend.TestBoardOptions.recording
 import distantlands.frontend.TestSites.quietSite
-import distantlands.model.PlayerColor
 import org.scalajs.dom
 
 /** The world deck and each region's discard are drawn as a card with its
@@ -11,12 +10,11 @@ import org.scalajs.dom
   * badge only: the caption naming the pile sits under the ring.
   */
 class DeckFigureSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+  private val red = TestProjections.redExile
   private val tracks = distantlands.protocol.projection.GameTracksProjection(
     round = 1, visionsDrawn = 0, usurperLimited = false, limiterRound = 4,
     firstPlayerId = "red")
-  private val facedown = CardDetails("hidden", "denizen", "Facedown denizen",
-    orientation = Some("face-down"), hidden = true)
+  private val facedown = TestCards.facedown("denizen")
   private val table = TestProjections.actingProjection(players = Vector(red),
     world = Vector(
       GameRegion("cradle", Vector(quietSite("woods", "Deep Woods"))),
@@ -32,11 +30,12 @@ class DeckFigureSuite extends munit.FunSuite:
   private def region(root: dom.Element, label: String): dom.Element =
     one(root, s"""section.region[aria-label="$label"]""")
 
-  test("a region's discard sits in its header, after the region's name"):
+  test("a region's discard sits in its header, after the region's name " +
+      "and the costs the mat prints under it"):
     val header = one(region(WorldBoardRenderer.world(table, BoardOptions.none),
       "Hinterland"), ":scope > .region-header")
     assertEquals(all(header, ":scope > *").map(_.classList.item(0)),
-      Vector("region-label", "deck-figure"))
+      Vector("region-label", "travel-costs", "search-cost", "deck-figure"))
     assertEquals(one(header, ".deck-caption").textContent, "Discard")
 
   test("the world deck and the relic deck stand in the Cradle's foot"):

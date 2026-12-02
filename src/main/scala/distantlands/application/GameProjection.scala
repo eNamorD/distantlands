@@ -3,8 +3,9 @@ package distantlands.application
 import distantlands.application.chronicle.ChronicleEntries
 import distantlands.catalog.ExecutableCatalog
 import distantlands.model.OathState.{NoGame, Ready}
-import distantlands.gameplay.{OathRules, PlayerSecretSummary}
+import distantlands.gameplay.OathRules
 import distantlands.gameplay.powerresolver.PhasePowers
+import distantlands.gameplay.walker.WalkerPowers
 import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.powers.{ConsentPowers, PhasePowerCatalog,
   WalkerPowerCatalog}
@@ -13,35 +14,41 @@ import distantlands.protocol.projection._
 
 /** Assembles a player-scoped projection from authoritative state. */
 final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
-    entries: ChronicleEntries = ChronicleEntries()):
+    walkerPowerCatalog: Option[WalkerPowers] = None):
   def this(catalog: ExecutableCatalog) =
     this(catalog, PhasePowerCatalog.default)
 
-  private val presentation = new GamePresentationProjector(catalog)
+  private val entries = ChronicleEntries()
+  private val walkerCatalog: WalkerPowers =
+    walkerPowerCatalog.getOrElse(WalkerPowerCatalog.default(catalog))
+  private val presentation =
+    new GamePresentationProjector(catalog, walkerCatalog)
   // One row module for the three projectors that label an option, so a
   // row is worded once.
   private val rows = new DecisionOptionRows(catalog, presentation,
     ConsentPowers.default)
   private val walkerDecisions = new WalkerDecisionProjector(catalog,
-    presentation, WalkerPowerCatalog.default(catalog),
+    presentation, walkerCatalog,
     WalkerDecisionProjector.declaredTree, phasePowers, rows)
   private val pendingProjector =
     new PendingProjector(presentation, walkerDecisions)
   private val consent = new ConsentProjector(presentation, walkerDecisions,
     rows, ConsentPowers.default)
   private val aid = new PlanAidProjector(new OathRules(catalog,
-    walkerPowerCatalog = WalkerPowerCatalog.default(catalog),
+    walkerPowerCatalog = walkerCatalog,
     phasePowerCatalog = phasePowers), rows)
 
-  private val logs = new gamelog.GameLogProjector(catalog, presentation)
+  private val logs = new gamelog.GameLogFormatter(catalog, presentation)
 
-  /** The log page after `after` for `viewer`; `None` when `after` is past
-    * the journal's end. */
-  /** The log from `after` as `viewer` reads it; no viewer reads the public
-    * lines alone. */
+  /** The log page `viewer` reads after `after`: the whole prefix formatted
+    * for that seat, then every entry at or after `after` (game log design,
+    * "Routes" and "Cost"); `None` when `after` is past the journal's end.
+    * No viewer reads the public lines alone. */
   def logPage(gameId: String, history: GameHistory, after: Long,
       viewer: Option[PlayerId]): Option[LogPage] =
-    logs.page(gameId, history, after, viewer)
+    Option.when(after >= 0 && after <= history.nextSequence)(LogPage(
+      gameId, after, history.nextSequence,
+      logs.format(history.steps, viewer).filter(_.sequence >= after)))
 
   def project(gameId: String, loaded: LoadedGame,
       requestingPlayer: PlayerId): GameProjection =
@@ -54,7 +61,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
       requestingPlayer: Option[PlayerId]): GameProjection = loaded.state match
     case NoGame => GameProjection(gameId, loaded.nextSequence, "not-started", None,
       Vector.empty, Vector.empty, Vector.empty,
-      ready = false, completed = false)
+      ready = false)
     case Ready(ready) =>
       val context = ScopedProjectionContext(ready, requestingPlayer)
       val waiting = ready.consent.pending
@@ -70,8 +77,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
         context).copy(
         undo = if withdraws then
             Some(StepOfferProjection(ConsentProjector.withdrawNote))
-          else if walked then offer(loaded.undo, requestingPlayer, "Undo")
-          else if waiting.nonEmpty then None
+          else if waiting.nonEmpty && !walked then None
           else offer(loaded.undo, requestingPlayer, "Undo"),
         redo = if waiting.nonEmpty then None
           else offer(loaded.redo, requestingPlayer, "Redo"),
@@ -89,9 +95,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
   private def readyProjection(gameId: String, sequence: Long,
       context: ScopedProjectionContext): GameProjection =
     val current = context.current
-    val active = context.active
     val pending = pendingProjector.project(context)
-    val site = context.activeSite
 
     GameProjection(
       gameId, sequence, pending.phase, Some(current.turn.activePlayer.value),
@@ -99,18 +103,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
       presentation.readyWorld(context.ready, context.viewer),
       current.players.flatMap(player => player.pawnSite.map(site =>
         PawnLocationProjection(player.player.value, site.value))),
-      ready = true, completed = true,
-      activePlayerResources = Some({
-        val secrets = PlayerSecretSummary.derive(context.ready, active.player)
-          .fold(error => throw new IllegalStateException(error), identity)
-        ActivePlayerResourcesProjection(
-        active.board.favor, active.board.faceUpSecrets,
-        active.board.faceDownSecrets, secrets.committed, secrets.totalSecrets,
-        active.board.supply.supply)
-      }),
-      currentSiteResources = active.pawnSite.flatMap(siteId => site.map(state =>
-        CurrentSiteResourcesProjection(siteId.value, state.tokens.favor,
-          state.tokens.secrets))),
+      ready = true,
       worldDeckCount = current.commonCards.worldDeck.size,
       worldDeckTopCardKind = current.commonCards.worldDeck.headOption
         .map(presentation.cardKind),
@@ -120,7 +113,7 @@ final class GameProjector(catalog: ExecutableCatalog, phasePowers: PhasePowers,
         current.title.holder.map(_.value), current.title.side match {
           case TitleSide.Oathkeeper => "oathkeeper"
           case TitleSide.Usurper => "usurper"
-        }, current.tracks.usurperLimited, current.result.map(_.winner.value),
+        }, current.result.map(_.winner.value),
         current.result.map(_.kind.key))),
       banners = presentation.banners(context.ready).filter(_.holderPlayerId.isEmpty),
       favorBanks = Suit.all.map(suit => FavorBankProjection(suit.key,

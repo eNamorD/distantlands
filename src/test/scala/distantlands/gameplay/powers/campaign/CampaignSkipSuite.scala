@@ -17,7 +17,6 @@ class CampaignSkipSuite extends munit.FunSuite:
     * it moves a warband. */
   private object OffersSkipAtCampaignStart extends ContributingPower:
     val id: PowerId = PowerId("test.offers-skip")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.CampaignBeforeTargets -> Vector(Transform((_, children) =>
         BuildOps((_, _) => Right(Vector[CoreOperation](

@@ -80,7 +80,7 @@ class InsomniaSuite extends munit.FunSuite:
     assert(!PhasePowerHarness.menuPowers(catalog, ready, p1,
         PhasePowerCatalog.default, WalkerPowers.empty)
       .exists(_.power.id == Insomnia.id))
-    assertEquals(AdviserLimit.of(catalog, ready, p1), AdviserLimit.Default)
+    assertEquals(AdviserLimit.of(ready, p1), AdviserLimit.Default)
 
   test("its holder may have only two advisers: a third faceup adviser " +
       "replaces one, and the locked Insomnia cannot go"):
@@ -91,7 +91,7 @@ class InsomniaSuite extends munit.FunSuite:
       Vector(Some(landWarden)))
     assertEquals(faceup.filterNot(_.available).map(PlacementPicks.replaces),
       Vector(Some(insomnia)))
-    assertEquals(AdviserLimit.of(catalog, ready, p1), Insomnia.HolderLimit)
+    assertEquals(AdviserLimit.of(ready, p1), Insomnia.HolderLimit)
 
   test("playing Insomnia faceup needs room under its own limit"):
     // Two advisers and a third would fit the default limit of three.
@@ -110,6 +110,6 @@ class InsomniaSuite extends munit.FunSuite:
     val ready = Table.start.hand(p1, homesteaders).pawn(p1, AncientCitySite)
       .denizen(newsFromAfar, at = AncientCitySite).adviser(p1, tongue)
       .adviser(p1, insomnia).peoplesFavor(Some(p1), 1).ready
-    assertEquals(AdviserLimit.of(catalog, ready, p1), 2)
+    assertEquals(AdviserLimit.of(ready, p1), 2)
     assert(placementOptions(ready, homesteaders).exists(option =>
       PlacementPicks.replaces(option).contains(newsFromAfar)))

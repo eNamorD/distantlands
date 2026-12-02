@@ -1,5 +1,6 @@
 package distantlands.gameplay.phases.wake
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
 import distantlands.gameplay.operations.PowerUseRules
 import distantlands.gameplay.phases.PhasePowerProcedure
@@ -62,8 +63,7 @@ object ForcedWakeProcedure:
   def build(powers: PhasePowers)(catalog: ExecutableCatalog,
       ready: ReadyGame, player: PlayerId, args: Vector[DecisionOptionRef])
       : Either[OathViolation, Operation] = for
-    _ <- Either.cond(args.isEmpty, (), OathViolation.InvalidEventOrder(
-      "the forced Wake step selects nothing"))
+    _ <- ProcedureStart.noSelection("the forced Wake step", args)
     found = due(catalog, ready, player, powers)
     _ <- Either.cond(found.nonEmpty, (), OathViolation.InvalidEventOrder(
       "no forced Wake power is due"))

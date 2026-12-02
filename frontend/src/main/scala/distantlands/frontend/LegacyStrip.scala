@@ -2,6 +2,7 @@ package distantlands.frontend
 
 import org.scalajs.dom
 import ServerUiSupport.{element, text}
+import CardInspection.Request
 
 /** Legacies on the table (Legacies design, slice 5): each player area's
   * strip, a row of its own below the cards in play (implementation ruling
@@ -69,5 +70,5 @@ private[frontend] object LegacyStrip:
         node.appendChild(RulesTextRenderer.glyph(s"suit-$suit")))
       node.appendChild(text("span", "legacy-chip-name", card.name))
       if dormant then node.appendChild(text("span", "legacy-dormant", "Dormant"))
-      node.onclick = _ => CardInspection.open(card, node)
+      node.onclick = _ => CardInspection.open(Request.Card(card, node))
     node

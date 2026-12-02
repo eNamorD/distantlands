@@ -339,24 +339,14 @@ object WalkerProcedureRegistry:
     TriggeredProcedureRef.ChronicleFinish ->
       Entry.withoutStartGates(ChronicleFinishProcedure.build))
 
-  /** Rejects start selections handed to an action that makes none.
-    *
-    * Silently ignoring them would let a client attach a Travel destination to
-    * a Recover and have the command succeed as though it had not.
-    */
-  private def noStartArgs(action: ActionRef, args: Vector[DecisionOptionRef])
-      : Either[OathViolation, Unit] = Either.cond(args.isEmpty, (),
-    OathViolation.InvalidEventOrder(
-      s"walker procedure ${action.key} takes no start selection, got " +
-        args.map(_.kind).mkString(", ")))
-
   /** `build`, for an action that makes no start selection, as a `Builder`
     * that rejects one. */
   private def withoutStartArgs(action: ActionRef,
       build: (ExecutableCatalog, ReadyGame, PlayerId)
         => Either[OathViolation, Operation]): Builder =
     (catalog, state, actor, args) =>
-      noStartArgs(action, args).flatMap(_ => build(catalog, state, actor))
+      ProcedureStart.noSelection(action.key, args)
+        .flatMap(_ => build(catalog, state, actor))
 
   /** Builds `procedure`'s tree for a fresh start: its start gates run.
     *
@@ -480,29 +470,26 @@ object WalkerProcedureRegistry:
     * `WalkerDecisionProjector` reads this instead of naming a procedure.
     */
   def rollFeedback(procedure: ProcedureRef, catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId, decisionId: String,
-      registrations: Map[ProcedureRef, Entry] = entries)
+      ready: ReadyGame, actor: PlayerId, decisionId: String)
       : Option[WalkerRollFeedback] =
-    registrations.get(procedure).flatMap(_.rollFeedback(catalog, ready, actor,
+    entries.get(procedure).flatMap(_.rollFeedback(catalog, ready, actor,
       decisionId)).orElse(RerollChoice.poolOf(decisionId)
         .map(WalkerRollFeedback(_)))
 
-  /** The facts `procedure` shows beside its parked `decisionId`; empty when
-    * it declares none or is not registered. */
   /** The extra lines under `option` of the parked decision `decisionId`
     * (`Entry.optionHints`). */
   def optionHints(procedure: ProcedureRef, catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, decisionId: String,
-      answered: Vector[Answered], option: DecisionOptionRef,
-      registrations: Map[ProcedureRef, Entry] = entries): Vector[String] =
-    registrations.get(procedure).fold(Vector.empty)(_.optionHints(catalog,
+      answered: Vector[Answered], option: DecisionOptionRef): Vector[String] =
+    entries.get(procedure).fold(Vector.empty)(_.optionHints(catalog,
       ready, actor, decisionId, answered, option))
 
+  /** The facts `procedure` shows beside its parked `decisionId`; empty when
+    * it declares none or is not registered. */
   def status(procedure: ProcedureRef, catalog: ExecutableCatalog,
-      ready: ReadyGame, actor: PlayerId, decisionId: String,
-      registrations: Map[ProcedureRef, Entry] = entries)
+      ready: ReadyGame, actor: PlayerId, decisionId: String)
       : Vector[WalkerStatusLine] =
-    registrations.get(procedure).fold(Vector.empty)(_.status(catalog, ready,
+    entries.get(procedure).fold(Vector.empty)(_.status(catalog, ready,
       actor, decisionId))
 
   /** `procedure`'s modifier-selection [[distantlands.model.PowerWindow]], or `None` when it
@@ -516,10 +503,6 @@ object WalkerProcedureRegistry:
       registrations: Map[ProcedureRef, Entry] = entries)
       : Either[OathViolation, Option[PowerWindow]] =
     lookup(procedure, registrations).map(_.modifierWindow)
-
-  /** Whether `procedure` runs on the generic walker at all. */
-  def isRegistered(procedure: ProcedureRef): Boolean =
-    lookup(procedure, entries).isRight
 
   /** Whether `procedure` opts in to the playable-option gate (see `Entry`). */
   def requiresPlayableOption(procedure: ProcedureRef): Boolean =
@@ -556,8 +539,7 @@ object WalkerProcedureRegistry:
   /** The start facts `procedure` derives at a fresh start, empty for one that
     * declares none. */
   def startFacts(procedure: ProcedureRef, catalog: ExecutableCatalog,
-      state: ReadyGame, actor: PlayerId,
-      walkerPowers: WalkerPowers = WalkerPowers.empty)
+      state: ReadyGame, actor: PlayerId, walkerPowers: WalkerPowers)
       : Vector[DecisionOptionRef] =
     lookup(procedure, entries, PhasePowers.empty, walkerPowers).toOption.fold(Vector.empty)(
       _.startFacts(catalog, state, actor))

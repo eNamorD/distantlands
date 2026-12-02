@@ -49,8 +49,7 @@ object NegotiationDeal:
     * start reads it once and stores it ([[NegotiationStartFacts]]).
     */
   def eligible(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
-      restrictions: Vector[PowerUseRestriction] = Vector.empty)
-      : Vector[PlayerId] =
+      restrictions: Vector[PowerUseRestriction]): Vector[PlayerId] =
     val current = state.game.current
     val site = current.pawnSite(actor)
     current.players.map(_.player).filter(other => other != actor &&
@@ -97,7 +96,7 @@ object NegotiationDeal:
     * adviser limit or short of warbands for a site). */
   def snapshot(catalog: ExecutableCatalog, state: ReadyGame, deal: DealState,
       rules: DealRules, limits: AdviserLimits): DecisionQuery.Negotiate =
-    val over = overAdviserLimit(catalog, state, deal, limits)
+    val over = overAdviserLimit(state, deal, limits)
     val short = NegotiationSites.shortOfWarbands(state, deal)
     DecisionQuery.Negotiate(deal.participants, deal.terms, deal.accepted,
       deal.participants.map(author => author ->
@@ -116,10 +115,12 @@ object NegotiationDeal:
     val player = state.game.current.player(author).get
     val exiles = offerable(state, author, participants)
     val ignored = Citizenship.ignored(state)
-    val adviserRecipients = rules.adviserRecipients(author, participants)
-    val siteRecipients = rules.siteRecipients(author, participants)
+    val adviserRecipients =
+      rules.recipients(TermKind.Adviser, author, participants)
+    val siteRecipients = rules.recipients(TermKind.Site, author, participants)
       .filter(NegotiationSites.mayReceive(state, author, _))
-    val secretRecipients = rules.secretRecipients(author, participants)
+    val secretRecipients =
+      rules.recipients(TermKind.Secret, author, participants)
     NegotiationBounds(participants.filter(_ != author),
       SpendableFavor.of(state, author),
       player.relics.map(_.id), disclosable(state, player),
@@ -160,8 +161,8 @@ object NegotiationDeal:
     * moved card that changes a limit counts. Only a player who gives or
     * receives an adviser is judged. A move that no longer applies (its
     * author gave the card away) is left out; settlement refuses it. */
-  def overAdviserLimit(catalog: ExecutableCatalog, state: ReadyGame,
-      deal: DealState, limits: AdviserLimits): Vector[PlayerId] =
+  def overAdviserLimit(state: ReadyGame, deal: DealState,
+      limits: AdviserLimits): Vector[PlayerId] =
     val moves = adviserMoves(deal)
     val touched = moves.flatMap((from, to, _) => Vector(from, to)).toSet
     if touched.isEmpty then Vector.empty
@@ -170,7 +171,7 @@ object NegotiationDeal:
       val after = moves.foldLeft(state)((now, move) =>
         executor.execute(now, adviserGive.tupled(move)).getOrElse(now))
       deal.participants.filter(player => touched(player) &&
-        limits.exceeded(catalog, after, player))
+        limits.exceeded(after, player))
 
   /** Every adviser the deal moves: giver, recipient, card. */
   private def adviserMoves(deal: DealState)

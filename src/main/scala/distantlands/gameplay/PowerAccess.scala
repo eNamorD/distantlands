@@ -142,7 +142,6 @@ private[gameplay] object PowerAccess:
       case RuleSourceRef.Legacy(lineage, _) =>
         ready.game.current.player(actor)
           .exists(_.lineage == lineage) && face == RuleSourceFace.Active
-      case _ => false
 
   /** Where `card` is, if `actor` may use it. A site card or edifice at a
     * usable site is `AtSite`: a site whose cards the actor uses as a ruler

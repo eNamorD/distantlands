@@ -66,8 +66,8 @@ class TrustedSeatRoutesSuite extends munit.FunSuite:
     val bare = new GameProjector(catalog).project("trusted",
       present(accepted(service.load("trusted")), "the trusted game"), p2)
     assertEquals(bare.viewerPlayerId, None)
-    assert(!distantlands.protocol.projection.GameProjectionCodec.encode(bare)
-      .contains("viewerPlayerId"))
+    assertEquals(ujson.read(distantlands.protocol.projection
+      .GameProjectionCodec.encode(bare))("viewerPlayerId"), ujson.Null)
     assert(accepted(gateway.load("trusted", p2Seat)).walkerDecision.nonEmpty)
     assert(accepted(gateway.load("trusted", p3Seat)).walkerDecision.isEmpty)
 

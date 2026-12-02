@@ -2,6 +2,7 @@ package distantlands.frontend
 
 import org.scalajs.dom
 import ServerUiSupport.{button, element, text}
+import CardInspection.Request
 
 /** The parked board decision drawn onto the table (board decisions design,
   * "BoardOptions"). A renderer hands each element it draws the option keys
@@ -61,7 +62,7 @@ private[frontend] final class BoardOptions(views: Map[String, OptionView],
       keys: Vector[String],
       open: Option[dom.html.Element => Unit] = None): dom.Element =
     control(face, keys, Option.unless(details.hidden)(
-      details.name -> open.getOrElse(CardInspection.open(details, _))))
+      details.name -> open.getOrElse(origin => CardInspection.open(Request.Card(details, origin)))))
 
   private def mark(target: dom.Element, found: OptionView): Unit =
     val key = BoardOptionViews.home(found.option)

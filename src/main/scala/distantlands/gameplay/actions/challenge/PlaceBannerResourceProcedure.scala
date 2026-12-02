@@ -1,7 +1,8 @@
 package distantlands.gameplay.actions.challenge
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.{BannerRules, ProcedureNotes}
 import distantlands.model._
 
@@ -12,6 +13,8 @@ import distantlands.model._
 object PlaceBannerResourceProcedure:
   val bannerDecisionId: String = "place-banner-resource.banner"
   val amountDecisionId: String = "place-banner-resource.amount"
+  /** The banner the resources go on. */
+  private val placedOn = AskOne(bannerDecisionId, OptionKind.banner)
 
   private val notes = NoteSet(ProcedureNotes.id(ActionRef.PlaceBannerResource))
   /** "Placed 1 favor on People's Favor". */
@@ -33,14 +36,15 @@ object PlaceBannerResourceProcedure:
 
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] = for
-    _ <- noStartArgs(args)
+    _ <- ProcedureStart.noSelection(ActionRef.PlaceBannerResource.key, args)
     _ <- Either.cond(heldBanners(state, actor).nonEmpty, (),
       OathViolation.NoPlayableOption(ActionRef.PlaceBannerResource.key))
   yield tree(actor)
 
   def rebuild(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
-    noStartArgs(args).map(_ => tree(actor))
+    ProcedureStart.noSelection(ActionRef.PlaceBannerResource.key, args)
+      .map(_ => tree(actor))
 
   /** Banners the actor holds and could put at least one resource on. */
   def heldBanners(state: ReadyGame, actor: PlayerId): Vector[Banner] =
@@ -49,26 +53,19 @@ object PlaceBannerResourceProcedure:
       Banner.all.filter(banner => BannerRules.holder(current, banner)
         .contains(actor) && BannerRules.playerResources(state, player, banner) > 0))
 
-  private def noStartArgs(args: Vector[DecisionOptionRef])
-      : Either[OathViolation, Unit] = Either.cond(args.isEmpty, (),
-    OathViolation.InvalidEventOrder(
-      s"walker procedure ${ActionRef.PlaceBannerResource.key} takes no start " +
-        s"selection, got ${args.map(_.kind).mkString(", ")}"))
-
   private def tree(actor: PlayerId): Operation = Sequence(Vector[Operation](
-    Branch((ready, _) => Vector(Decide(bannerDecisionId, actor,
-      DecisionQuery.ChooseOne(heldBanners(ready, actor).map(banner =>
-        DecisionOption.Banner(DecisionOptionRef.Banner(banner))),
-        heading = Some("Choose a banner to place favor or secrets on")),
-      window = Some(PowerWindow.PlaceBannerResourceBannerSelection)))),
-    Branch((ready, pending) => bannerOf(pending).toVector.map(banner =>
-      amountDecision(ready, actor, banner))),
+    Branch((ready, _) => Vector(placedOn.ask(actor, heldBanners(ready, actor))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Choose a banner to place favor or secrets on")))
+      .copy(window = Some(PowerWindow.PlaceBannerResourceBannerSelection)))),
+    Branch((ready, pending) => placedOn.chosen(pending.answered).toVector
+      .map(banner => amountDecision(ready, actor, banner))),
     Branch((_, pending) => placement(actor, pending))),
     Some(PowerWindow.PlaceBannerResourceEligibility))
 
   private def placement(actor: PlayerId, pending: PendingTree): Vector[Operation] =
     (for
-      banner <- bannerOf(pending)
+      banner <- placedOn.chosen(pending.answered)
       amount <- amountOf(pending)
     yield Vector[Operation](Sequence(Vector[Operation](Move(banner match {
       case Banner.PeoplesFavor => Piece.Favor(amount)
@@ -110,11 +107,6 @@ object PlaceBannerResourceProcedure:
       math.max(1, own), Some(amountHeading(banner)),
       s"Place ${BannerRules.resourceName(banner)}"),
       window = Some(PowerWindow.PlaceBannerResourceAmountSelection))
-
-  private def bannerOf(pending: PendingTree): Option[Banner] =
-    pending.answered.collectFirst:
-      case Answered(`bannerDecisionId`, DecisionAnswer.ChooseOneAnswer(
-          DecisionOptionRef.Banner(banner)), _) => banner
 
   private def amountOf(pending: PendingTree): Option[Int] =
     pending.answered.collectFirst:

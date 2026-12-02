@@ -172,7 +172,7 @@ class StylesheetArtReviewSuite extends StylesheetText:
   test("a site's image covers its box, and its name band stands at the " +
       "face's foot"):
     assert(rule(".site-face > .art").contains("object-fit: cover"))
-    assert(rule(".mat-board .site-name")
+    assert(rule(".mat-board .site-name-band")
       .contains("bottom: var(--face-bottom, 0)"))
 
   /** A bank's parts take their size from the mat, not from the text

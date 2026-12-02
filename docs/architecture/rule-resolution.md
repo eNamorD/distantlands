@@ -12,11 +12,10 @@ and [automatic power consent](../superpowers/specs/2026-10/2026-10-15-automatic-
 
 ## Sources and access
 
-`RuleSourceIndex.enumerate` lists the factual sources in a `ReadyGame`: site
-cards and edifice faces, advisers, relics, banners, Foundations, legacies and
-game rules. Each `IndexedRuleSource` carries a stable `RuleSourceRef` and the
-power ids printed on it. `CatalogHandlerInventory.handlerIds` is the full
-power id vocabulary of a catalog.
+`RuleSourceIndex.enumerate` lists the factual sources in a `ReadyGame`: sites,
+site cards and edifice faces, advisers, relics, banners, Foundations and legacies. Each
+`IndexedRuleSource` carries the `RuleSourceRef` saying where it sits and the
+power ids printed on it.
 
 `PowerAccess` is the rulebook's access rule. A player may use a power on a
 card at their pawn's site, at a site they rule, or in their play area. A
@@ -56,8 +55,11 @@ A tree node may carry a `PowerWindow`. When the walker reaches the node,
    and rerolls, which its host shows as withheld.
 4. Powers that another power `ignores` are dropped.
 5. The rest are ordered by their earliest `FoldPhase`, then by
-   `ContributingPower.sortKey`: priority, the source's stable key, then the
-   power id.
+   `ContributingPower.sortKey`: priority, then the power id. A power names
+   no source of its own (one power object serves its card wherever the card
+   is), so the id breaks ties; its prefix puts banner powers first and site
+   powers after the card powers (`banner.` sorts before `denizen.` to
+   `rule.`, and `site.` after them).
 
 `PowerCtx` is what a contribution reads: the `catalog` the walk runs
 (`WalkerPowers.catalog`, for a power that looks other cards up), `state`,

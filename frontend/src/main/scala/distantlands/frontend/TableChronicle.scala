@@ -4,7 +4,7 @@ import distantlands.protocol.ChronicleEntry
 import distantlands.protocol.projection.ChronicleProjection
 import org.scalajs.dom
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import ServerUiSupport.{button, element, text, textField}
+import ServerUiSupport.{button, element, statusLine, text, textField}
 
 /** The table's Chronicle section (Chronicle browsing design, "Automatic
   * save"): the game's Chronicle name, and once the Chronicle Phase has
@@ -36,7 +36,7 @@ private[frontend] final class TableChronicle(mount: dom.Element,
         .foreach(evolved => save(evolved, value.startingDigest))
       val node = element("section", "table-chronicle")
       node.setAttribute("aria-label", "Chronicle")
-      node.appendChild(text("p", "table-chronicle-name",
+      node.appendChild(text("p", "",
         s"Chronicle: ${value.name}"))
       value.evolved.foreach { evolved =>
         if note.nonEmpty then
@@ -71,8 +71,7 @@ private[frontend] final class TableChronicle(mount: dom.Element,
 
   private def exportControls(evolved: ChronicleEntry): dom.Element =
     exports.filter(_._1 == evolved.digest).map(_._2).getOrElse {
-      val controls = ChronicleTransfer.exportControls(Some(evolved), client,
-        files)
+      val controls = ChronicleTransfer.exportControls(evolved, client, files)
       exports = Some(evolved.digest -> controls)
       controls
     }
@@ -113,8 +112,7 @@ private[frontend] final class TableChronicle(mount: dom.Element,
       "under a new name, or overwrite the saved one."))
     val field = textField("chronicle-save-name", "New Chronicle name",
       kept.uniqueName(existing.name))
-    val status = text("p", "status chronicle-save-status", "")
-    status.setAttribute("role", "status")
+    val status = statusLine("chronicle-save-status")
     val saveNew = button("Save under new name", "chronicle-save-new")
     val overwrite = button("Overwrite", "chronicle-overwrite")
 

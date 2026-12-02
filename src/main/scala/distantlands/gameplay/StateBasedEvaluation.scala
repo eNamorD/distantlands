@@ -262,10 +262,7 @@ object StateBasedEvaluation:
             WarExhaustionResolved(player, VictoryKind.Oathkeeper, Vector.empty, Vector.empty))) match
             case Some(value) => Right(ExactWar(value))
             case None =>
-              val players = current.players.map(_.player)
-              val i = players.indexOf(first)
-              val candidates = players.drop(i) ++ players.take(i)
-              Right(LeftRandom(candidates))
+              Right(LeftRandom(TurnOrder.from(ready, first)))
 
   private def update(state: OathState)(f: CurrentGameState => CurrentGameState) = state match
     case Ready(ready) => Right(Ready(ready.copy(game = ready.game.copy(

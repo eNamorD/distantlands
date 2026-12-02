@@ -23,8 +23,6 @@ private[frontend] object TrustedHostUi:
   val MinPlayers = 2
   val MaxPlayers = 6
 
-  def defaultPlayerId(color: PlayerColor): String = name(color)
-
   /** "Chronicle 2026-10-29", today's date: the name field's default. */
   def defaultChronicleName(): String =
     "Chronicle " + ChronicleText.localDate(new js.Date().toISOString())
@@ -119,8 +117,7 @@ private[frontend] object TrustedHostUi:
     val list = element("ol", "host-players")
     list.setAttribute("aria-label", "Players")
     form.appendChild(list)
-    val status = text("p", "status", "")
-    status.setAttribute("role", "status")
+    val status = statusLine("")
     var rows = Vector.empty[PlayerRow]
 
     val adder = element("div", "add-player")
@@ -132,7 +129,7 @@ private[frontend] object TrustedHostUi:
     menu.setAttribute("role", "listbox")
     menu.setAttribute("aria-label", "Player color")
     menu.setAttribute("hidden", "")
-    val limit = text("span", "add-player-limit", "")
+    val limit = element("span", "add-player-limit")
     adder.appendChild(toggle)
     adder.appendChild(menu)
     adder.appendChild(limit)
@@ -140,8 +137,8 @@ private[frontend] object TrustedHostUi:
 
     def taken: Set[PlayerColor] = rows.map(_.color).toSet
     def options: Vector[dom.html.Button] =
-      val found = menu.querySelectorAll("button")
-      (0 until found.length).toVector.map(found(_).asInstanceOf[dom.html.Button])
+      menu.querySelectorAll("button").toVector
+        .map(_.asInstanceOf[dom.html.Button])
     def closeMenu(): Unit =
       menu.setAttribute("hidden", "")
       toggle.setAttribute("aria-expanded", "false")
@@ -176,7 +173,7 @@ private[frontend] object TrustedHostUi:
       val input = dom.document.createElement("input").asInstanceOf[dom.html.Input]
       input.className = "host-player-id"
       input.setAttribute("aria-label", s"${label(color)} player ID")
-      input.value = defaultPlayerId(color)
+      input.value = name(color)
       input.required = true
       // An ID is kept as typed, so a phone must not capitalize or correct it.
       input.setAttribute("autocapitalize", "none")
@@ -249,7 +246,7 @@ private[frontend] object TrustedHostUi:
         .foreach { result =>
           creating = false
           val decoded = result.left.map(_.message).flatMap { response =>
-            if response.status >= 200 && response.status < 300 then
+            if response.ok then
               TrustedGameCreateResponseCodec.decode(response.body).left.map(error =>
                 GameClientFailure.DecodeFailure(error.path, error.message).message)
             // The generic reading of a 409 is a stale table position; here it

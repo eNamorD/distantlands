@@ -10,7 +10,8 @@ import distantlands.gameplay.powers.legacies.TheMouthCard
 import distantlands.gameplay.powers.legacies.{GoldenKeyCard,
   LegacyActionFixture, RuthlessCard}
 import distantlands.gameplay.phases.{PhaseMenu, PhasePowerProcedure}
-import distantlands.gameplay.powerresolver.{PhasePower, PhasePowers}
+import distantlands.gameplay.powerresolver.{PhasePower, PhasePowers,
+  QueuedStarts}
 import distantlands.gameplay.setup.FirstGameSetupFixture._
 import distantlands.gameplay.walker.{ParkedDecisionAssertions, WalkerPowers}
 import distantlands.model._
@@ -93,10 +94,12 @@ class PhasePowerSuite extends munit.FunSuite:
       .ready
     val power = TestPower(powerId, PowerTiming.Wake)
     val secondSource = DecisionOptionRef.Denizen(second)
-    assertEquals(PhasePowerProcedure.check(twice, state, p1, power, source),
+    assertEquals(PhasePowerProcedure.check(twice, state, p1, power, source,
+      Vector.empty, QueuedStarts.unchecked),
       Left(OathViolation.PowerAlreadyUsed(usedFromFirst)))
     assertEquals(PhasePowerProcedure.check(twice, state, p1, power,
-      secondSource), Right(PowerSourceRef.Card(second)))
+      secondSource, Vector.empty, QueuedStarts.unchecked),
+      Right(PowerSourceRef.Card(second)))
     assertEquals(PhasePowerHarness.menuPowers(twice, state, p1,
       PhasePowers(Vector(power)), WalkerPowers.empty).map(_.ref),
       Vector(secondSource))

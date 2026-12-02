@@ -102,8 +102,7 @@ case object Pilgrimage extends WhenPlayedPower:
   private def draw(ready: ReadyGame, pilgrims: Vector[DenizenId],
       region: Region, actor: PlayerId): Vector[Operation] =
     val sent = pilgrims.count(ready.game.campaign.dispossessed.contains)
-    val card = PowerSourceRef.Card(cardId)
-    if sent == 0 then Vector(Note(id, _ => Some(none(card))))
+    if sent == 0 then Vector(Note(id, _ => Some(none(cardSource))))
     else Vector(
       DispossessedDraws.shuffle,
       BuildOps((now, _) => Right(DispossessedDraws.toPile(now, region, sent,
@@ -115,7 +114,7 @@ case object Pilgrimage extends WhenPlayedPower:
           val peek = Peek(actor, drawn, Location.RegionalDiscard(region))
           Vector(Defer(drawnKey, Vector(peek)), peek)
       })),
-      Note(id, _ => Some(used(card, NoteArg.Number(sent),
+      Note(id, _ => Some(used(cardSource, NoteArg.Number(sent),
         NoteArg.Number(sent))), covers = true))
 
   /** The drawn cards, top first, read from the held peeks. With nothing

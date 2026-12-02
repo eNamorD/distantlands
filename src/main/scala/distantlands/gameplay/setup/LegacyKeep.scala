@@ -1,8 +1,9 @@
 package distantlands.gameplay.setup
 
+import distantlands.gameplay.AskOne
 import distantlands.gameplay.actions.ProcedureNotes
 import distantlands.gameplay.powerresolver.Deferred
-import distantlands.gameplay.powers.{LegacyDraws, PowerAnswers}
+import distantlands.gameplay.powers.LegacyDraws
 import distantlands.gameplay.setup.legacies.{Matchmaker, MatchmakerCard,
   SetupLegacyRules}
 import distantlands.model._
@@ -123,4 +124,4 @@ object LegacyKeep:
             .map(id => Move(Piece.Card(id),
               PositionedLocation(Location.Hand(keeper)),
               PositionedLocation.legacyDeckBottom))
-        }.toRight(PowerAnswers.missing(decisionId))
+        }.toRight(AskOne.missing(decisionId))

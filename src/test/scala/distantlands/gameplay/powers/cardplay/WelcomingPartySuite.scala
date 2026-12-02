@@ -100,7 +100,7 @@ class WelcomingPartySuite extends munit.FunSuite:
     val vision = CardPlayedFaceup(VisionRules.Faith, actor,
       RuleSourceRef.Adviser(actor, VisionRules.Faith))
     val ctx = PowerCtx(catalog, Table.start.denizen(party, at = home).ready,
-      actor, power.source,
+      actor,
       PowerWindow.ActionCardPlayedFaceup, Vector.empty, vision,
       Some(ActionRef.Search))
     assert(!power.applicable(ctx))

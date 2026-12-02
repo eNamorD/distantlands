@@ -15,7 +15,6 @@ object OptionRestrictionSuite:
   final case class TestOptionRestrictionPower(id: PowerId, hook: PowerWindow,
       fn: (PowerCtx, DecisionOptionRef) => Option[OathViolation])
       extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] =
       Map(hook -> Vector(OptionRestriction(fn)))
 

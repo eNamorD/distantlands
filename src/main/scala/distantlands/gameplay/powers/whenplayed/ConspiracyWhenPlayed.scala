@@ -36,7 +36,6 @@ import distantlands.model._
   */
 case object ConspiracyWhenPlayed extends ContributingPower:
   val id: PowerId = PowerId("vision.conspiracy")
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   val decisionId: String = "cardplay.conspiracy.target"
 
   override def applicable(ctx: PowerCtx): Boolean = ctx.operation match

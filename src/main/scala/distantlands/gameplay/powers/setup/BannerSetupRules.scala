@@ -4,6 +4,7 @@ import distantlands.catalog.{Edifice, EdificeFace, Locked, ModifierMark,
   PrintedPower}
 import distantlands.gameplay.powerresolver.{Contribution, ContributingPower,
   PowerCtx, Transform}
+import distantlands.gameplay.actions.BannerRules
 import distantlands.model._
 
 object HallOfDebateCard extends Edifice(EdificeId("E01"), Suit.Hearth):
@@ -55,7 +56,6 @@ object TomeGuardiansCard extends Edifice(EdificeId("E18"), Suit.Order):
 abstract class RuinedSetupSteps extends ContributingPower:
   def edifice: EdificeId
 
-  final def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   private def at(ctx: PowerCtx): Option[SiteId] =
     ctx.state.game.current.edificeSite(edifice, EdificeSide.Ruined)
@@ -158,19 +158,14 @@ case object HallOfMockery extends RuinedSetupRule:
 object BannerToSharedBank:
   /** The move, while a player holds `banner`. */
   def move(ready: ReadyGame, banner: Banner): Option[CoreOperation] =
-    holder(ready, banner).map(player => Move(Piece.Banner(banner),
-      PositionedLocation(Location.PlayArea(player)),
-      PositionedLocation(Location.SharedBank)))
+    BannerRules.holder(ready.game.current, banner).map(player =>
+      Move(Piece.Banner(banner), PositionedLocation(Location.PlayArea(player)),
+        PositionedLocation(Location.SharedBank)))
 
   /** Whether the step from `before` to `after` returned `banner`. */
   def moved(before: ReadyGame, after: ReadyGame, banner: Banner): Boolean =
-    holder(before, banner).nonEmpty && holder(after, banner).isEmpty
-
-  private def holder(ready: ReadyGame, banner: Banner): Option[PlayerId] =
-    banner match
-      case Banner.PeoplesFavor => ready.game.current.banners.peoplesFavor.holder
-      case Banner.DarkestSecret =>
-        ready.game.current.banners.darkestSecret.holder
+    BannerRules.holder(before.game.current, banner).nonEmpty &&
+      BannerRules.holder(after.game.current, banner).isEmpty
 
 /** Lost Guardians (E18, ruined): "SETUP (END): Place 3 secrets on the
   * Darkest Secret and move it to the shared bank. Players cannot start with

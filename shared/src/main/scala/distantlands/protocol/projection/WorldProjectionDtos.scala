@@ -96,7 +96,11 @@ final case class SetupSiteProjection(
     forces: Option[SiteForcesProjection] = None,
     /** Whether the festival marker lies over this site's cards (Foundations
       * design, slice 6). Public, as the marker is on the table. */
-    festival: Boolean = false
+    festival: Boolean = false,
+    /** Whether the site's card prints starting resources in its upper left
+      * corner, which the table covers when it shows the card's art (game
+      * art ruling R76): the live tokens stand there instead. */
+    printsStartingResources: Boolean = false
 )
 final case class SetupRegionProjection(
     regionId: String,
@@ -116,19 +120,6 @@ final case class SetupRegionProjection(
 final case class SitePowerProjection(kind: String, label: String,
     description: Option[String], id: String = "")
 final case class PawnLocationProjection(playerId: String, siteId: String)
-final case class ActivePlayerResourcesProjection(
-    favor: Int,
-    faceUpSecrets: Int,
-    faceDownSecrets: Int,
-    committedSecrets: Int,
-    totalSecrets: Int,
-    supply: Int
-)
-final case class CurrentSiteResourcesProjection(
-    siteId: String,
-    favor: Int,
-    secrets: Int
-)
 final case class FavorBankProjection(suit: String, count: Int)
 /** One foundation setup card as the table shows it (Foundations design,
   * slice 1): its number, 1 to 6; the face in use, `normal` or `altered`;

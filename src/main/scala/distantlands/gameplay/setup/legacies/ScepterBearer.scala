@@ -19,5 +19,4 @@ object ScepterBearerCard extends Legacy(LegacyId("L09"), "Scepter Bearer",
   * the box. This power hooks no window. */
 case object ScepterBearer extends ContributingPower:
   val id: PowerId = ScepterBearerCard.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty

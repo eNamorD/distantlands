@@ -32,15 +32,14 @@ final case class PayOrAsk(power: PowerId, card: DenizenId,
     * reads: Way Station decides whether to ask from the favor held. */
   def around(operations: Vector[Operation], payer: PlayerId,
       occasion: String, heading: String, pay: DecisionOption,
-      freeLabel: String, paid: Vector[Operation],
-      waived: Vector[Operation]): Vector[Operation] =
-    question(payer, occasion, heading, pay, freeLabel) +: operations :+
+      paid: Vector[Operation], waived: Vector[Operation]): Vector[Operation] =
+    question(payer, occasion, heading, pay) +: operations :+
       outcome(paid, waived)
 
   /** The step: `pay`, which is unavailable with its reason when the payer
     * cannot pay, or the free option. */
   def question(payer: PlayerId, occasion: String, heading: String,
-      pay: DecisionOption, freeLabel: String): Decide =
+      pay: DecisionOption): Decide =
     Decide(decisionId, payer, DecisionQuery.ChooseOne(Vector(pay,
       DecisionOption.Button(PayOrAsk.free(occasion), freeLabel)),
       heading = Some(heading)), window = Some(PowerWindow.PayOrAsk),
@@ -48,7 +47,7 @@ final case class PayOrAsk(power: PowerId, card: DenizenId,
 
   /** What the step's answer runs. */
   def outcome(paid: Vector[Operation], waived: Vector[Operation]): Branch =
-    Branch((_, pending) => PowerAnswers.one(pending, decisionId) match
+    Branch((_, pending) => PowerAnswers.one(pending.answered, decisionId) match
       case Some(PayOrAsk.pay) => paid
       case Some(_) => waived
       case None => Vector.empty)

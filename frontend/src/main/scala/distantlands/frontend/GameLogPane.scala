@@ -3,6 +3,7 @@ package distantlands.frontend
 import org.scalajs.dom
 import distantlands.protocol.projection.{LogEntry, LogSpan, LogTakenBack}
 import ServerUiSupport._
+import CardInspection.Request
 
 /** One reading of the game log (spec, "Pane" and "Overlay"). The pane and the
   * overlay each hold one, fed the same entries, so both hold the same
@@ -28,9 +29,15 @@ private[frontend] final class GameLogPane(content: dom.html.Element,
   chip.setAttribute("hidden", "")
   chip.onclick = _ => toEnd()
   content.appendChild(chip)
-  /** The headline that sticks in this list: the turn in the pane, the round
-    * in the overlay (spec, "Pane" and "Overlay"). */
-  private val sticky = if headings then "log-round" else "log-turn"
+  /** The headlines that stick in this list: the turn and the round in the
+    * pane, the round in the overlay (spec, "Pane" and "Overlay"). The pane
+    * sticks rounds too because the Chronicle Phase headline is one: it has
+    * no turn, so it covers the last turn's headline. */
+  private val sticky =
+    if headings then Set("log-round") else Set("log-turn", "log-round")
+
+  private def stuck(node: dom.Element): Boolean =
+    sticky.exists(node.classList.contains)
   private var key = Option.empty[String]
   private var shown = Vector.empty[LogEntry]
   // The game art the lines on show were drawn with (`GameArt.version`).
@@ -186,10 +193,10 @@ private[frontend] final class GameLogPane(content: dom.html.Element,
   def position: Option[Int] =
     if atEnd then None else
       val edge = content.getBoundingClientRect().top
-      val stuck = children.filter(_.classList.contains(sticky))
+      val top = children.filter(stuck)
         .map(_.getBoundingClientRect()).filter(_.top <= edge + 1)
-      val top = stuck.map(_.bottom).maxOption.fold(edge)(_.max(edge))
-      children.indexWhere(child => !child.classList.contains(sticky) &&
+        .map(_.bottom).maxOption.fold(edge)(_.max(edge))
+      children.indexWhere(child => !stuck(child) &&
         child.getBoundingClientRect().bottom > top) match
         case -1 => None
         case index => Some(index)
@@ -201,7 +208,7 @@ private[frontend] final class GameLogPane(content: dom.html.Element,
   def dispose(): Unit = content.removeEventListener("scroll", onScroll)
 
   private def children: Vector[dom.Element] =
-    (0 until list.children.length).map(list.children(_)).toVector
+    list.children.toVector
 
   private def toEnd(): Unit =
     following = true
@@ -211,7 +218,7 @@ private[frontend] final class GameLogPane(content: dom.html.Element,
   /** Scrolls `node` to the top, just under the headline stuck above it. */
   private def reveal(node: dom.Element): Unit =
     val before = children.takeWhile(_ != node)
-    val cover = before.findLast(_.classList.contains(sticky))
+    val cover = before.findLast(stuck)
       .fold(0.0)(_.getBoundingClientRect().height)
     content.scrollTop = content.scrollTop + node.getBoundingClientRect().top -
       content.getBoundingClientRect().top - cover
@@ -249,7 +256,7 @@ private[frontend] object GameLogPane:
   def divider: dom.Element = text("li", "log-divider", "Since you last looked")
 
   def item(entry: LogEntry, colors: Map[String, String],
-      start: Boolean = true, end: Boolean = true): dom.Element =
+      start: Boolean, end: Boolean): dom.Element =
     val depth = if entry.depth == 0 then "log-headline" else "log-line"
     val classes = Vector("log-entry", depth, s"log-${entry.kind.key}") ++
       band(entry, start, end)
@@ -287,7 +294,7 @@ private[frontend] object GameLogPane:
       colors.getOrElse(id, PlayerColorCss.neutral), name)
     case card: LogSpan.Card => text("span", "log-card", card.text)
     case site: LogSpan.Site => text("span", "log-site", site.text)
-    case amount: LogSpan.Amount => text("span", "log-amount", amount.text)
+    case amount: LogSpan.Amount => text("span", "", amount.text)
     case cost: LogSpan.Cost => text("span", "log-cost", cost.text)
     // The same die chips the table draws.
     case dice: LogSpan.Dice =>
@@ -299,6 +306,6 @@ private[frontend] object GameLogPane:
     // list (catalog batch 2, N5).
     case list: LogSpan.Cards =>
       val open = button(list.text, "log-cards")
-      open.onclick = _ => CardInspection.openCards(list.text, list.cards, open)
+      open.onclick = _ => CardInspection.open(Request.Cards(list.text, list.cards, open))
       open
     case LogSpan.Text(value) => dom.document.createTextNode(value)

@@ -8,7 +8,8 @@ import scala.scalajs.js
   * chrome.
   *
   * An element asks for a note with `HoverTip.set`, which stores the text in
-  * `data-tip`. One tip element serves the whole document: delegated
+  * `data-tip`. A note set with `setMarkup` is card markup, drawn with its
+  * glyphs. One tip element serves the whole document: delegated
   * listeners show it over the nearest element that carries a note, so no
   * render code wires events of its own.
   *
@@ -94,7 +95,10 @@ private[frontend] final class HoverTip(document: dom.html.Document,
     if target.isConnected then note.foreach { text =>
       if !shown.contains(target) then hide()
       val face = tip.getOrElse(create())
-      face.textContent = text
+      if target.hasAttribute(MarkupAttribute) then
+        face.textContent = ""
+        RulesTextRenderer.rich(text, face)
+      else face.textContent = text
       face.removeAttribute("hidden")
       place(face, target)
       if !target.hasAttribute("aria-describedby") then
@@ -150,6 +154,8 @@ private[frontend] final class HoverTip(document: dom.html.Document,
 
 private[frontend] object HoverTip:
   val Attribute = "data-tip"
+  /** Marks a note as card markup, drawn with its glyphs and emphasis. */
+  val MarkupAttribute = "data-tip-markup"
   private val TipId = "hover-tip"
   /** How long a pointer rests before the note shows, in milliseconds. */
   private val Delay = 150.0
@@ -159,9 +165,17 @@ private[frontend] object HoverTip:
   private val Gap = 8.0
   private val Margin = 8.0
 
-  /** Gives `target` the hover note `text`. */
+  /** Gives `target` the hover note `text`, as plain text. */
   def set(target: dom.Element, text: String): Unit =
     target.setAttribute(Attribute, text)
+    target.removeAttribute(MarkupAttribute)
+
+  /** Gives `target` the hover note `markup`: card markup (`**bold**`,
+    * `_italic_`, `[token]`), drawn as the Reference panel draws it
+    * (player aid design, implementation ruling R7). */
+  def setMarkup(target: dom.Element, markup: String): Unit =
+    set(target, markup)
+    target.setAttribute(MarkupAttribute, "")
 
   /** Shows `control` as not to be used, with `reason` as its note. Unlike
     * a disabled button it still takes focus and a tap, and both name the

@@ -1,7 +1,7 @@
 package distantlands.gameplay.actions.cardplay
 
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.DesecratedGroundRule
+import distantlands.gameplay.{AskOne, DesecratedGroundRule, OptionKind}
 import distantlands.gameplay.actions.{CardPlay, CardPlayRules, DiscardPermission,
   ProcedureNotes}
 import distantlands.gameplay.powerresolver.ModifierPicks
@@ -187,16 +187,13 @@ object CardPlayProcedure:
     * answers. */
   private def facedownTree(catalog: ExecutableCatalog, ready: ReadyGame,
       actor: PlayerId): Operation =
-    val pick = Decide(facedownAdviserDecisionId, actor, DecisionQuery.ChooseOne(
-      facedownAdvisers(ready, actor).map(adviserOption),
-      heading = Some("Choose a facedown adviser to play")))
+    val pick = facedownAdviser.ask(actor, facedownAdvisers(ready, actor))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Choose a facedown adviser to play")))
     // The walk reaches the Branch after the pick's answer, so the placement
     // is planned from the state the card is played in.
     val placement = Branch((current, pending) =>
-      pending.answered.collectFirst {
-        case Answered(`facedownAdviserDecisionId`,
-            DecisionAnswer.ChooseOneAnswer(ref), _) => ref
-      }.flatMap(worldCard).toVector.map(card =>
+      facedownAdviser.chosen(pending.answered).toVector.map(card =>
         unchecked(catalog, current, actor, card, Origin.FacedownAdviser,
           ModifierPicks.cards(pending.answered))))
     val rest = Sequence(Vector(pick, placement))
@@ -213,15 +210,19 @@ object CardPlayProcedure:
         case VisionState(id, Orientation.FaceDown) => id
       })
 
-  private def adviserOption(card: WorldCardId): DecisionOption = card match
-    case id: DenizenId => DecisionOption.Denizen(DecisionOptionRef.Denizen(id))
-    case id: VisionId => DecisionOption.Vision(DecisionOptionRef.Vision(id))
-
-  private def worldCard(ref: DecisionOptionRef): Option[WorldCardId] =
-    ref match
-      case DecisionOptionRef.Denizen(id) => Some(id)
-      case DecisionOptionRef.Vision(id) => Some(id)
-      case _ => None
+  /** The facedown adviser to play: a denizen or a vision. */
+  private val facedownAdviser = AskOne(facedownAdviserDecisionId,
+    OptionKind[WorldCardId](
+      {
+        case id: DenizenId =>
+          DecisionOption.Denizen(DecisionOptionRef.Denizen(id))
+        case id: VisionId =>
+          DecisionOption.Vision(DecisionOptionRef.Vision(id))
+      },
+      {
+        case DecisionOptionRef.Denizen(id) => id
+        case DecisionOptionRef.Vision(id) => id
+      }))
 
   private def facedownCard(args: Vector[DecisionOptionRef])
       : Either[OathViolation, WorldCardId] = args match
@@ -396,7 +397,7 @@ object CardPlayProcedure:
       // the tree is settled from the answers instead, keeping the shape it
       // had when the decisions were asked.
       if !held then answer.toVector.flatMap(ref =>
-        settled(ready, actor, card, ref, byPower))
+        settled(actor, card, ref, byPower))
       else answer.flatMap(ref => slots.find(_.ref == ref)).toVector.flatMap(
         slot => played(catalog, ready, actor, card, from, rules, slot,
           picked, byPower))
@@ -416,16 +417,14 @@ object CardPlayProcedure:
     val replacedId = replacedDecisionId(card)
     val discardId = discardDecisionId(card)
     val buryId = buryDecisionId(card)
-    def chose(pending: PendingTree, ref: DecisionOptionRef): Boolean =
-      pending.answered.collectFirst {
-        case Answered(`replacedId`, DecisionAnswer.ChooseOneAnswer(r), _) =>
-          r
-      }.contains(ref)
+    // `true` buries the replaced card, `false` discards it.
+    val replaced = AskOne(replacedId,
+      OptionKind.yesNo(buryReplaced, "Bury", discardReplaced, "Discard"))
     // The replaced card is buried when the slot is a bury, or its follow-up
     // says Bury.
     def buriesReplaced(pending: PendingTree): Boolean =
       slot.buried.exists(slot.replacedAtSite.contains) ||
-        chose(pending, buryReplaced)
+        replaced.chosen(pending.answered).contains(true)
     def discarded(pending: PendingTree): Vector[CardId] =
       pending.answered.collectFirst {
         case Answered(`discardId`, DecisionAnswer.ChooseManyAnswer(refs), _) =>
@@ -438,9 +437,7 @@ object CardPlayProcedure:
       }.flatMap(_.headOption)
     val askReplaced: Operation =
       if !slot.mayBury then noFollowUp
-      else Decide(replacedId, actor, DecisionQuery.ChooseOne(Vector(
-        DecisionOption.Button(buryReplaced, "Bury"),
-        DecisionOption.Button(discardReplaced, "Discard")),
+      else replaced.ask(actor, Vector(true, false))(DecisionQuery.ChooseOne(_,
         heading = Some("Bury or discard the replaced card")))
     val moreDiscards = Branch((_, pending) => CardSlots.moreDiscards(catalog,
       ready, actor, card, from, rules, slot, buriesReplaced(pending), picked)
@@ -477,7 +474,7 @@ object CardPlayProcedure:
         else slot.buried.orElse(buriedMore(pending))
       val credited = slot.site.fold[Either[OathViolation,
           Vector[DiscardPermission]]](Right(Vector.empty))(site =>
-        CardSlots.credited(catalog, ready, actor, card, site, rules,
+        CardSlots.credited(catalog, ready, card, site, rules,
           slot.replacedAtSite.filterNot(buried.contains).toVector ++ extra,
           buried))
       // At a site that was full, the replaced card's discard makes the
@@ -503,7 +500,7 @@ object CardPlayProcedure:
             Note(DesecratedGroundRule.power,
               DesecratedGroundRule.keptNote(card, slot.ref)))
     })
-    Vector(followUp, play) ++ hook(ready, actor, card, slot.placement,
+    Vector(followUp, play) ++ hook(actor, card, slot.placement,
       byPower)
 
   /** The follow-up's place when nothing is to be asked. */
@@ -524,7 +521,7 @@ object CardPlayProcedure:
     * written here or not at all. It cannot be written twice: a park in the
     * hook resumes past this node's children, and a park inside the play
     * re-enters at the play leaf, which reaches the line exactly once. */
-  private def settled(ready: ReadyGame, actor: PlayerId, card: WorldCardId,
+  private def settled(actor: PlayerId, card: WorldCardId,
       ref: DecisionOptionRef, byPower: Option[PowerId]): Vector[Operation] =
     playedAs(ref).flatMap(way => siteOf(ref)
         .map(SearchPlacement.Site(_, None)).orElse(placementOf(way)))
@@ -539,7 +536,7 @@ object CardPlayProcedure:
           playedNote(card, actor, ref)),
         Note(DesecratedGroundRule.power,
           DesecratedGroundRule.keptNote(card, ref))))
-      Vector(noFollowUp, play) ++ hook(ready, actor, card, placement,
+      Vector(noFollowUp, play) ++ hook(actor, card, placement,
         byPower)
     }
 
@@ -553,12 +550,12 @@ object CardPlayProcedure:
     case PlayedAs.Facedown =>
       Some(SearchPlacement.Adviser(Orientation.FaceDown, None))
 
-  private def hook(ready: ReadyGame, actor: PlayerId, card: WorldCardId,
+  private def hook(actor: PlayerId, card: WorldCardId,
       placement: SearchPlacement, byPower: Option[PowerId])
       : Vector[Operation] = placement match
     case SearchPlacement.Adviser(Orientation.FaceDown, _) =>
       Vector(CardPlayedFacedown(card, actor, byPower))
-    case _ => CardPlay.playedSource(ready, actor, card, placement)
+    case _ => CardPlay.playedSource(actor, card, placement)
       .map(CardPlayedFaceup(card, actor, _, byPower)).toVector
 
   private def siteCard(ref: DecisionOptionRef): Option[CardId] = ref match

@@ -21,12 +21,9 @@ import distantlands.gameplay.powers.wake.{HiddenPassages, Hunger,
   */
 object PhasePowerCatalog:
   val default: PhasePowers =
-    PhasePowers(Vector(SilverTongue) ++
-      Vector(Insomnia, Naysayers) ++
-      Vector(VowOfObedience) ++
-      Vector(VowOfPoverty) ++
-      Vector[PhasePower](WaysideInn, Elders, MagicWaterskin, AncientWrit,
-        MarbleFountains, GrandScepterAction, ImperialSeal,
+    PhasePowers(Vector[PhasePower](SilverTongue, Insomnia, Naysayers,
+        VowOfObedience, VowOfPoverty, WaysideInn, Elders, MagicWaterskin,
+        AncientWrit, MarbleFountains, GrandScepterAction, ImperialSeal,
         Quartermaster, StonePortal, SinkingPassages, HiddenPassages,
         TrackerAction, TrackerWake, WhisperingStone) ++
       DiceAndRelicDrawPowers.powers ++

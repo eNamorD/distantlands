@@ -6,7 +6,7 @@ import distantlands.gameplay.operations.{Costs, PowerUseRules}
 import distantlands.model.OathViolation._
 import distantlands.gameplay.powerresolver.{PhasePower, PhasePowers, PowerUse,
   PowerUseRefusal, PowerUseRestriction, QueuedStarts}
-import distantlands.gameplay.walker.{QueuedStart, WalkerPowers}
+import distantlands.gameplay.walker.{BoundedMemo, QueuedStart, WalkerPowers}
 import distantlands.model._
 
 /** Use Power (rest-walker spec, Phase powers).
@@ -80,8 +80,7 @@ object PhasePowerProcedure:
 
   def check(catalog: ExecutableCatalog, ready: ReadyGame, requester: PlayerId,
       power: PhasePower, source: DecisionOptionRef,
-      restrictions: Vector[PowerUseRestriction] = Vector.empty,
-      starts: QueuedStarts = QueuedStarts.unchecked)
+      restrictions: Vector[PowerUseRestriction], starts: QueuedStarts)
       : Either[OathViolation, PowerSourceRef] =
     val current = ready.game.current
     val active = current.turn.activePlayer
@@ -147,30 +146,22 @@ object PhasePowerProcedure:
     * the restriction pass, once as it walks and again on each read of the
     * park. A start check is a pure function of the state its start runs
     * on, which names the entry, so each answer is kept for the life of the
-    * tree, keyed by that state by value, as `SearchMemo` keys a state. Two
-    * states that differ only in the open walk share it. The consent
-    * verdict is kept the same way. */
+    * tree, keyed by that state by value, in a `BoundedMemo`, as `SearchMemo`
+    * keeps its verdicts. Two states that differ only in the open walk share
+    * it. The consent verdict is kept the same way. */
   private def startsFor(catalog: ExecutableCatalog, phasePowers: PhasePowers,
       walkerPowers: WalkerPowers): QueuedStarts =
-    val refusals = new java.util.concurrent.ConcurrentHashMap[ReadyGame,
-      Option[OathViolation]]
-    val verdicts = new java.util.concurrent.ConcurrentHashMap[ReadyGame,
-      QueuedStarts.Verdict]
-    def kept[A](known: java.util.concurrent.ConcurrentHashMap[ReadyGame, A],
-        key: ReadyGame)(found: => A): A =
-      Option(known.get(key)).getOrElse:
-        val value = found
-        known.put(key, value)
-        value
+    val refusals = new BoundedMemo[ReadyGame, Option[OathViolation]](256)
+    val verdicts = new BoundedMemo[ReadyGame, QueuedStarts.Verdict](256)
     new QueuedStarts:
       def refusal(ready: ReadyGame, entry: QueuedProcedure)
           : Option[OathViolation] =
-        kept(refusals, QueuedStart.startingFrom(ready, entry))(
+        refusals.get(QueuedStart.startingFrom(ready, entry))(
           QueuedStart.refusal(catalog, ready, entry, walkerPowers,
             phasePowers))
       override def consent(ready: ReadyGame, entry: QueuedProcedure)
           : QueuedStarts.Verdict =
-        kept(verdicts, QueuedStart.startingFrom(ready, entry))(
+        verdicts.get(QueuedStart.startingFrom(ready, entry))(
           QueuedStart.consent(catalog, ready, entry, walkerPowers,
             phasePowers))
 

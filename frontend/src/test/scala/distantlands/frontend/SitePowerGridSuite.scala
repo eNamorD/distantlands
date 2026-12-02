@@ -2,7 +2,6 @@ package distantlands.frontend
 
 import distantlands.frontend.Dom.all
 import distantlands.frontend.TestSites.quietSite
-import distantlands.model.PlayerColor
 import distantlands.protocol.{GameIntent => Intent}
 import org.scalajs.dom
 
@@ -10,8 +9,8 @@ import org.scalajs.dom
   * (consent design, user story step 7, rulings 16 and 18). Red rules the
   * Pass. */
 class SitePowerGridSuite extends munit.FunSuite:
-  private val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
-  private val blue = GamePlayer("blue", "Blue", "Exile", PlayerColor.Blue)
+  private val red = TestProjections.redExile
+  private val blue = TestProjections.blueExile
   private val passText = "If your pawn is outside this region, you cannot " +
     "travel to other sites in this region."
   private val pass = SitePower("pass", "Pass", Some(passText),

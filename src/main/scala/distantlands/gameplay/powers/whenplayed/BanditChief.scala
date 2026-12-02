@@ -38,7 +38,6 @@ case object BanditChief extends WhenPlayedPower:
 
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(Branch((live, _) => killAll(live)))
@@ -59,16 +58,13 @@ case object BanditChief extends WhenPlayedPower:
           PositionedLocation(Location.Site(site)))))),
         Note(id, killedNote(_, site, kind))) }
 
-  private def held(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    ready.game.current.map.sites.get(site).fold(0)(_.forces.count(kind))
-
   /** The warbands of `kind` the step before killed at `site`, and whose. */
   private def killedNote(states: NoteStates, site: SiteId, kind: ForceKind)
       : Option[LogNote] = for
     (before, after) <- states.previous
-    lost = held(before, site, kind) - held(after, site, kind)
+    lost = before.game.current.warbandsAt(site, kind) -
+      after.game.current.warbandsAt(site, kind)
     if lost > 0
-    owner <- after.game.current.players.find(seat =>
-      PlayerFacts.forceKind(after, seat.player).toOption.contains(kind))
-  yield killed(cardSource, NoteArg.Number(lost), NoteArg.Player(owner.player),
+    owner <- PlayerFacts.ownerOf(after, kind)
+  yield killed(cardSource, NoteArg.Number(lost), NoteArg.Player(owner),
     NoteArg.Site(site))

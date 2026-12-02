@@ -8,11 +8,12 @@ import distantlands.testkit.{ActPowerHarness, Look, PhasePowerHarness, Refusals,
 import distantlands.testkit.Outcomes.assertWireRoundTrips
 import distantlands.testkit.Table.{p1, p3}
 import distantlands.testkit.Unwrap.accepted
+import distantlands.testkit.RecordedOps
 
 class WanderingFlamePlaceSuite extends munit.FunSuite:
   import PowerFixture._
   import BannerFixture._
-  import PhasePowerHarness.{after, backToActing, ops, replayed, use}
+  import PhasePowerHarness.{after, backToActing, replayed, use}
   import ActPowerHarness.usableIds
 
   private val ancientCity = AncientCitySite.id
@@ -37,7 +38,7 @@ class WanderingFlamePlaceSuite extends munit.FunSuite:
     assertEquals(Look(end).player(actor).board.faceDownSecrets, 1)
     assertEquals(Look(end).siteTokens(ancientCity).secrets,
       Look(start).siteTokens(ancientCity).secrets + 1)
-    assertEquals(ops(done.events), Vector[CoreOperation](
+    assertEquals(RecordedOps.all(done.events), Vector[CoreOperation](
       Move(Piece.Secrets(1), PositionedLocation(Location.PlayArea(actor)),
         PositionedLocation(Location.Site(ancientCity)))))
     assertEquals(replayed(start, done.events), Right(done.state))

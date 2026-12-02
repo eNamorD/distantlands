@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.{NoteSupport, SpendableFavor}
+import distantlands.gameplay.{AskOne, NoteSupport, SpendableFavor}
 import distantlands.gameplay.powers.{PlayerFacts, PowerAnswers}
 import distantlands.model._
 
@@ -92,10 +92,7 @@ case object WitchsBargain extends PaidAction(WitchsBargainCard.power):
 
   /** The other players whose pawn is at the player's site, in seat order. */
   private def others(ready: ReadyGame, actor: PlayerId): Vector[PlayerId] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site =>
-      ready.game.current.players.collect {
-        case other if other.player != actor && other.pawnSite.contains(site) =>
-          other.player })
+    PawnMoves.othersAtSite(ready, actor).map(_.player)
 
   private def askPlayer(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     others(ready, actor) match
@@ -133,7 +130,7 @@ case object WitchsBargain extends PaidAction(WitchsBargainCard.power):
       case Some(choice) if choice == giveSecret || choice == giveFavor =>
         for
           other <- partner(pending.answered)
-            .toRight(PowerAnswers.missing(playerDecisionId))
+            .toRight(AskOne.missing(playerDecisionId))
           mine <- PlayerFacts.player(ready, actor)
           theirs <- PlayerFacts.player(ready, other)
         yield

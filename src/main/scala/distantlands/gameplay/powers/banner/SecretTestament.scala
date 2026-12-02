@@ -45,7 +45,6 @@ case object SecretTestament extends ContributingPower:
     NotePart.Text(" "), NotePart.Plural(1, "secret", "secrets"),
     NotePart.Text(" from the "), NotePart.Arg(2), NotePart.Text(".")))
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override def noteKeys: Vector[NoteKey] = notes.declared
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(

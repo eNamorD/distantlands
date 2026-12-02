@@ -1,8 +1,7 @@
 package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{Denizen, ModifierMark, PrintedPower, SiteOnly}
-import distantlands.gameplay.{CardRule, NoteSupport, SiteRulers,
-  SpendableFavor}
+import distantlands.gameplay.{CardRule, NoteSupport, SpendableFavor}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform, Waiver}
 import distantlands.gameplay.powers.{CatalogResolution, PayOrAsk, RulerToll}
@@ -124,7 +123,7 @@ case object TollRoads extends ContributingPower:
       : Option[SiteRuler] = for
     ruler <- CardRule.rulerOf(ready, TollRoadsCard.id)
     if SiteRule.enemies(ruler, SiteRuler.Player(traveller))
-    if SiteRulers.rulerOf(ready, destination).contains(ruler)
+    if SiteRule.rulingPlayer(ready, destination).contains(ruler)
   yield ruler
 
   /** The traveller's own agreement to pay, which a sent Travel asks of them
@@ -233,7 +232,6 @@ case object TollRoads extends ContributingPower:
       case _ => Sending.Barred(sentNoFavor(card, them))
 
   val cardId: DenizenId = TollRoadsCard.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   override lazy val resolution: PowerResolution =
     CatalogResolution.of(TollRoadsCard.power)
 
@@ -282,8 +280,7 @@ case object TollRoads extends ContributingPower:
           TollRoads.step.question(route.player, route.destination.value,
             s"Toll Roads: ${RulerToll.paying(ruler)} to travel there?",
             RulerToll.payOption(ctx.state, route.player, ruler,
-              RulerToll.favorTaken(operations, route.player)),
-            TollRoads.step.freeLabel) +:
+              RulerToll.favorTaken(operations, route.player))) +:
             TravelRoute.beforeMove(operations, Vector(TollRoads.step.outcome(
               paid, Vector(Note(id, _ => Some(TollRoads.waived(
                 PowerSourceRef.Card(cardId), NoteArg.Player(route.player),

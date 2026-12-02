@@ -2,8 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.model._
 
 object SleightOfHandCard extends Denizen(DenizenId("17"), "Sleight of Hand", Suit.Discord) with AdviserOnly:
@@ -34,6 +33,9 @@ case object SleightOfHand extends PaidAction(SleightOfHandCard.power):
   override def noteKeys: Vector[NoteKey] = notes.declared
   override def narratedDecisions: Set[String] = Set(decisionId)
 
+  /** The player to rob. */
+  private val robbing = AskOne(decisionId, OptionKind.player)
+
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] = Right(Sequence(Vector[Operation](
@@ -46,29 +48,28 @@ case object SleightOfHand extends PaidAction(SleightOfHandCard.power):
   private def stealNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).flatMap(card =>
-      NoteSupport.answer(states, decisionId) match
-        case Some(DecisionOptionRef.Player(target)) =>
+      robbing.chosen(states.answered) match
+        case Some(target) =>
           for
             step <- states.previous
             amount = NoteSupport.secrets(step, actor)
             if amount > 0
           yield NoteSupport.took(card, NoteArg.Player(actor),
             NoteArg.Amount(amount, NoteUnit.Secret), NoteArg.Player(target))
-        case _ => Some(nobody(card)))
+        case None => Some(nobody(card)))
 
   private def secretsOf(player: PlayerState): Int =
     player.board.faceUpSecrets + player.board.faceDownSecrets
 
   private def targets(ready: ReadyGame, actor: PlayerId): Vector[PlayerState] =
-    ready.game.current.pawnSite(actor).toVector.flatMap(site =>
-      ready.game.current.players.filter(p => p.player != actor &&
-        p.pawnSite.contains(site) && secretsOf(p) >= MinimumSecrets))
+    PawnMoves.othersAtSite(ready, actor)
+      .filter(secretsOf(_) >= MinimumSecrets)
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     val found = targets(ready, actor)
     if found.isEmpty then Vector.empty
-    else Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      found.map(p => DecisionOption.Player(DecisionOptionRef.Player(p.player))),
+    else Vector(robbing.ask(actor, found.map(_.player))(
+      DecisionQuery.ChooseOne(_,
       heading = Some(
         "Sleight of Hand: take a secret from a player at your site"))))
 
@@ -77,11 +78,11 @@ case object SleightOfHand extends PaidAction(SleightOfHandCard.power):
     val found = targets(ready, actor)
     if found.isEmpty then Right(Vector.empty)
     else for
-      ref <- PowerAnswers.one(pending, decisionId)
-        .toRight(PowerAnswers.missing(decisionId))
-      target <- found.find(p => DecisionOptionRef.Player(p.player) == ref)
+      chosen <- robbing.required(pending.answered)
+      target <- found.find(_.player == chosen)
         .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a legal Sleight of Hand target"))
+          s"${DecisionOptionRef.Player(chosen).wireId} is not a legal " +
+            "Sleight of Hand target"))
     yield take(actor, target)
 
   private def take(actor: PlayerId, target: PlayerState)

@@ -1,9 +1,9 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, PrintedPower, SiteOnly}
-import distantlands.gameplay.SiteRulers
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.PlayerFacts
+import distantlands.gameplay.actions.VowOfWanderingRule
 import distantlands.gameplay.powers.economy.VowOfWandering
 import distantlands.model._
 
@@ -58,7 +58,7 @@ case object KeyToTheCity extends WhenPlayedPower:
 
   /** The player ruling `site` whose pawn stands there, if any. */
   private def guard(ready: ReadyGame, site: SiteId): Option[PlayerId] =
-    SiteRulers.rulerOf(ready, site).collect {
+    SiteRule.rulingPlayer(ready, site).collect {
       case SiteRuler.Player(ruler) if ready.game.current.players.exists(
         state => state.player == ruler && state.pawnSite.contains(site)) =>
         ruler
@@ -73,19 +73,8 @@ case object KeyToTheCity extends WhenPlayedPower:
   private def forcesAt(ready: ReadyGame, site: SiteId): Option[SiteForces] =
     ready.game.current.map.sites.get(site).map(_.forces)
 
-  private def held(ready: ReadyGame, site: SiteId, kind: ForceKind): Int =
-    forcesAt(ready, site) match
-      case Some(SiteForces.Occupied(`kind`, count)) => count
-      case _ => 0
-
-  /** The player whose warbands are of `kind`; none for bandits. */
-  private def owner(ready: ReadyGame, kind: ForceKind): Option[PlayerId] =
-    ready.game.current.players.find(state =>
-      PlayerForceKind.of(ready, state).contains(kind)).map(_.player)
-
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     val actor = ctx.actor
@@ -103,26 +92,27 @@ case object KeyToTheCity extends WhenPlayedPower:
       BuildOps((live, _) => PlayerFacts.forceKind(live, actor).map(kind =>
         Vector(Gain.Warbands(actor, kind, Placed)))),
       BuildOps((live, _) =>
-        if VowOfWandering.holds(live, actor) then Right(Vector.empty)
+        if VowOfWanderingRule.holds(live, actor) then Right(Vector.empty)
         else PlayerFacts.forceKind(live, actor).map(kind =>
           Vector(Move(Piece.Warbands(kind, Placed),
             PositionedLocation(Location.PlayArea(actor)),
             PositionedLocation(Location.Site(site)))))),
       Note(id, placedNote(_, actor, site), covers = true),
-      Note(id, states => Option.when(VowOfWandering.holds(states.now, actor))(
-        VowOfWandering.forbidden(cardSource))))
+      Note(id, states =>
+        Option.when(VowOfWanderingRule.holds(states.now, actor))(
+          VowOfWandering.forbidden(cardSource))))
 
   /** The warbands the kill step took from the site. */
   private def killedNote(states: NoteStates, site: SiteId)
       : Option[LogNote] = for
     (before, after) <- states.previous
     case SiteForces.Occupied(kind, count) <- forcesAt(before, site)
-    lost = count - held(after, site, kind)
+    lost = count - after.game.current.warbandsAt(site, kind)
     if lost > 0
   yield killedLine(before, kind, lost, site)
 
   private def killedLine(ready: ReadyGame, kind: ForceKind, lost: Int,
-      site: SiteId): LogNote = owner(ready, kind) match
+      site: SiteId): LogNote = PlayerFacts.ownerOf(ready, kind) match
     case Some(player) => killed(cardSource, NoteArg.Number(lost),
       NoteArg.Player(player), NoteArg.Site(site))
     case None => bandits(cardSource, NoteArg.Number(lost), NoteArg.Site(site))
@@ -130,10 +120,11 @@ case object KeyToTheCity extends WhenPlayedPower:
   /** The actor's warbands the place step put at the site. */
   private def placedNote(states: NoteStates, actor: PlayerId, site: SiteId)
       : Option[LogNote] =
-    if VowOfWandering.holds(states.now, actor) then None
+    if VowOfWanderingRule.holds(states.now, actor) then None
     else PlayerFacts.forceKind(states.now, actor).toOption.map { kind =>
       val moved = states.previous.fold(0)((before, after) =>
-        held(after, site, kind) - held(before, site, kind))
+        after.game.current.warbandsAt(site, kind) -
+          before.game.current.warbandsAt(site, kind))
       if moved > 0 then placed(cardSource, NoteArg.Player(actor),
         NoteArg.Amount(moved, NoteUnit.Warband), NoteArg.Site(site))
       else unplaced(cardSource, NoteArg.Player(actor))

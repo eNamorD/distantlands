@@ -56,7 +56,8 @@ class FacedownAdviserWalkerSuite extends munit.FunSuite:
   test("a start that names a card is refused"):
     assertEquals(start(holdingTwo, Vector(DecisionOptionRef.Denizen(conclave))),
       Left(OathViolation.InvalidEventOrder(
-        "facedown-adviser play takes no start selection")))
+        "facedown-adviser play takes no start selection, got denizen/" +
+          DecisionOptionRef.Denizen(conclave).wireId)))
 
   test("with no facedown adviser the start is refused"):
     assertEquals(start(Table.start.ready), Left(

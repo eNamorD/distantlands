@@ -4,8 +4,7 @@ import distantlands.frontend.Dom.{all, firstMatch, one}
 
 /** The Reliquary in the shared bank (Legacy in-play powers ruling 9). */
 class ReliquaryBankSuite extends munit.FunSuite:
-  private val back = CardDetails("hidden", "relic", "Facedown relic",
-    orientation = Some("face-down"), hidden = true)
+  private val back = TestCards.facedown("relic")
   private val known = CardDetails("R19", "relic", "Book of Records",
     orientation = Some("face-down"))
   private def bank(relics: CardDetails*) =

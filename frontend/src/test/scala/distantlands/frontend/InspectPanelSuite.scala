@@ -8,8 +8,7 @@ import distantlands.protocol.{DecisionAnswerWire, GameIntent}
 class InspectPanelSuite extends munit.FunSuite:
   private val oak = CardDetails("d1", "denizen", "Old Oak",
     suit = Some("order"))
-  private val back = CardDetails("hidden", "vision", "Facedown vision",
-    orientation = Some("face-down"), hidden = true)
+  private val back = TestCards.facedown("vision")
   private val done = DecisionOptionState("button", "done", "Done")
   private val query = DecisionQueryState.Inspect(Vector(oak, back), done,
     Some("Scryer: the Cradle discard pile"))

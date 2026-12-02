@@ -2,6 +2,7 @@ package distantlands.serialization
 
 import scala.util.control.NonFatal
 import distantlands.model._
+import distantlands.model.DomainValidation.firstDuplicate
 
 /** Shared primitive and nested-model JSON vocabulary for v1 event families. */
 private[serialization] trait GameEventJsonSupport:
@@ -215,7 +216,7 @@ private[serialization] trait GameEventJsonSupport:
                   InvalidValue(s"$rowPath.totalScore", "must not be negative"))
                 role <- decodeRole(row("endingRole").str, s"$rowPath.endingRole")
               yield EraEntry(LineageId(id), total, role)
-          _ <- duplicate(entries.map(_.lineage)).toLeft(()).left.map(id =>
+          _ <- firstDuplicate(entries.map(_.lineage)).toLeft(()).left.map(id =>
             InvalidValue(s"$gamePath.entries",
               s"duplicate lineage '${id.value}'"))
         yield EraGame(entries)
@@ -227,14 +228,11 @@ private[serialization] trait GameEventJsonSupport:
           id <- stringField(row.obj, "lineage", rowPath)
           total <- safeIntField(row.obj, "totalScore", rowPath)
         yield LineageId(id) -> total
-    _ <- duplicate(carried.map(_._1)).toLeft(()).left.map(id =>
+    _ <- firstDuplicate(carried.map(_._1)).toLeft(()).left.map(id =>
       InvalidValue(s"$path.carriedScores", s"duplicate lineage '${id.value}'"))
     era <- Either.cond(target > 0, EraState(target, games, carried.toMap),
       InvalidValue(s"$path.targetScore", "must be positive"))
   yield era
-
-  private def duplicate[A](values: Vector[A]): Option[A] =
-    values.diff(values.distinct).headOption
 
   private def decodeOathkeeperGoal(value: ujson.Value, path: String)
       : Either[WireError, OathkeeperGoal] =

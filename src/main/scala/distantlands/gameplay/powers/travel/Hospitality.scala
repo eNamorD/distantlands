@@ -2,10 +2,10 @@ package distantlands.gameplay.powers.travel
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.EffectiveSuit
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind,
+  PowerAccess}
 import distantlands.gameplay.powerresolver.{ContributingPower, Contribution,
   PowerCtx, Transform}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 object HospitalityCard extends Denizen(DenizenId("171"), "Hospitality",
@@ -45,36 +45,30 @@ case object Hospitality extends ContributingPower:
   val heading: String = "Hospitality: gain 1 favor from which bank?"
   val emptyBank: String = "This bank is empty"
 
+  /** Whether `suit`'s bank holds favor. One bank's test, which a shown
+    * option and the gain each ask, so not `FavorBankChoice.stocked`, which
+    * lists the stocked banks. */
   private def stocked(ready: ReadyGame, suit: Suit): Boolean =
     ready.banks.favor.getOrElse(suit, 0) > 0
 
-  private def option(ready: ReadyGame, suit: Suit): DecisionOption =
-    val shown = DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))
-    if stocked(ready, suit) then shown
-    else DecisionOption.Unavailable(shown, OptionReason.Written(emptyBank))
-
-  private def chosen(pending: PendingTree): Option[Suit] =
-    PowerAnswers.one(pending, decisionId).collect {
-      case DecisionOptionRef.FavorBank(suit) => suit }
+  /** A bank, shown unavailable while it is empty in `ready`. */
+  private def bank(ready: ReadyGame): OptionKind[Suit] =
+    OptionKind.favorBank.shownAs((suit, shown) =>
+      if stocked(ready, suit) then shown
+      else DecisionOption.Unavailable(shown, OptionReason.Written(emptyBank)))
 
   /** 1 favor from the bank `bank` names, read when the walk reaches it. */
   private def gain(guest: PlayerId, bank: PendingTree => Option[Suit])
       : Operation = BuildOps((ready, pending) =>
-    bank(pending).toRight(PowerAnswers.missing(decisionId)).map(suit =>
+    bank(pending).toRight(AskOne.missing(decisionId)).map(suit =>
       if stocked(ready, suit) then
         Vector[CoreOperation](Gain.Favor(guest, suit, Favor))
       else Vector.empty))
 
   /** Whether `player` has Hospitality faceup among their advisers. */
   private def holds(ready: ReadyGame, player: PlayerId): Boolean =
-    ready.game.current.player(player)
-      .exists(_.advisers.exists {
-        case DenizenState(card, Orientation.FaceUp, _) =>
-          card == HospitalityCard.id
-        case _ => false
-      })
+    PowerAccess.faceupAdviserHolder(ready, HospitalityCard.id).contains(player)
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
     PowerWindow.TravelCost -> Vector(Transform((ctx, operations) =>
@@ -102,7 +96,10 @@ case object Hospitality extends ContributingPower:
     banks.filter(stocked(ready, _)) match
       case Vector() => Vector.empty
       case Vector(only) => Vector(gain(guest, _ => Some(only)))
-      case _ => Vector(
-        Decide(decisionId, guest, DecisionQuery.ChooseOne(
-          banks.map(option(ready, _)), heading = Some(heading))),
-        gain(guest, chosen))
+      case _ =>
+        // An empty bank is offered unavailable, as it stands in `ready`.
+        val choice = AskOne(decisionId, bank(ready))
+        Vector(
+          choice.ask(guest, banks)(DecisionQuery.ChooseOne(_,
+            heading = Some(heading))),
+          gain(guest, pending => choice.chosen(pending.answered)))

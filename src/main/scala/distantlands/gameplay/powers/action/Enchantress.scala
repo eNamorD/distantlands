@@ -2,8 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object EnchantressCard extends Denizen(DenizenId("96"), "Enchantress", Suit.Discord) with AdviserOnly:
@@ -49,6 +48,9 @@ case object Enchantress extends PaidAction(EnchantressCard.power):
 
   private final case class Candidate(owner: PlayerId, card: DenizenId)
 
+  /** Another player's faceup adviser to swap with. */
+  private val swapping = AskOne(decisionId, OptionKind.denizen)
+
   /** Every other player's faceup denizen advisers. */
   private def candidates(ready: ReadyGame, actor: PlayerId): Vector[Candidate] =
     for
@@ -58,21 +60,20 @@ case object Enchantress extends PaidAction(EnchantressCard.power):
     yield Candidate(other.player, card)
 
   private def ask(ready: ReadyGame, actor: PlayerId): Vector[Operation] =
-    Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-      candidates(ready, actor).map(c =>
-        DecisionOption.Denizen(DecisionOptionRef.Denizen(c.card))),
-      heading = Some("Enchantress: swap it with another player's faceup " +
-        "adviser")), passWhenEmpty = true))
+    Vector(swapping.ask(actor, candidates(ready, actor).map(_.card))(
+      DecisionQuery.ChooseOne(_,
+        heading = Some("Enchantress: swap it with another player's faceup " +
+          "adviser"))).copy(passWhenEmpty = true))
 
   /** No answer means no adviser could be swapped. */
   private def swap(ready: ReadyGame, actor: PlayerId, enchantress: DenizenId,
       pending: PendingTree): Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    swapping.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(ref) => candidates(ready, actor)
-        .find(c => DecisionOptionRef.Denizen(c.card) == ref)
+      case Some(target) => candidates(ready, actor).find(_.card == target)
         .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not a faceup adviser Enchantress can swap with"))
+          s"${target.value} is not a faceup adviser Enchantress can swap " +
+            "with"))
         .map(chosen => Vector(Swap(enchantress,
           PositionedLocation(Location.PlayArea(actor)), chosen.card,
           PositionedLocation(Location.PlayArea(chosen.owner)))))
@@ -81,8 +82,7 @@ case object Enchantress extends PaidAction(EnchantressCard.power):
   private def swappedNote(states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).map(card => (for
-      case DecisionOptionRef.Denizen(target) <-
-        NoteSupport.answer(states, decisionId)
+      target <- swapping.chosen(states.answered)
       step <- states.previous
       chosen <- candidates(step._1, actor).find(_.card == target)
     yield swapped(card, NoteArg.Player(actor), NoteArg.Player(chosen.owner),

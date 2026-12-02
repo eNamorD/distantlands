@@ -29,6 +29,9 @@ class WalkerProcedureRegistrySuite extends munit.FunSuite:
   private val unregistered =
     Map.empty[ProcedureRef, WalkerProcedureRegistry.Entry]
   private val actor = PlayerId("p1")
+  /** Whether the registry resolves `procedure` to an entry, fixed or built. */
+  private def hasEntry(procedure: ProcedureRef): Boolean =
+    WalkerProcedureRegistry.modifierWindow(procedure).isRight
   private val state: ReadyGame = null
 
   test("build rejects an action absent from the registrations map with a " +
@@ -61,12 +64,10 @@ class WalkerProcedureRegistrySuite extends munit.FunSuite:
         TriggeredProcedureRef.FollowUpOffer - TriggeredProcedureRef.WakeMenu -
         TriggeredProcedureRef.RestMenu -
         TriggeredProcedureRef.ActMenu)
-    assert(WalkerProcedureRegistry.isRegistered(TriggeredProcedureRef.ForcedWake))
-    assert(WalkerProcedureRegistry.isRegistered(
-      TriggeredProcedureRef.FollowUpOffer))
-    assert(WalkerProcedureRegistry.isRegistered(TriggeredProcedureRef.WakeMenu))
-    assert(WalkerProcedureRegistry.isRegistered(TriggeredProcedureRef.RestMenu))
-    assert(WalkerProcedureRegistry.isRegistered(TriggeredProcedureRef.ActMenu))
+    Vector(TriggeredProcedureRef.ForcedWake,
+      TriggeredProcedureRef.FollowUpOffer, TriggeredProcedureRef.WakeMenu,
+      TriggeredProcedureRef.RestMenu, TriggeredProcedureRef.ActMenu)
+      .foreach(procedure => assert(hasEntry(procedure), procedure))
 
   /** Batch-1 Task 1: the modifier-selection window is per-action registry
     * data, alongside `rollDecisionId`. Recover declares the
@@ -135,7 +136,7 @@ class WalkerProcedureRegistrySuite extends munit.FunSuite:
 
   test("every use-power reference is registered"):
     val use = ActionRef.UsePower(PowerId("denizen.anything"))
-    assert(WalkerProcedureRegistry.isRegistered(use))
+    assert(hasEntry(use))
 
   /** An action that selects nothing at its start must REJECT a selection, not
     * ignore one.
@@ -161,7 +162,7 @@ class WalkerProcedureRegistrySuite extends munit.FunSuite:
         // `isLeft` would pass for a guard that had been removed entirely.
         // Naming the selection is what proves this rejection is the guard.
         assertEquals(result, Left(OathViolation.InvalidEventOrder(
-          s"walker procedure ${action.key} takes no start selection, got site")))
+          s"${action.key} takes no start selection, got site/site:somewhere")))
       }
     }
 

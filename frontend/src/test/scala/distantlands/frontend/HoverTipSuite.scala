@@ -67,6 +67,38 @@ final class HoverTipSuite extends FunSuite:
       assertEquals(control.getAttribute("aria-describedby"), "hover-tip")
   }
 
+  fixture.test("a markup note draws its glyphs and emphasis") { page =>
+    val control = ServerUiSupport.button("?", "")
+    HoverTip.setMarkup(control, "Gain [favor] per **matching** adviser.")
+    page.mount.appendChild(control)
+    pointer("pointerover", control)
+    page.elapse()
+    val shown = page.tip.getOrElse(fail("no tip"))
+    assertEquals(shown.textContent, "Gain  per matching adviser.")
+    assertEquals(Dom.all(shown, ".token-glyph")
+      .map(_.getAttribute("aria-label")), Vector("favor"))
+    assertEquals(Dom.all(shown, "strong").map(_.textContent),
+      Vector("matching"))
+  }
+
+  fixture.test("a plain note after a markup note is plain text again") {
+    page =>
+      val rich = ServerUiSupport.button("?", "")
+      HoverTip.setMarkup(rich, "Gain [favor].")
+      page.mount.appendChild(rich)
+      val plain = page.noted("Recover", "Needs [favor]")
+      pointer("pointerover", rich)
+      page.elapse()
+      pointer("pointerout", rich, related = Some(plain))
+      pointer("pointerover", plain)
+      page.elapse()
+      val shown = page.tip.getOrElse(fail("no tip"))
+      assertEquals(shown.textContent, "Needs [favor]")
+      assertEquals(Dom.all(shown, ".token-glyph"), Vector.empty)
+      HoverTip.set(rich, "plain now")
+      assert(!rich.hasAttribute(HoverTip.MarkupAttribute))
+  }
+
   fixture.test("leaving the element hides the note and its description") {
     page =>
       val control = page.noted("Recover", "Needs 1 Supply")

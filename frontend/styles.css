@@ -23,6 +23,8 @@
      pushed to a pure red and Hearth to an orange. Shape still identifies a
      suit; colour only has to stop them blurring together. */
   --token-favor: #e4ba5a;
+  /* The Empire's edge on a site: its gold, the favor's (R72). */
+  --empire-edge: var(--token-favor);
   --token-favor-burnt: #a28a5a;
   --token-secret: #66a8d8;
   --token-secret-burnt: #60849c;
@@ -380,12 +382,6 @@ span.color-swatch { display: inline-block; width: 1.25rem; height: 1.25rem; padd
 .chronicle-dialog-divider { width: 100%; margin: 0.25rem 0; border: 0;
   border-top: 1px solid var(--brass-line); }
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 28px 20px 48px;
-}
-
 h1 { margin: 6px 0; font-family: Georgia, serif; font-size: 2.5rem; }
 h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 
@@ -483,64 +479,90 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .mat-board .site { border: 1px solid transparent; border-radius: 9px; }
 /* The site card: its box is the frame the mat prints for it and the
    frame's line, placed by MatLayout, and the card's image covers it. */
-.site-face { border: 1px solid var(--line);
-  border-radius: 9px; background: var(--site); }
-/* A site's words are laid over its face. What the card prints: the name in
-   a band at its foot, right of the power shield at its lower left, the
-   requirement over the band, the defense in the upper right. What lies on
+/* Drawn, it takes a little of its site's own colouring (R83). */
+.site-face { border: 1px solid var(--line); border-radius: 9px;
+  background: color-mix(in srgb, var(--site-tint, var(--site)) 18%, var(--site)); }
+/* A site's words are laid over its face. What the card prints: the name
+   and the requirement in a band at its foot, right of the power shield at
+   its lower left, the defense in the upper right. What lies on
    it in play: loose tokens in the upper left, where the card prints its
    starting resources, then a row of pawns and a row of warbands, each in
    the place MatLayout gives it. */
-.mat-board .site-heading { display: contents; }
-.mat-board .site-name { position: absolute; bottom: var(--face-bottom, 0); left: var(--face-left);
-  width: var(--face-w); box-sizing: border-box; padding: 4px 8px;
-  /* The name starts right of the power shield, as the card prints it. */
-  padding-left: calc(var(--shield-reach, 0%) + 6px);
-  border-radius: 0 0 9px 9px; background: #1a1610d9; line-height: 1.15; }
-/* The lines from the top stand on rows of one height, `--row`, so a line
-   set larger on the zoomed-out map moves the lines under it with it. */
-.mat-board .site { --row: 1.3rem; --name-band: 2.5rem; }
-.mat-board .site-tokens { position: absolute; top: 6px;
-  left: calc(var(--face-left) + 8px); }
-.mat-board .site-defense { position: absolute; top: 6px;
-  right: calc(100% - var(--face-left) - var(--face-w) + 8px); }
+/* The band starts where the power shield ends, as the card prints it
+   (R77), so it never runs under a power: the name at its left and the
+   requirement at its right (R78). When the two do not fit on one line,
+   as on the zoomed-out map, the requirement moves up a line, so the name
+   keeps its length; only a name wider than the band is cut. */
+.mat-board .site-name-band { position: absolute; bottom: var(--face-bottom, 0);
+  left: calc(var(--face-left) + var(--shield-reach, 0%));
+  width: calc(var(--face-w) - var(--shield-reach, 0%));
+  box-sizing: border-box; display: flex; flex-wrap: wrap-reverse;
+  align-items: center; column-gap: 3%; padding: 0.6% 1.25%;
+  border-radius: 0 0 9px 0; background: #1a1610d9;
+  /* Its words are a share of the band at every zoom, as the card prints
+     them (R81), so the two keep one line however far out the map is. */
+  container-type: inline-size; }
+.mat-board .site-name { flex: 1 0 auto; max-width: 100%; font-size: 6.4cqw;
+  text-align: left;
+  line-height: 1.15; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+/* The loose tokens stand in a corner MatLayout places on the card, left
+   of the warbands (game art ruling R74). The glance size still sets them,
+   but no larger than the corner holds, so on the zoomed-out map they
+   shrink with the site rather than reach the warbands. */
+.mat-board .site-token-corner { display: flex; align-items: flex-start;
+  container-type: size; }
+.mat-board .site-token-corner > .site-tokens {
+  font-size: min(var(--glance-text, 1em), 60cqh, 24cqw); }
+/* The box over a card's printed starting resources (game art ruling
+   R76). It draws nothing with art off, where the card the table draws
+   prints none; the art rules frost it. */
+.mat-board .site-print-cover { pointer-events: none; container-type: size; }
+/* The defense is a badge where the card prints its die (R80): a die's
+   outline in the defense colour holding the count, a share of its box at
+   every zoom. The dice, its long form, step out of sight but stay what
+   assistive technology reads; the badge is for the eye. */
+.mat-board .site-defense { position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mat-board .site-defense-short { display: flex; align-items: center;
+  justify-content: center; container-type: size;
+  background: var(--die-defense);
+  clip-path: polygon(50% 2%, 92% 26%, 92% 74%, 50% 98%, 8% 74%, 8% 26%); }
+.mat-board .site-defense-short > .token-glyph { display: none; }
+.mat-board .site-defense-short > .site-defense-count {
+  color: var(--cream-bright); font-family: Georgia, serif; font-size: 62cqh;
+  font-weight: 700; line-height: 1; }
 /* The pieces on a site are a fixed share of the site at every zoom (game
    art rulings R48 to R52): each row is a box MatLayout places on the
-   card, and every length inside it is a share of that box. A pawn's box
-   is a sixth of its row whoever else stands there; its piece is drawn as
-   a disc of its player's colour, and its player's name stands under it. */
-.mat-board .site-pawns { display: flex; margin: 0; min-height: 0;
-  container-type: size; }
-.mat-board .pawn { position: relative; isolation: isolate; display: flex;
-  flex: 0 0 calc(100% / 6);
-  flex-direction: column; align-items: center; min-width: 0;
-  box-sizing: border-box; border-radius: 6cqh; font-size: 20cqh;
-  line-height: 1.2; }
+   card, and every length inside it is a share of that box. Each pawn
+   and each warband piece stands in the place MatLayout gives it in its
+   row (rulings R69 and R70); the rows below say only how a piece looks.
+   A pawn's piece is drawn as a disc of its player's colour, and its
+   player's name stands under it. */
+.mat-board .site-pawns { margin: 0; min-height: 0; container-type: size; }
+.mat-board .pawn { isolation: isolate; display: flex; flex-direction: column;
+  align-items: center; min-width: 0; box-sizing: border-box;
+  border-radius: 3cqh; font-size: 10cqh; line-height: 1.2; }
 /* The ground under a pawn's piece and name together: a layer of the
-   pawn's own box, painted over art alone. On an offered pawn it ends
-   inside the ring, which is the pawn's own; a selected, locked or played
-   pawn has none, and shows its fill. */
+   pawn's own box. On an offered pawn it ends inside the ring, which is
+   the pawn's own; a selected, locked or played pawn has none, and shows
+   its fill. */
 .mat-board .pawn-ground { position: absolute; inset: 0; z-index: -1;
   border-radius: inherit; }
 .mat-board .pawn[class*="board-option"] > .pawn-ground {
   inset: var(--option-ring); }
 .mat-board .pawn-piece { position: relative; display: flex; flex: none;
-  align-items: center; justify-content: center; width: 100%; height: 73cqh; }
+  align-items: center; justify-content: center; width: 100%; height: 36.5cqh; }
 .mat-board .pawn-piece::before { content: ""; height: 74%; aspect-ratio: 1;
   border-radius: 50%; background: currentColor; }
 .mat-board .pawn-name { max-width: 100%; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-/* A site's warbands: each piece as tall as its row, side by side up to
-   five, or one piece and how many (R63). Five pieces and their gaps are
-   5.12 of the row's height, and the row is six wide. */
-.mat-board .site-warbands { display: flex; align-items: center; gap: 12cqh;
-  container-type: size; }
-.mat-board .site-force { display: flex; align-items: center; gap: 3cqh;
-  height: 100%; border-radius: 8cqh; font-size: 55cqh; font-weight: 700;
-  line-height: 1; }
-.mat-board .site-force-count { margin-left: 5cqh; }
-.mat-board .site-force > .token-warband { flex: none; width: 100cqh;
-  height: 100cqh; }
+/* A site's warbands (game art ruling R70): the force fills its row, and
+   its count's chip stands in its slot as wide as its words. */
+.mat-board .site-warbands { container-type: size; }
+.mat-board .site-force { position: absolute; inset: 0; font-size: 55cqh;
+  font-weight: 700; line-height: 1; }
+.mat-board .site-force-count-slot { display: flex; align-items: center; }
 /* The shield a site card prints its powers in: each power is a button on
    its part of the shield, no larger, so it takes no click from the pieces
    beside it (R54). Drawn, each part is an outlined box with the power's
@@ -551,17 +573,20 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   overflow: hidden; border: 1px solid var(--line);
   border-radius: 8cqw 8cqw 0 0; font-size: 15cqh; font-weight: 700;
   line-height: 1.1; text-decoration: none; }
-.mat-board .site-power > .printed { max-width: 100%; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap; }
+/* A label takes up to two lines before it is cut (R82). */
+.mat-board .site-power > .printed { display: -webkit-box; max-width: 100%;
+  overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  white-space: normal; overflow-wrap: anywhere; text-align: center; }
+/* A lone power's part is the whole shield, and takes the shield's shape:
+   its foot rounds to a point, as the card prints it (R82). */
+.mat-board .site-power:only-child {
+  border-radius: 8cqw 8cqw 50% 50% / 8cqw 8cqw 30% 30%; }
 .mat-board .site-power:is(:hover, :focus-visible) {
   outline: var(--option-ring) solid var(--cream-focus);
   outline-offset: calc(var(--option-ring) * -1); }
-/* The requirement's corner: at the face's right, over the name band, at
-   its own width and short of the power shield. It has no action and takes
-   no pointer, so it never covers a power's button. */
-.mat-board .site-footer { position: absolute; bottom: var(--name-band);
-  margin: 0; right: calc(100% - var(--face-left) - var(--face-w) + 8px);
-  max-width: calc(var(--face-w) - var(--shield-reach, 0%) - 16px);
+/* The requirement's corner: at the band's right, at its own width. It
+   has no action and takes no pointer. */
+.mat-board .site-footer { flex: none; margin: 0 0 0 auto; font-size: 5.2cqw;
   pointer-events: none; }
 /* A decision's cost badge sits at the face's foot, over the name's tail,
    the one thing on the face it may cover. */
@@ -604,6 +629,29 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .visions-drawn-label { display: flex; align-items: center;
   color: var(--parchment-dim); font-family: Georgia, serif; line-height: 1.1; }
 .vision-marker { pointer-events: none; }
+/* The mat's cost reminders (R84): dark chips under each region's name and
+   over the Visions Drawn cells. Each chip is a size container, so its
+   emblem, arrows and numbers are a share of it at every zoom and keep the
+   place the mat prints them in. The emblems are the Travel and Search
+   modifiers' own. */
+.mat-board :is(.travel-costs, .search-cost) { display: flex;
+  align-items: center; justify-content: space-evenly; container-type: size;
+  border-radius: 4% / 16%; background: #2a2724; color: var(--cream-bright);
+  font-family: Georgia, serif; line-height: 1; }
+.mat-board .travel-cost { display: flex; align-items: center; gap: 4cqh; }
+.mat-board .cost-number { font-size: 88cqh; }
+/* A search chip holds its emblem and number together at its middle, as
+   the mat prints the wide brackets over the cells. */
+.mat-board .search-cost { justify-content: center; }
+.mat-board .search-cost > .cost-number { margin-left: 10cqh; }
+.mat-board .cost-emblem { flex: none; width: auto; height: 80cqh;
+  aspect-ratio: 1; }
+.mat-board .travel-arrow { flex: none; width: auto; height: 50cqh; }
+.mat-board .travel-arrow-stay { height: 58cqh; }
+.mat-board .travel-arrow:is(.travel-arrow-left-far, .travel-arrow-right-far) {
+  aspect-ratio: 34 / 24; }
+.mat-board .travel-arrow:not(.travel-arrow-left-far, .travel-arrow-right-far) {
+  aspect-ratio: 1; }
 /* The marker is the cell's box; its dot sits near the cell's foot, under
    the number the cell prints. */
 .vision-marker::after { content: ""; position: absolute; bottom: 8%;
@@ -719,16 +767,10 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 }
 
 /* The glance layer on the mat. A site's face is a fixed box, so each line
-   it holds is set against the scale, its rows grow with it, and the name
-   keeps one line, cut, its whole text being the site's name for assistive
-   technology and on a zoom. */
-.map-compact .mat-board .site { --row: calc(var(--glance-text) * 1.3);
-  --name-band: calc(var(--glance-name) * 1.05 + 10px); }
-.map-compact .mat-board .site-name { font-size: var(--glance-name);
-  line-height: 1.05; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; }
-.map-compact .mat-board :is(.site-tokens, .site-defense,
-  .site-footer, .target-detail-badge, .track-note,
+   it holds is set against the scale and its rows grow with it. The name's
+   band and the defense badge are not part of it: they are a share of the
+   face at every zoom, as the card prints them (R80, R81). */
+.map-compact .mat-board :is(.target-detail-badge, .track-note,
   .vision-cell, .visions-drawn-label, .deck-caption) {
   font-size: var(--glance-text); }
 /* The mat's label for the track, in two lines at its printed place; a
@@ -749,8 +791,8 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
    and the First Player badge. Zoomed out, only the Usurper's lock is left
    in words. */
 .map-compact .mat-board .track-summary { display: none; }
-/* Smaller still, a site's face keeps its name, its tokens and its defense
-   in a short form at the glance size (implementation ruling R5), and its
+/* Smaller still, a site's face keeps its name, its tokens at the glance
+   size (implementation ruling R5) and its defense badge, and its
    pieces at their own share of the site (game art ruling R52). Its requirement
    and the wheel's numbers would fall under a readable size and leave the
    board: the requirement is read on a zoom or in the overlay, the wheel's
@@ -764,23 +806,15 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .map-tiny .mat-board :is(.track-note, .deck-caption, .visions-drawn-label) {
   width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   white-space: nowrap; }
-/* The short form of defense shows only there; the long form steps out of
-   sight but stays what assistive technology reads. */
+/* Off the mat the short form of defense is not shown; on it, it is the
+   site's defense badge (R80). */
 .site-defense-short { display: none; }
-.map-tiny .mat-board .site-defense { width: 1px;
-  height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.map-tiny .mat-board .site-defense-short {
-  position: absolute; display: flex; align-items: center; gap: 0.1em;
-  top: 6px; right: calc(100% - var(--face-left) - var(--face-w) + 8px);
-  font-size: var(--glance-text); font-weight: 700; line-height: 1.15; }
 /* On the far zoomed-out face the tokens and the defense share the first
    row, over the pieces' rows, which keep their place and their share of
    the site (R52). A pawn's name is hidden from sight there and stays the
    pawn's name (R50); its colour says whose it is. */
-.map-tiny .mat-board .site { --row: calc(var(--glance-text) * 1.12);
-  --name-band: calc(var(--glance-name) * 1.05 + 6px); }
-.map-tiny .mat-board :is(.site-defense-short,
-  .site-tokens) .token-glyph { width: 1.05em; height: 1.05em; }
+.map-tiny .mat-board .site-tokens .token-glyph { width: 1.05em;
+  height: 1.05em; }
 .map-tiny .mat-board .site-tokens { line-height: 1.1; }
 .map-tiny .mat-board .site-tokens .site-token-count { margin-right: 0.1em; }
 .map-tiny .mat-board .pawn-name { position: absolute; width: 1px;
@@ -789,11 +823,9 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
    out first (ruling R5). A cost badge wider than the face grows rightward
    over its own row. */
 @media (max-width: 620px) {
-  .map-tiny .mat-board .site { --row: var(--glance-text); }
   .map-tiny .mat-board .site-tokens { line-height: 1; }
   .map-tiny .mat-board .site-tokens .token-glyph { width: 0.85em;
     height: 0.85em; }
-  .map-tiny .mat-board .site-defense-short { display: none; }
   .map-tiny .mat-board .site > .target-detail-badge { line-height: 1;
     padding: 0 0.3em; }
 }
@@ -865,7 +897,7 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .card-face.board-option-selected::before, .site.board-option-selected::before,
 .card-face.board-option-locked::before, .site.board-option-locked::before,
 .card-face.board-option-played::before, .site.board-option-played::before {
-  position: absolute; top: 3px; left: 3px; z-index: 1;
+  position: absolute; top: 3px; left: 3px; z-index: 2;
   display: flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; border-radius: 50%;
   background: var(--selection); color: var(--base); font-size: 12px; font-weight: 800; }
@@ -876,6 +908,36 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 /* A played pick is numbered in play order, not locked: the player chose it. */
 .card-face.board-option-played::before,
 .site.board-option-played::before { content: attr(data-played-order); }
+/* A card's image covers a ring drawn inside the card, and a thin ring
+   was hard to find on a busy face (game art ruling R73). On a card the
+   ring is drawn twice as wide, over the image, on a layer that takes no
+   pointer and lies under the badge; outside the card a line and a glow
+   show at rest, brighter under the pointer. */
+.card-face.board-option {
+  box-shadow: 0 0 0 var(--option-ring) var(--option-line),
+    0 0 calc(var(--option-ring) * 6) calc(var(--option-ring) * 1.5) var(--option-glow); }
+.card-face.board-option::after { content: ""; position: absolute; inset: 0;
+  z-index: 1; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--option-line); }
+.card-face.board-option:is(:hover, :focus-visible, .board-option-hover) {
+  box-shadow: 0 0 0 calc(var(--option-ring) * 1.5) var(--cream-bright),
+    0 0 calc(var(--option-ring) * 8) calc(var(--option-ring) * 2.5) var(--option-glow); }
+.card-face.board-option:is(:hover, :focus-visible, .board-option-hover)::after {
+  box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--cream-bright); }
+.card-face:is(.board-option-selected, .board-option-locked,
+  .board-option-played) {
+  box-shadow: 0 0 0 var(--option-ring) var(--selection); }
+.card-face:is(.board-option-selected, .board-option-locked,
+  .board-option-played)::after {
+  box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--selection);
+  background: color-mix(in srgb, var(--selection-fill) 45%, transparent); }
+.card-face.board-option-askable {
+  box-shadow: 0 0 0 var(--option-ring) var(--consent-amber),
+    0 0 calc(var(--option-ring) * 6) calc(var(--option-ring) * 1.5) rgba(232, 163, 61, 0.5); }
+.card-face.board-option-askable::after {
+  box-shadow: inset 0 0 0 calc(var(--option-ring) * 2) var(--consent-amber); }
+.card-face.board-option-unavailable { box-shadow: none; }
+.card-face.board-option-unavailable::after { content: none; }
 /* On the mat a site's face and its three slots, and a deck's card, fill
    the option box and would cover a ring drawn on it. There the ring and the
    selected fill are drawn over them, on a layer that takes no pointer and
@@ -966,11 +1028,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
   color: var(--base); font-size: 11px; font-weight: 800; line-height: 1.3; }
 .board-option-card:has(> .board-option-replace) > .board-option-inspect {
   bottom: calc(3px + 2px + 11px * 1.3 + 3px); }
-/* Three cells so the name is centred on the box, not on what is left over
-   after the tokens: equal side columns put it in the middle whether a site
-   holds six favor or nothing at all. */
-.site-heading { display: grid; grid-template-columns: 1fr auto 1fr;
-  align-items: center; gap: 9px; min-width: 0; }
 .site-name {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1003,27 +1060,15 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .force-yellow { color: var(--player-yellow); }
 .force-purple, .force-empire { color: var(--player-purple); }
 /* A force drawn as its warband glyph takes the force's colour, glyph and
-   count alike, on a site and on a card. The Empire's purple is a player's
-   purple too, so its glyph also wears a ring (ruling R7). */
+   count alike, on a site and on a card. Purple is the Empire's alone: no
+   lineage is purple (game art ruling R68), so the Empire's glyph needs
+   no mark of its own. */
 :is(.site-force, .card-warbands) .token-warband { color: inherit; }
-:is(.site-force, .card-warbands).force-empire .token-warband {
-  border-radius: 50%; box-shadow: 0 0 0 0.09em currentColor; }
 .force-white { color: #ffffff; }
 .force-black { color: var(--player-black); }
 .force-pink { color: var(--player-pink); }
 .force-brown { color: var(--player-brown); }
 .force-bandit { color: #d7ed72; }
-.site-card {
-  display: inline-flex;
-  min-width: 1.65rem;
-  margin: 3px 4px 0 0;
-  padding: 2px 6px;
-  justify-content: center;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--cream);
-  font-weight: 700;
-}
 /* The festival marker, drawn as the printed one: a teal plate leaning to
    the right, its rim dark, its title in cream capitals. The plate's shape
    is an SVG stretched over the box; the words lie over it. */
@@ -1182,7 +1227,8 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 /* What the battle has already applied, above what is still on offer. */
 .plans-played { margin-bottom: 0.4em; font-size: 0.85em; }
 .plans-played ul { margin: 0; padding-left: 1.2em; }
-.decision-cards, .board-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.decision-cards, .board-cards { display: flex; flex-wrap: wrap;
+  gap: var(--card-gap); }
 .player-selector { min-height: 44px; margin: 5px; }
 /* Zones are as wide as the cards they hold, not as wide as an equal share:
    a Keep-one zone is one card wide and the zones sit side by side while the
@@ -1524,7 +1570,6 @@ h2 { margin-top: 0; font-size: 1rem; color: var(--brass); }
 .walker-amount-option.active { background: var(--pressed); }
 .walker-amount-option[aria-selected="true"]::after { content: "✓";
   color: var(--brass); }
-.decision-cards, .board-cards { gap: var(--card-gap); }
 /* The Public Ambitions row, over the regions while it holds a legacy
    (R38). */
 .public-legacies { display: flex; align-items: center; gap: 10px;
@@ -1734,13 +1779,21 @@ button.foundation-card:hover, button.chronicle-task-card:hover {
   border-radius: 8px; }
 .action-group-heading { margin: 0 0 8px; color: var(--parchment-dim); font-size: 0.9rem; }
 .action-option { margin: 4px 0; }
+/* An action and its rules note share a row, the note's `?` after the
+   action's own button (player aid design, "The `?` buttons"). */
+.action-option-aided { display: flex; align-items: center; gap: 6px; }
+.aid-button { flex: none; color: #e8d9bb; background: var(--raised);
+  border: 1px solid var(--brass-line); border-radius: 999px;
+  min-width: 30px; min-height: 30px; padding: 0 8px; font-size: 0.78rem;
+  font-weight: 700; line-height: 1; }
+.aid-button:hover { border-color: var(--cream-bright);
+  background: var(--pressed); }
 
 @media (max-width: 640px) {
   .decision-zones { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {
-  #app { padding: 20px 12px 36px; }
   h1 { font-size: clamp(1.8rem, 9vw, 2.5rem); }
   .debug-toolbar { align-items: stretch; flex-direction: column; }
   .debug-toolbar input { min-width: 0; width: 100%; }
@@ -1751,7 +1804,7 @@ button.foundation-card:hover, button.chronicle-task-card:hover {
 }
 /* Arcs-inspired persistent table. Existing content styles stay in styles.css. */
 html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
-#app { width: 100%; height: 100vh; height: 100dvh; max-width: none; margin: 0; padding: 0; }
+#app { width: 100%; height: 100vh; height: 100dvh; padding: 0; }
 /* The start pages are documents, not the table: they scroll within #app and
    keep a gutter. */
 #app.start-page { overflow-y: auto; box-sizing: border-box; padding: 28px 16px 48px; }
@@ -1866,6 +1919,12 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
   border-radius: 999px; padding: 0 0.45em; color: var(--brass-bright);
   font-size: 0.72rem; font-weight: 700; line-height: 1.15; }
 .player-identity > .player-first-badge::before { content: none; }
+/* The role's `?` belongs to the role, as the badge does: no separator,
+   and small enough to keep the strip one line (player aid design). */
+.player-identity > .aid-button::before { content: none; }
+.player-identity > .aid-button { position: relative; align-self: center;
+  min-width: 22px; min-height: 22px; margin-block: -2px; padding: 0 6px;
+  font-size: 0.72rem; }
 /* Inline and one line tall, so the title costs the strip no height. */
 .player-title { color: var(--token-favor); border: 1px solid var(--token-favor);
   border-radius: 999px; padding: 0 0.45em; font-size: 0.78rem;
@@ -1916,10 +1975,12 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    a card is studied. Font size is the only handle, so the box follows; the
    step is the smallest that keeps the name at the reading floor. */
 .player-board .board-cards { align-items: flex-start; font-size: 0.86em; }
-.game-table button, .development-panel button, .settings-panel button {
+.game-table button, .development-panel button, .settings-panel button,
+.reference-panel button {
   cursor: pointer; }
 .map-controls { display: flex; align-items: center; gap: 5px; }
 .map-control, .dev-toggle, .dev-close, .settings-toggle, .settings-close,
+.reference-toggle, .reference-close,
 .log-new, .log-overlay-close, .chronicle-details-close {
   color: #e8d9bb; background: var(--raised);
   border: 1px solid var(--brass-line); border-radius: 4px; padding: 4px 9px;
@@ -1928,6 +1989,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    fill, in the space the border already holds. */
 .map-control:hover, .dev-toggle:hover, .dev-close:hover,
 .settings-toggle:hover, .settings-close:hover,
+.reference-toggle:hover, .reference-close:hover,
 .card-overlay-close:hover, .log-new:hover,
 .log-overlay-close:hover, .chronicle-details-close:hover {
   border-color: var(--cream-bright); background: var(--pressed); }
@@ -1958,10 +2020,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    on a zoom or in the overlay. The board has the mat's fixed ratio; the
    table's edge under it grows as the scale falls, which only lowers Fit,
    so a Fit that lands near a threshold settles instead of flipping. */
-/* The glance layer's two sizes, named once for the board and the edge. */
-.map-compact { --glance-name: clamp(1.08rem, calc(12px / var(--map-scale, 1)), 3.6rem);
-  --glance-text: clamp(0.86rem, calc(11.6px / var(--map-scale, 1)), 3.6rem); }
-.map-compact .site-tokens, .map-compact .site-defense,
+/* The glance layer's text size, named once for the board and the edge. */
+.map-compact { --glance-text: clamp(0.86rem, calc(11.6px / var(--map-scale, 1)), 3.6rem); }
+.map-compact .site-defense,
 .map-compact .site-details { font-size: var(--glance-text); }
 .map-compact .site-details { margin: 0; line-height: 1.15; }
 /* The compact card face: the name in the middle, the suit in the corner.
@@ -2063,14 +2124,15 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    small movers and steppers beside an option. `:where` keeps each control's
    own size rules (the 30px reorder arrows, the card-wide pickers) in charge
    of size; the faces only paint. A card is a button too, and keeps its own
-   face. */
-.pane-actions :where(button:not(.card-face)) { min-height: 44px;
+   face. The `?` of a Player aid note is a button too, and keeps its own
+   round face. */
+.pane-actions :where(button:not(.card-face, .aid-button)) { min-height: 44px;
   padding: 8px 12px; border: var(--option-ring) solid var(--option-line);
   border-radius: 7px; background: #282117; color: #fff; }
 .pane-actions :where(.distribute-decrement, .distribute-increment,
   .amounts-decrement, .amounts-increment, .plan-aid-step) {
   border-color: var(--brass-line); border-radius: 4px; background: var(--raised); color: #e8d9bb; }
-.pane-actions :where(button:not(.card-face)):hover:not(:disabled, [aria-disabled="true"]) {
+.pane-actions :where(button:not(.card-face, .aid-button)):hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--cream-bright); background: var(--pressed);
   box-shadow: 0 0 0 var(--option-ring) var(--option-glow); }
 .pane-actions :where(button:not(.card-face)):is(:disabled,
@@ -2154,7 +2216,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .game-log .log-band-campaign, .game-log .log-band-muster,
 .game-log .log-band-challenge, .game-log .log-band-travel,
 .game-log .log-band-search, .game-log .log-band-trade,
-.game-log .log-band-recover, .game-log .log-band-forge {
+.game-log .log-band-recover, .game-log .log-band-forge,
+.game-log .log-band-chronicle-step-0, .game-log .log-band-chronicle-step-1,
+.game-log .log-band-chronicle-step-2, .game-log .log-band-chronicle-step-3,
+.game-log .log-band-chronicle-step-4, .game-log .log-band-chronicle-step-5,
+.game-log .log-band-chronicle-step-6, .game-log .log-band-chronicle-step-7 {
   --band-fill: 9%; --band-edge: 28%; }
 .game-log .log-band-campaign { --band: #d47c74; }
 .game-log .log-band-muster { --band: #c2b25c; }
@@ -2166,11 +2232,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .game-log .log-band-forge { --band: #8fa3bd; }
 /* A Chronicle step's band takes its colour from the step's place in its
    task, reusing the action palette; the Throne's eight steps use all of it. */
-.game-log .log-band-chronicle-step-0, .game-log .log-band-chronicle-step-1,
-.game-log .log-band-chronicle-step-2, .game-log .log-band-chronicle-step-3,
-.game-log .log-band-chronicle-step-4, .game-log .log-band-chronicle-step-5,
-.game-log .log-band-chronicle-step-6, .game-log .log-band-chronicle-step-7 {
-  --band-fill: 9%; --band-edge: 28%; }
 .game-log .log-band-chronicle-step-0 { --band: #8fa3bd; }
 .game-log .log-band-chronicle-step-1 { --band: #c2b25c; }
 .game-log .log-band-chronicle-step-2 { --band: #b88aae; }
@@ -2216,13 +2277,16 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .game-log .log-withdrawn { text-decoration: line-through;
   text-decoration-color: var(--ink-spent); }
 /* Reading aids. In the pane the current turn's headline stays at the top
-   while its lines scroll under it; in the overlay the round's does. The
+   while its lines scroll under it, and a round's headline sticks too, so
+   the Chronicle Phase, which has no turn, covers the last turn's; in the
+   overlay the round's headline sticks. The
    list is flat, so the latest headline past the top covers the earlier
    ones. A stuck headline is painted on the pane fill so nothing shows
    through it. A sticky box stops at the scroller's padding, so `top` is
    minus that padding: the headline meets the pane's top edge, with no
    older line showing above it. */
-.pane-log .game-log .log-turn, .log-overlay .game-log .log-round {
+.pane-log .game-log .log-turn, .pane-log .game-log .log-round,
+.log-overlay .game-log .log-round {
   position: sticky; top: -12px; z-index: 1; background: var(--pane); }
 /* Where the reader left off: a Brass Label rule across the list. */
 .game-log .log-divider { display: flex; align-items: center; gap: 8px;
@@ -2279,9 +2343,55 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
   line-height: 1.35; color: var(--ink-dim); }
 .setting-reason { color: var(--brass-bright); }
 .setting-reason[hidden] { display: none; }
+
+/* The Reference panel (player aid design): where Settings opens and built
+   as it is, wider for the Campaign summary's table. It is not modal; the
+   table stays live beside it. */
+.reference-panel { position: fixed; z-index: 50; right: 12px; top: 48px;
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 64px);
+  display: flex; flex-direction: column; background: var(--base);
+  border: 1px solid var(--brass-line); box-shadow: 0 12px 45px #000b; }
+.reference-panel[hidden] { display: none; }
+.reference-content { overflow-y: auto; padding: 10px 12px 16px;
+  font-size: .86rem; }
+.reference-jump ul { display: flex; flex-wrap: wrap; gap: 4px 12px;
+  margin: 0 0 4px; padding: 0; list-style: none; font-size: .78rem; }
+.reference-jump a { color: var(--brass-bright); }
+.reference-section { margin-top: 12px; padding-top: 8px;
+  border-top: 1px solid var(--brass-line); }
+.reference-entry-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 8px; margin: 0 0 4px; }
+.reference-section-heading, .reference-entry-name, .reference-subheading {
+  margin: 0; }
+.reference-subheading { margin-bottom: 4px; }
+.reference-section-heading { font-size: 1rem; }
+.reference-entry-name, .reference-subheading { font-size: .9rem; }
+.reference-cost { flex: 0 0 auto; font-weight: 400; font-size: .78rem;
+  color: var(--ink-dim); }
+.reference-entry { margin: 0 0 10px; }
+.reference-entry[hidden] { display: none; }
+.reference-marked { display: flex; align-items: flex-start; gap: 8px;
+  margin: 0 0 6px; }
+.reference-mark { flex: 0 0 1.75em; display: flex; justify-content: center; }
+.reference-table { width: 100%; margin: 0 0 10px; border-collapse: collapse; }
+.reference-table th, .reference-table td { padding: 4px 6px;
+  border: 1px solid var(--brass-line); text-align: left; vertical-align: top; }
+/* A phone's panel is too narrow for three columns: each row becomes a
+   block, and each cell names its column. */
+@media (max-width: 480px) {
+  .reference-table thead { display: none; }
+  .reference-table tr { display: block; margin: 0 0 8px;
+    border: 1px solid var(--brass-line); }
+  .reference-table td { display: block; border: 0; }
+  .reference-table td::before { content: attr(data-label) ": ";
+    font-weight: 700; }
+}
 .pane-content:focus-visible, .pane-heading:focus-visible,
 .game-table button:focus-visible, .development-panel button:focus-visible,
 .settings-panel button:focus-visible,
+.reference-panel button:focus-visible,
+.reference-panel [tabindex]:focus-visible, .reference-panel a:focus-visible,
 .game-table [tabindex]:focus-visible { outline: 2px solid var(--cream-focus); outline-offset: -3px; }
 @media (max-aspect-ratio: 4/3), (max-width: 1050px) {
   .game-table { grid-template-columns: minmax(260px, 1fr) minmax(0, 1.65fr);
@@ -2307,7 +2417,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
   .pane-header { padding: 4px 7px; gap: 4px; }
   .pane-heading { font-size: .72rem; letter-spacing: .025em; }
   .pane-content { --pane-pad: 8px; }
-  .pane-log .game-log .log-turn, .log-overlay .game-log .log-round { top: -8px; }
+  .pane-log .game-log .log-turn, .pane-log .game-log .log-round,
+  .log-overlay .game-log .log-round { top: -8px; }
   .log-new { bottom: -8px; }
 }
 @media (max-height: 500px) and (min-aspect-ratio: 4/5) {
@@ -2451,26 +2562,41 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
   border-color: transparent; background: none; }
 /* What lies on a site's card in play keeps a ground of its own over the
    art: the chips' see-through Base, a fill and a shadow of one colour,
-   so nothing moves. The loose tokens' line has one; a pawn has one
-   behind its piece and its name together, and a warband entry one
-   behind its pieces and its count (R61). The pawn's is a layer inside
-   it, so an offered pawn has it too, inside its ring, which stays the
-   pawn's own; a selected pawn shows its fill in the ground's place.
-   Each of the tracker's lines, which lie on the mat's picture, is a chip
-   on Base that hugs its words (R41). */
+   so nothing moves. The loose tokens' line has one, and so do a pawn's
+   name and a force's count. The pieces have none: each is outlined along
+   its own shape, in Bright Cream, and the Empire's in gold (site pieces
+   ruling R72, which rewrites R61). Each of the tracker's lines, which lie
+   on the mat's picture, is a chip on Base that hugs its words (R41). */
 .site.art-ready .site-tokens {
   border-radius: 3px; background: var(--chip-ground);
   box-shadow: 0 0 0 3px var(--chip-ground);
   color: var(--cream-bright); text-shadow: var(--chip-text-edge); }
-.site.art-ready .pawn-ground { background: var(--chip-ground); }
-/* A pawn a decision has selected, locked or played shows its own fill:
-   that is its ground. */
-.site.art-ready .pawn:is(.board-option-selected, .board-option-locked,
-  .board-option-played) > .pawn-ground { background: none; }
-.site.art-ready .site-force { background: var(--chip-ground);
-  box-shadow: 0 0 0 4cqh var(--chip-ground); }
-.site.art-ready :is(.pawn-name, .site-force-count) {
+.site.art-ready :is(.pawn-name, .site-force-count) { border-radius: 0.2em;
+  background: var(--chip-ground); box-shadow: 0 0 0 0.15em var(--chip-ground);
   color: var(--cream-bright); text-shadow: var(--chip-text-edge); }
+/* The outline is four hard shadows, one each way, a share of the piece's
+   row like everything in it. */
+.site.art-ready .pawn-piece > .art { --edge: 0.85cqh;
+  --edge-colour: var(--cream-bright); }
+.site.art-ready .site-force .art { --edge: 2.4cqh;
+  --edge-colour: var(--cream-bright); }
+.site.art-ready .site-force.force-empire .art { --edge: 3.2cqh;
+  --edge-colour: var(--empire-edge); }
+/* Drawn, a site's warband glyph wears the same outline (R79), so the
+   pieces part from each other and from the card. */
+.site:not(.art-ready) .site-force > .token-warband { --edge: 2.4cqh;
+  --edge-colour: var(--cream-bright);
+  filter: drop-shadow(var(--edge) 0 0 var(--edge-colour))
+    drop-shadow(calc(var(--edge) * -1) 0 0 var(--edge-colour))
+    drop-shadow(0 var(--edge) 0 var(--edge-colour))
+    drop-shadow(0 calc(var(--edge) * -1) 0 var(--edge-colour)); }
+.site:not(.art-ready) .site-force.force-empire > .token-warband {
+  --edge: 3.2cqh; --edge-colour: var(--empire-edge); }
+.site.art-ready :is(.pawn-piece, .site-force) .art {
+  filter: drop-shadow(var(--edge) 0 0 var(--edge-colour))
+    drop-shadow(calc(var(--edge) * -1) 0 0 var(--edge-colour))
+    drop-shadow(0 var(--edge) 0 var(--edge-colour))
+    drop-shadow(0 calc(var(--edge) * -1) 0 var(--edge-colour)); }
 /* Over art the words on a chip are Bright Cream, whatever player they
    name (R65): a player's colour does not read on the see-through ground
    over bright art (black measured 2.6 : 1), and the piece's picture
@@ -2480,9 +2606,18 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .mat-board.art-ready .track-note .player-ref {
   color: var(--cream-bright); }
 .site.art-ready .site-tokens:empty { background: none; box-shadow: none; }
+/* A card's printed starting resources are frosted over (R76): the live
+   tokens stand on the plate, so the print never stands in for tokens
+   taken. The blur is a share of the plate's height, so it smears the
+   print at every zoom, and the card's colours still come through. */
+.site.art-ready .site-print-cover::before { content: ""; position: absolute;
+  inset: 0; border-radius: 14cqh; background: var(--chip-ground);
+  backdrop-filter: blur(16cqh) saturate(0.5);
+  -webkit-backdrop-filter: blur(16cqh) saturate(0.5); }
 /* The card prints its power shield: the drawn outline of each power's
    part goes, and the button stays where the print is. */
 .site.art-ready .site-power { border-color: transparent; }
+.site.art-ready .site-name-band { background: none; }
 .mat-board.art-ready .track-note > p { border-radius: 0.2em;
   background: var(--chip-ground); box-shadow: 0 0 0 0.25em var(--chip-ground);
   color: var(--cream-bright); text-shadow: var(--chip-text-edge); }
@@ -2501,15 +2636,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 /* A pawn's piece holds the pawn's picture, fitted to the piece's own box:
    the drawn disc keeps its room and hides. */
 .pawn-piece.art-ready::before { opacity: 0; }
-/* The black pieces would vanish on the dark table: a light edge (R27). */
+/* The black pieces would vanish on the dark table: a light edge (R27).
+   On a site every piece has its outline instead. */
 .token-warband > .art[href$="warband-black.png"],
 .pawn-piece > .art[src$="pawn-black.png"] {
   filter: drop-shadow(0 0 1px var(--cream)); }
-/* On a site the black pieces stand on the chips' dark ground: a brighter,
-   doubled edge, so the silhouette reads (R66). */
-.site.art-ready .site-force .art[href$="warband-black.png"],
-.site.art-ready .pawn-piece > .art[src$="pawn-black.png"] {
-  filter: drop-shadow(0 0 1px var(--cream-bright)) drop-shadow(0 0 2px var(--cream-bright)); }
 /* The Visions Drawn marker, the Usurper's mark on the wheel and the whole
    festival marker in the overlay: each hides what it draws itself when
    its picture has loaded. */
@@ -2789,7 +2920,16 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
    the 44px minimum wherever the main pointer is coarse, desktop or not. */
 @media (pointer: coarse) {
   .map-control, .dev-toggle, .dev-close, .settings-toggle, .settings-close,
+  .reference-toggle, .reference-close, .aid-button,
   .log-new, .log-overlay-close, .chronicle-details-close, .card-overlay-close, .pane-switch-option, .overlay-confirm button,
   .consent-grid-choice, .consent-request-change { min-width: 44px; min-height: 44px; }
+  /* The role's `?` keeps its 22px face, so the strip stays one line tall;
+     a 44px hit area around it takes the finger without taking space. */
+  .player-identity > .aid-button { min-width: 22px; min-height: 22px; }
+  .player-identity > .aid-button::after { content: ""; position: absolute;
+    inset: -11px; }
   .pane-header { min-height: 52px; }
+  .reference-jump ul { gap: 4px 16px; }
+  .reference-jump a { display: inline-flex; align-items: center;
+    min-height: 44px; }
 }

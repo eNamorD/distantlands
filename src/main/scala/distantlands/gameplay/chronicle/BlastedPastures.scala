@@ -25,7 +25,6 @@ import distantlands.model._
   * buried edifice has no side in the edifice deck. */
 case object BlastedPastures extends ContributingPower:
   val id: PowerId = WildPasturesCard.ruined.power.id
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   /** After Hiding Place, whose priority is 1 (ruling 6). Transforms of one
     * phase fold by priority, then by source key, and this power's key
     * sorts before Hiding Place's and Reformer's. */

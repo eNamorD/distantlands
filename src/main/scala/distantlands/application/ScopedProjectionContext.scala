@@ -1,6 +1,6 @@
 package distantlands.application
 
-import distantlands.model.{PlayerId, PlayerState, ReadyGame, SiteState}
+import distantlands.model.{PlayerId, ReadyGame}
 import distantlands.protocol.projection._
 
 private[application] final case class ScopedProjectionContext(
@@ -8,8 +8,6 @@ private[application] final case class ScopedProjectionContext(
     viewer: Option[PlayerId]
 ):
   val current = ready.game.current
-  val active: PlayerState = current.player(current.turn.activePlayer).get
-  val activeSite: Option[SiteState] = active.pawnSite.flatMap(current.map.sites.get)
 
 private[application] final case class PendingProjection(
     phase: String,

@@ -150,10 +150,6 @@ components:
   option-pressed:
     backgroundColor: "{colors.pressed}"
     textColor: "{colors.cream-bright}"
-  chip-site-card:
-    textColor: "{colors.cream}"
-    rounded: "{rounded.pill}"
-    padding: "2px 6px"
   pill-player-title:
     textColor: "{colors.token-favor}"
     rounded: "{rounded.pill}"
@@ -352,7 +348,9 @@ the log, and never stand for a suit, a player or a die. Every tag clears
 **The Shape First Rule.** Every suit, token and die has its own glyph. Color
 only keeps them from blurring; it never carries meaning alone. A token glyph
 is 1.25em of its line (`.token-glyph`); the strip's resource figures carry
-it at 1.3em and a card header at 1.5em. A cost names its favor and secrets
+it at 1.3em and a card header at 1.5em. The strip's warbands are the
+piece the player places, an Exile's in their colour and an Imperial
+player's in purple, before the count (game art ruling R75). A cost names its favor and secrets
 by glyph, each right after its count at 1.1em ("1 Supply · 1 [favor] · 1
 [favor-burnt]"); Supply has no glyph and stays a word, and a burnt part is
 its own count beside its cracked glyph, never folded into the paid one. A
@@ -439,13 +437,14 @@ viewport, so its text shrinks with it. Below a scale of 0.72, where the map
 card name (0.95em of 16px) falls under the floor, `.map-content` carries
 `map-compact` and `--map-scale`, and the glance layer is set against the
 scale instead: `font-size: clamp(rest, calc(<screen px> / var(--map-scale)),
-cap)` holds region and site names, tokens, defense and card
+cap)` holds region names, tokens and card
 names near one screen size while the board keeps shrinking under them, the
 way a map's place names hold still while the map zooms. The pieces on a
 site are not part of it: pawns and warbands keep their share of the site
-at every scale (Sites). The site footer
-(the requirement) sits inside the details and so holds the glance
-size too; a card's own study layer
+at every scale (Sites). Nor are a site's name band, which holds the
+requirement, and its defense badge: they are a share of the face at every
+scale, as the card prints them, and read less well zoomed out by the
+owner's choice (game art rulings R80 and R81); a card's own study layer
 (defense and badge) is hidden there and read on a zoom or in the overlay;
 the restriction banner stays, in the card's top-right corner, and the power
 marks are hidden. Text on the map may fall under 11px; the Eleven-Pixel Floor is
@@ -455,16 +454,14 @@ the wheel's limiter mark, a card's inspect button, a selected card's badge:
 implementation ruling R10; and a site's pieces, which shrink with their
 site by the owner's request, game art ruling R52). The board has the mat's fixed ratio; the table's edge
 under it grows as the scale falls, which only lowers Fit, so a Fit that
-lands near a threshold settles instead of flipping. The two glance sizes are named once on `.map-compact`
-(`--glance-name`, `--glance-text`, each capped at 3.6rem). A site face's
-lines stand on rows of one height, `--row`, which grows with the glance
-size, and its name keeps one line, cut with an ellipsis. Below a scale of
+lands near a threshold settles instead of flipping. The glance text size is named once on `.map-compact`
+(`--glance-text`, capped at 3.6rem). Below a scale of
 0.4 the map also carries `map-tiny`, a second step: a site face keeps its
-name, its tokens, its pieces and its defense in a short form, one defense
-die with its count beside the tokens (implementation ruling R5). A pawn's
+name, its tokens, its pieces and its defense badge, and its requirement
+leaves (implementation ruling R5). A pawn's
 name under its piece is hidden from sight there and stays the pawn's name
 and hover note (game art ruling R50); its colour says whose it is. On a
-phone's face defense steps out. There a cost badge wider than the face
+phone a cost badge wider than the face
 grows rightward over its own row. A
 decision's cost badge sits at the face's foot, over the name's tail, the
 one thing it may cover. A card holding three kinds of token or more gives
@@ -544,7 +541,15 @@ slot. The site and its slots are one option target, and the ring a decision
 draws on it, like a deck's, is laid over the pieces that fill it. An empty
 site slot is the mat's frame, dashed. Each region's discard, the relic deck,
 the world deck, the round wheel, the Visions Drawn track with its marker and
-the six favor banks stand where the mat prints them. In an Empire game the
+the six favor banks stand where the mat prints them. So do the mat's cost
+reminders (R84): under each region's name, a dark chip with the Travel
+modifier's boot and the Supply to travel from that region to each region,
+by arrows in the mat's order, and a chip with the Search modifier's spyglass
+and the Supply to search its discard; over the Visions Drawn cells, three
+spyglass chips with the world deck's search cost. They are printed content,
+hidden under the mat's image, and each has a hover note in both modes that
+says its costs in words; each world deck bracket, and the cells under it,
+names the counts it covers. In an Empire game the
 wheel also prints the end die's Stable Regime targets as the mat does: a
 die in the round die's purple with brass pips on the line after rounds 5, 6 and 7,
 showing 6, 5 and 3, its rule in its hover note. The dice dim while the
@@ -595,6 +600,10 @@ brass inset ring for a board option, a soft brass halo on hover, a
 2px selection-blue inset ring when picked, a Cream Focus outline (2px, offset
 -3px) for keyboard focus inside the table, and a 3px white outline on the
 host page.
+An offered card is the exception to "no resting shadows": its image
+covers a ring drawn inside it, so the ring is drawn over the image twice
+as wide, and a brass line and the option glow stand outside the card at
+rest, brighter under the pointer (game art ruling R73).
 
 ### Shadow Vocabulary
 - **Target halo** (`box-shadow: 0 0 0 4px rgba(241, 199, 129, 0.5)`, twice
@@ -868,26 +877,43 @@ their own log lines.
 ### Sites
 A site is the board's unit: a site card of the real ratio in the frame the
 mat prints for it, with its three card slots to its right (Layout). On the
-card: Site fill, Line border, 9px radius; loose tokens in the upper left
-and defense in the upper right, as the card prints its resources and its
-die; then a row of pawns and a row of warbands; then the print's band at
-its foot, the power shield at the lower left and the name right of it; the
-requirement stands at the face's right over the name band, at its own
-width, and takes no pointer, so it never covers the shield. The two rows are boxes the mat's layout places
-on the card (pawns from 19% of the frame's height for 30%, warbands from
-50% for 20%), and every length inside them is a share of the row, so a
-piece is the same share of its site at every zoom (game art rulings R48
-to R52). The pawn row has six places, one a seat; a pawn takes one from
-the left and is the same size alone as among six. A pawn is its piece, a
-disc of its player's colour, over its player's name, cut with an ellipsis.
-A site's warbands are the ruler's pieces side by side, each as tall as the
-row, up to five; six or more are one piece and "x6" (R63), in
-the force's colour (the Empire's glyph ringed, so it does not rest on
-colour alone: R7); the force's words are its name and hover note. Each
+card: Site fill with 18% of the site's own tint, the hue of its card's
+colouring (R83), Line border, 9px radius; loose tokens in a corner at
+the upper left, left of the warbands and never larger than it holds, so
+they shrink with the site on the zoomed-out map (R74), over a frosted
+plate where the card prints starting resources, so over art the print
+never stands in for tokens taken; the Atlas site in Chronicle Details
+holds the starting resources it brings back to the map (R76), and the
+defense
+badge in the upper right where the card prints its die: a die's outline
+in Defense blue holding the count in Bright Cream, the dice its accessible
+name (R80); inside its top edge the warbands, left of the die; then two rows
+of pawns; then the print's band at its foot, the power shield at the
+lower left and the band right of it, never under a power (R77). The band
+holds the name, left-aligned, and the requirement at its right, which
+takes no pointer (R78). Their sizes are shares of the band, so the two
+keep one line at every zoom (R81); should they not fit, the requirement
+moves up a line inside the band, and only a name wider than the band is
+cut. The pawns
+and the warbands are boxes the mat's layout places on the card,
+and every length inside them is a share of the box, so a piece is the
+same share of its site at every zoom (game art rulings R48 to R52, R69
+and R70). The pawns stand in two rows of three on seven columns: a pawn
+takes two, the lower row starts half a place right of the upper and a
+little over it, and three or fewer use the upper row alone, at the same
+size (R69). A pawn is its piece, a disc of its player's colour, over its
+player's name, cut with an ellipsis. A site's warbands stand in a row
+inside the card's top edge that ends at the die the card prints: one
+picture, two overlapping, or three overlapping and "x#", each picture
+after the first half under the one before, starting at the row's left
+so a picture keeps its place (R70), in the force's colour; purple is the Empire's alone
+(R68). The site shows only the die its card prints (R71); the
+force's words are its name and hover note. Each
 power is a button on the part of the shield the card prints it in: the
 whole shield for one, left and right of the shield's line for two, the
 Coast above the Island on an island (R55). Drawn, a part is a Line
-outline with the power's label, cut with an ellipsis; the button is no
+outline with the power's label in up to two lines, then cut; a lone
+power's part rounds to the shield's point at its foot (R82); the button is no
 larger than its part, so it takes no click from the pieces beside it, and
 may be under 24px on a zoomed-out map, where a zoom and Chronicle Details
 are the other ways to a power (R54). A site offered as a board option gets a brass
@@ -935,7 +961,8 @@ procedures, state-based changes and headlines stand outside any band, and the
 "Since you last looked" rule splits a band in two. Three reading aids sit on
 that list.
 The current turn's headline sticks to the pane's top edge on the Pane fill,
-so the lines under it scroll beneath their turn. Where the reader left off,
+so the lines under it scroll beneath their turn. Round headlines stick too,
+so the Chronicle Phase headline, which has no turn, covers the last turn's. Where the reader left off,
 "Since you last looked" is a Brass Label rule across the list, its lines in
 Brass Line. While the reader is scrolled up, a Control-face "New" chip
 rides the list's bottom edge; like the stuck headline it sits past the
@@ -1108,12 +1135,10 @@ hover note.
   black player's colour measured 2.6 : 1 (R59, R60, R65). The piece's
   picture carries the player's colour; with art off the words keep it.
   The chips are a bank's count, a pile's count, the tracker's lines,
-  loose tokens on a site, a banner's resources, and the pieces: a pawn
-  has one ground behind its piece and its name together, a layer inside
-  the pawn so an offered pawn has it too, inside its ring, while a
-  selected pawn shows its own fill instead; a warband entry has one
-  behind its pieces and its count (R61). On these grounds the black
-  pieces carry a doubled Bright Cream edge (R66).
+  loose tokens on a site, a banner's resources, a pawn's name and a
+  force's count. A site's pieces have no chip: each is outlined along
+  its own shape in Bright Cream, and the Empire's warbands in gold
+  (`--empire-edge`, R72).
 - **Site powers.** A site's power buttons are controls, not print. Each
   stands on the part of the shield the site's card prints its power in;
   over the art its label and its drawn outline hide with the print and

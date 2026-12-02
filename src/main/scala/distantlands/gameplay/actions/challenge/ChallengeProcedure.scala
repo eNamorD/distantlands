@@ -1,7 +1,8 @@
 package distantlands.gameplay.actions.challenge
 
+import distantlands.gameplay.walker.ProcedureStart
 import distantlands.catalog.ExecutableCatalog
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.actions.{BannerRules, ProcedureNotes}
 import distantlands.gameplay.powerresolver.ModifierPicks
 import distantlands.gameplay.walker.ModifierChoice
@@ -19,6 +20,8 @@ import distantlands.model._
   */
 object ChallengeProcedure:
   val bannerDecisionId: String = "challenge.banner"
+  /** The banner challenged. */
+  private val challenged = AskOne(bannerDecisionId, OptionKind.banner)
   val amountDecisionId: String = "challenge.amount"
 
   /** "Start Challenge": the modifier decision's button. */
@@ -52,11 +55,13 @@ object ChallengeProcedure:
     * refuses the walk instead (`bannerQuestion`). */
   def build(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
-    noStartArgs(args).map(_ => tree(actor))
+    ProcedureStart.noSelection(ActionRef.Challenge.key, args)
+      .map(_ => tree(actor))
 
   def rebuild(catalog: ExecutableCatalog, state: ReadyGame, actor: PlayerId,
       args: Vector[DecisionOptionRef]): Either[OathViolation, Operation] =
-    noStartArgs(args).map(_ => tree(actor))
+    ProcedureStart.noSelection(ActionRef.Challenge.key, args)
+      .map(_ => tree(actor))
 
   /** The modifier decision, then the Challenge. "Start Challenge" previews
     * the Challenge, so it shows unavailable until the picks bring a banner
@@ -90,19 +95,13 @@ object ChallengeProcedure:
       }
     }
 
-  private def noStartArgs(args: Vector[DecisionOptionRef])
-      : Either[OathViolation, Unit] = Either.cond(args.isEmpty, (),
-    OathViolation.InvalidEventOrder(
-      s"walker procedure ${ActionRef.Challenge.key} takes no start selection, " +
-        s"got ${args.map(_.kind).mkString(", ")}"))
-
   private def challenge(actor: PlayerId): Operation = Sequence(Vector[Operation](
     Sequence(Vector[Operation](SpendSupply(actor, 1)),
       Some(PowerWindow.ChallengeCost)),
     Branch((ready, pending) => Vector(bannerQuestion(ready, actor,
       picks(pending)))),
-    Branch((ready, pending) => bannerOf(pending).toVector.map(banner =>
-      amountDecision(ready, actor, banner,
+    Branch((ready, pending) => challenged.chosen(pending.answered).toVector
+      .map(banner => amountDecision(ready, actor, banner,
         ChallengeReach.bonus(picks(pending), banner)))),
     Branch((ready, pending) => effects(ready, actor, pending))),
     Some(PowerWindow.ChallengeActionEligibility))
@@ -123,12 +122,10 @@ object ChallengeProcedure:
     legalBanners(ready, actor, picks) match
       case Vector() => BuildOps((_, _) =>
         Left(OathViolation.NoPlayableOption(ActionRef.Challenge.key)))
-      case banners => Decide(bannerDecisionId, actor,
-        DecisionQuery.ChooseOne(banners.map(banner =>
-          DecisionOption.Banner(DecisionOptionRef.Banner(banner))),
+      case banners => challenged.ask(actor, banners)(DecisionQuery.ChooseOne(_,
           heading = Some("Choose a banner to Challenge"),
-          confirmVerb = Some("Challenge")),
-        window = Some(PowerWindow.ChallengeBannerSelection))
+          confirmVerb = Some("Challenge")))
+        .copy(window = Some(PowerWindow.ChallengeBannerSelection))
 
   /** The cards the walk's modifier decision picked. */
   private def picks(pending: PendingTree): Vector[CardId] =
@@ -162,7 +159,7 @@ object ChallengeProcedure:
   private def effects(ready: ReadyGame, actor: PlayerId,
       pending: PendingTree): Vector[Operation] =
     (for
-      banner <- bannerOf(pending)
+      banner <- challenged.chosen(pending.answered)
       amount <- amountOf(pending)
     yield
       val bonus = ChallengeReach.bonus(picks(pending), banner)
@@ -240,11 +237,6 @@ object ChallengeProcedure:
       BannerRules.holder(live.game.current, banner)
         .fold[Location](Location.SharedBank)(Location.PlayArea(_)),
       Location.PlayArea(actor), required = true))), required = true)
-
-  private def bannerOf(pending: PendingTree): Option[Banner] =
-    pending.answered.collectFirst:
-      case Answered(`bannerDecisionId`, DecisionAnswer.ChooseOneAnswer(
-          DecisionOptionRef.Banner(banner)), _) => banner
 
   private def amountOf(pending: PendingTree): Option[Int] =
     pending.answered.collectFirst:

@@ -1,7 +1,8 @@
 package distantlands.gameplay.chronicle
 
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.{ProcedureNotes, VisionRules}
-import distantlands.gameplay.powers.{OathkeeperGoalChoice, PowerAnswers}
+import distantlands.gameplay.powers.OathkeeperGoalChoice
 import distantlands.model._
 
 /** Swear an Oath, the Throne's last step (CR p. 37). After a win by a
@@ -13,6 +14,7 @@ object SwearOath:
   val goalDecisionId: String = "chronicle.swear-oath.goal"
   /** Which Vision won, when the winner met several at once. */
   val visionDecisionId: String = "chronicle.swear-oath.vision"
+  private val vision = AskOne(visionDecisionId, OptionKind.vision)
 
   private val noteId = ProcedureNotes.id(TriggeredProcedureRef.ChronicleThrone)
   private val notes = NoteSet(noteId)
@@ -25,12 +27,14 @@ object SwearOath:
       case Some(GameResult(winner, VictoryKind.Visionary, visions)) =>
         visionGoal(state, winner, visions)
       case _ => ChronicleTasks.forHolder(state, ChronicleTask.Throne)(holder =>
+        val goal = OathkeeperGoalChoice.choice(goalDecisionId, state,
+          Map.empty)
         Vector(
-          Decide(goalDecisionId, holder, DecisionQuery.ChooseOne(
-            OathkeeperGoalChoice.options(state, Map.empty),
+          goal.ask(holder, OathkeeperGoal.all)(DecisionQuery.ChooseOne(_,
             heading = Some("Swear an Oath"))),
-          BuildOps((live, pending) => OathkeeperGoalChoice.set(live, pending,
-            goalDecisionId, Set.empty), required = true)))),
+          BuildOps((live, pending) => goal.required(pending.answered)
+            .flatMap(OathkeeperGoalChoice.setTo(live, _, Set.empty)),
+            required = true)))),
     Note(noteId, states => for
       (before, after) <- states.previous
       if before.game.campaign.oathkeeperGoal !=
@@ -48,20 +52,10 @@ object SwearOath:
         .InvalidEventOrder(s"${winner.value} won by no Vision with a goal")))
       case Vector(only) => swear(state, only)
       case several => Vector(
-        Decide(visionDecisionId, winner, DecisionQuery.ChooseOne(
-          several.map(vision => DecisionOption.Vision(
-            DecisionOptionRef.Vision(vision))),
+        vision.ask(winner, several)(DecisionQuery.ChooseOne(_,
           heading = Some("Swear an Oath: which Vision won?"))),
-        BuildOps((live, pending) => chosenVision(pending)
-          .filter(several.contains)
-          .toRight(PowerAnswers.missing(visionDecisionId))
-          .map(vision => swearing(live, vision)), required = true))
-
-  /** The answered Vision, when the answer names one. */
-  private def chosenVision(pending: PendingTree): Option[VisionId] =
-    PowerAnswers.one(pending, visionDecisionId).collect {
-      case DecisionOptionRef.Vision(vision) => vision
-    }
+        BuildOps((live, pending) => vision.required(pending.answered)
+          .map(swearing(live, _)), required = true))
 
   private def swear(state: ReadyGame, vision: VisionId): Vector[Operation] =
     swearing(state, vision) match

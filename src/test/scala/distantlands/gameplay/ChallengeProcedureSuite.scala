@@ -313,7 +313,6 @@ class ChallengeProcedureSuite extends munit.FunSuite:
     * windows would do.
     */
   private final case class WidenChallenge(id: PowerId) extends ContributingPower:
-    def source: RuleSourceRef = RuleSourceRef.Banner("test")
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
       PowerWindow.ChallengeBannerSelection -> Vector(Transform((_, operations) =>
         operations.map {
@@ -376,7 +375,6 @@ class ChallengeProcedureSuite extends munit.FunSuite:
         case _ => None
     val restricting = new ContributingPower:
       def id: PowerId = PowerId("test.no-banner")
-      def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
       def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
       override def operationRestrictions(catalog: ExecutableCatalog)
       : Vector[OperationRestriction] =

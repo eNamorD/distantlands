@@ -1,7 +1,7 @@
 package distantlands.gameplay.chronicle
 
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.gameplay.actions.ProcedureNotes
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 /** Protect and Dispossess, the World's third step (CR p. 38). The World
@@ -61,8 +61,13 @@ object ProtectAndDispossess:
   def faceupStacks(state: ReadyGame): Vector[Vector[DenizenId]] =
     faceup(state).grouped(stackSize).toVector
 
-  private def stackRef(number: Int): DecisionOptionRef.Button =
-    DecisionOptionRef.Button(s"protect-stack-$number")
+  /** A stack by its index, counting from 0; its button names it from 1. */
+  private val protection = AskOne(protectDecisionId, OptionKind[Int](
+    at => DecisionOption.Button(
+      DecisionOptionRef.Button(s"protect-stack-${at + 1}"),
+      s"Protect Stack ${at + 1}"),
+    { case DecisionOptionRef.Button(s"protect-stack-$number")
+        if number.toIntOption.exists(_ >= 1) => number.toInt - 1 }))
 
   private def protect(state: ReadyGame, holder: PlayerId): Vector[Operation] =
     val stacks = faceupStacks(state)
@@ -70,23 +75,14 @@ object ProtectAndDispossess:
     else stacks.zipWithIndex.map((stack, at) =>
       Note(noteId, _ => Some(stackShown.sourceless(NoteArg.Number(at + 1),
         NoteArg.Cards(stack))))) ++ Vector(
-      Decide(protectDecisionId, holder, DecisionQuery.ChooseOne(
-        stacks.indices.map(at => DecisionOption.Button(stackRef(at + 1),
-          s"Protect Stack ${at + 1}")).toVector,
-        heading = Some("Protect a stack"))),
-      BuildOps((live, pending) => chosen(live, pending).map(stack =>
-        split(live, holder, stack)), required = true),
+      protection.ask(holder, stacks.indices.toVector)(DecisionQuery.ChooseOne(
+        _, heading = Some("Protect a stack"))),
+      BuildOps((live, pending) => protection.required(pending.answered)
+        .map(split(live, holder, _)), required = true),
       Note(noteId, states => states.now.game.current.temporaryHands
         .get(holder).filter(_.nonEmpty).map(cards =>
           protectedStack.sourceless(NoteArg.Player(holder),
             NoteArg.Cards(cards)))))
-
-  /** The index of the answered stack, counting from 0. */
-  private def chosen(state: ReadyGame, pending: PendingTree)
-      : Either[OathViolation, Int] =
-    PowerAnswers.one(pending, protectDecisionId).flatMap(answer =>
-      faceupStacks(state).indices.find(at => stackRef(at + 1) == answer))
-      .toRight(PowerAnswers.missing(protectDecisionId))
 
   /** The protected stack to the holder's hand. The rest stay in the
     * gathering pile, the facedown stack still last. */

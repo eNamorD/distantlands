@@ -1,9 +1,8 @@
 package distantlands.gameplay.powers.whenplayed
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{NoteSupport, TurnOrder}
 import distantlands.gameplay.actions.BannerRules
-import distantlands.gameplay.phases.rest.FinishRestProcedure
 import distantlands.gameplay.powerresolver.PowerCtx
 import distantlands.gameplay.powers.RuledCards
 import distantlands.model._
@@ -44,7 +43,6 @@ case object Dissent extends WhenPlayedPower:
 
   val cardId: DenizenId = DissentCard.id
 
-  private def cardSource: PowerSourceRef = PowerSourceRef.Card(cardId)
 
   def effect(ctx: PowerCtx): Vector[Operation] =
     Vector(Branch((live, _) => placeAll(ctx.catalog, live)))
@@ -54,7 +52,7 @@ case object Dissent extends WhenPlayedPower:
   private def placings(catalog: ExecutableCatalog,
       ready: ReadyGame): Vector[(PlayerId, Int)] =
     val holder = BannerRules.holder(ready.game.current, Banner.PeoplesFavor)
-    FinishRestProcedure.turnOrder(ready).filterNot(holder.contains)
+    TurnOrder.order(ready).filterNot(holder.contains)
       .flatMap { player =>
         val suits = Suit.all.count(suit => RuledCards.of(catalog, ready,
           SiteRuler.Player(player), suit).nonEmpty)

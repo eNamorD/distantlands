@@ -14,7 +14,7 @@ import distantlands.gameplay.powers.wake.{MarbleFountainsCard, TrackerAction,
 import distantlands.model._
 import distantlands.model.OathState.Ready
 import distantlands.testkit.{ActPowerHarness, MenuPlay, Outcomes,
-  PhasePowerHarness, PowerRules, Table}
+  RecordedOps, PowerRules, Table}
 import distantlands.testkit.Outcomes.assertWireRoundTrips
 import distantlands.testkit.Table.{p1, p2, p3}
 import distantlands.testkit.Unwrap.accepted
@@ -92,7 +92,7 @@ class FestivalRestSuite extends munit.FunSuite:
       site: SiteId)(using munit.Location): Unit =
     assertEquals(Outcomes.ready(end).game.current.banners.darkestSecret
       .festival, Some(site))
-    assertEquals(PhasePowerHarness.ops(events).count {
+    assertEquals(RecordedOps.all(events).count {
       case _: SetFestivalMarker => true
       case _ => false
     }, 1)

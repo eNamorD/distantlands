@@ -1,10 +1,10 @@
 package distantlands.frontend
 
 import Dom.{all, one}
-import distantlands.model.PlayerColor
 import distantlands.protocol.art.ArtCatalog
 import TestSites.*
 import org.scalajs.dom
+import CardInspection.Request
 
 /** Card faces and backs with game art (game art design, "The surfaces"):
   * with art on a box holds an `img.art` with the catalog's `src`, with art
@@ -18,8 +18,7 @@ class CardArtSuite extends munit.FunSuite:
     orientation = Some("face-down"), defense = Some(3))
   private val vision = CardDetails("vision:vision-of-faith", "vision",
     "Vision of Faith", orientation = Some("face-up"))
-  private def hidden(kind: String): CardDetails = CardDetails("hidden", kind,
-    s"Facedown $kind", orientation = Some("face-down"), hidden = true)
+  private def hidden(kind: String): CardDetails = TestCards.facedown(kind)
 
   /** The `src` of each image directly in `box`. */
   private def images(box: dom.Element): Vector[String] =
@@ -126,13 +125,13 @@ class CardArtSuite extends munit.FunSuite:
       val origin = dom.document.createElement("button")
         .asInstanceOf[dom.html.Element]
       browser.mount.appendChild(origin)
-      CardInspection.open(knownRelic, origin)
+      CardInspection.open(Request.Card(knownRelic, origin))
       assertEquals(images(one(browser.mount, ".card-overlay-body > .card-face")),
         Vector("/art/cards/Sticky%20Fire%20(NF).png"))
       // The rules beside the image are not printed and stay.
       assertEquals(all(browser.mount,
         ".card-overlay-details .printed").size, 0)
-      CardInspection.open(hidden("relic"), origin)
+      CardInspection.open(Request.Card(hidden("relic"), origin))
       assertEquals(images(one(browser.mount, ".card-overlay-body > .card-face")),
         Vector("/art/backs/relic-back.jpg"))
     finally
@@ -142,7 +141,7 @@ class CardArtSuite extends munit.FunSuite:
   /** A board with a face-up denizen, a known and an unknown site relic,
     * and a player to see it. */
   private def boardWithCards(): dom.Element =
-    val red = GamePlayer("red", "Red", "Exile", PlayerColor.Red)
+    val red = TestProjections.redExile
     val woods = quietSite("woods", "Woods").withDenizens(
       GameSiteCard("9", "Alchemist", Some(alchemist)))
       .withRelicCapacity(2).withRelics(2, knownRelic)

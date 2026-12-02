@@ -1,7 +1,7 @@
 package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{Denizen, ExecutableCatalog, PrintedPower}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, OptionKind}
 import distantlands.model._
 
 object LevelersCard extends Denizen(DenizenId("135"), "Levelers", Suit.Hearth):
@@ -29,6 +29,9 @@ case object Levelers extends PaidAction(LevelersCard.power):
   val sourceDecisionId: String = "power.levelers.source"
   val destinationDecisionId: String = "power.levelers.destination"
   val Moved: Int = 2
+  /** A favor bank, chosen by its suit. */
+  private def bank(decisionId: String) =
+    AskOne(decisionId, OptionKind.favorBank)
   private val notes = NoteSet(id)
   val moved: NoteKey = notes.borrow(BankMoves.moved)
   /** "Every favor bank was empty." */
@@ -64,9 +67,8 @@ case object Levelers extends PaidAction(LevelersCard.power):
     others.filter(stock(ready, _) == least)
 
   private def choice(decisionId: String, player: PlayerId, banks: Vector[Suit],
-      heading: String): Vector[Operation] = Vector(Decide(decisionId, player,
-    DecisionQuery.ChooseOne(banks.map(suit =>
-      DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))),
+      heading: String): Vector[Operation] = Vector(
+    bank(decisionId).ask(player, banks)(DecisionQuery.ChooseOne(_,
       heading = Some(heading))))
 
   private def askSource(ready: ReadyGame, player: PlayerId,
@@ -78,8 +80,7 @@ case object Levelers extends PaidAction(LevelersCard.power):
       "Levelers: move 2 favor from a bank holding the most")
 
   private def answered(pending: PendingTree, decisionId: String): Option[Suit] =
-    PowerAnswers.one(pending, decisionId).collect {
-      case DecisionOptionRef.FavorBank(suit) => suit }
+    bank(decisionId).chosen(pending.answered)
 
   /** The source: the only candidate, or the answer. */
   private def chosenSource(ready: ReadyGame, pending: PendingTree)

@@ -1,11 +1,11 @@
 package distantlands.gameplay.powers.whenplayed
 
-import distantlands.gameplay.{RevealedVisions, TurnOrder}
+import distantlands.gameplay.{AskOne, OptionKind, RevealedVisions,
+  TurnOrder}
 import distantlands.gameplay.actions.PlacementLimit
 import distantlands.gameplay.actions.cardplay.CardPlayProcedure
 import distantlands.gameplay.powerresolver.{Contribution, ExecutedBatch,
   ExecutedTrigger, Transform}
-import distantlands.gameplay.powers.PowerAnswers
 import distantlands.model._
 
 /** False Prophet's claim, when its Vision is discarded (card 85; catalog
@@ -65,7 +65,6 @@ case object FalseProphetClaim extends ExecutedTrigger:
     NotePart.Text(".")))
   override def noteKeys: Vector[NoteKey] = notes.declared
 
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
 
   /** This power's own play goes faceup or to the discard. */
   def contributions: Map[PowerWindow, Vector[Contribution]] = Map(
@@ -121,17 +120,16 @@ case object FalseProphetClaim extends ExecutedTrigger:
     val current = batch.now.game.current.turn.activePlayer
     val chooserId = claimantDecisionId(vision)
     // In turn order from the current player, who chooses (rule 15.3).
-    val ordered = rotated(TurnOrder.order(batch.now), current)
+    val ordered = TurnOrder.from(batch.now, current)
       .filter(claimants.contains)
-    val choose = Option.when(ordered.size > 1)(Decide(chooserId, current,
-      DecisionQuery.ChooseOne(ordered.map(player =>
-        DecisionOption.Player(DecisionOptionRef.Player(player))),
+    val claimant = AskOne(chooserId, OptionKind.player)
+    val choose = Option.when(ordered.size > 1)(claimant.ask(current, ordered)(
+      DecisionQuery.ChooseOne(_,
         heading = Some("False Prophet: choose who plays the Vision"))))
       .toVector
     def player(pending: PendingTree): Option[PlayerId] =
       if ordered.size == 1 then ordered.headOption
-      else PowerAnswers.one(pending, chooserId).collect {
-        case DecisionOptionRef.Player(chosen) => chosen }
+      else claimant.chosen(pending.answered)
     val play = Branch((now, pending) => player(pending).toVector.map(
       claimant => CardPlayProcedure.unchecked(batch.catalog, now, claimant,
         vision, CardPlayProcedure.Origin.DiscardPile(pile),
@@ -151,11 +149,6 @@ case object FalseProphetClaim extends ExecutedTrigger:
               PositionedLocation(Location.OnCard(vision)))).toVector
           })),
         Note(id, killedNote(claimant, vision), covers = true)))
-
-  private def rotated(players: Vector[PlayerId], first: PlayerId)
-      : Vector[PlayerId] =
-    val index = math.max(0, players.indexOf(first))
-    players.drop(index) ++ players.take(index)
 
   private def killedNote(claimant: PlayerId, vision: VisionId)(
       states: NoteStates): Option[LogNote] =

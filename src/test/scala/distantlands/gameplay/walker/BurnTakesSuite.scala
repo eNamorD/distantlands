@@ -12,7 +12,6 @@ class BurnTakesSuite extends munit.FunSuite:
     * names the burner and the count. */
   private object TakesOthersBurnsForP1 extends TakesBurns:
     val id: PowerId = PowerId("test.takes-others-burns")
-    def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
     def contributions: Map[PowerWindow, Vector[Contribution]] = Map.empty
     def takesBurn(ready: ReadyGame, burnt: Burnt): Option[BurnTake] =
       Option.when(burnt.by != p1)(BurnTake(p1, (burner, amount, _) =>

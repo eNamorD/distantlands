@@ -2,8 +2,9 @@ package distantlands.gameplay.powers.rest
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog, Locked,
   PrintedPower}
-import distantlands.gameplay.NoteSupport
+import distantlands.gameplay.{AskOne, NoteSupport, OptionKind}
 import distantlands.gameplay.powerresolver._
+import distantlands.gameplay.powers.cardplay.FavorBankChoice
 import distantlands.model._
 
 object SilverTongueCard extends Denizen(DenizenId("92"), "Silver Tongue", Suit.Discord) with Locked with AdviserOnly:
@@ -30,10 +31,11 @@ case object SilverTongue extends PhasePower with ContributingPower:
 
   val cardId: DenizenId = SilverTongueCard.id
 
-  private val limit = HolderAdviserLimit(cardId, HolderLimit)
+  /** The adviser limit Silver Tongue sets on its faceup holder. */
+  val adviserLimit: HolderAdviserLimit =
+    HolderAdviserLimit(cardId, HolderLimit)
 
   def timing: PowerTiming = PowerTiming.Rest
-  def source: RuleSourceRef = RuleSourceRef.GameRule(id.value)
   private val notes = NoteSet(id)
   notes.include(NoteSupport.notes)
   override def noteKeys: Vector[NoteKey] = notes.declared
@@ -45,30 +47,21 @@ case object SilverTongue extends PhasePower with ContributingPower:
   def build(catalog: ExecutableCatalog, ready: ReadyGame, player: PlayerId,
       source: DecisionOptionRef)
       : Either[OathViolation, Operation] =
-    val choice = choiceDecisionId(ready, player)
+    val bank = AskOne(choiceDecisionId(ready, player), OptionKind.favorBank)
     Right(Sequence(Vector(Branch((state, _) =>
       stocked(catalog, state, player) match {
       case Vector(only) => Vector(take(player, _ => Right(only)))
       case several => Vector(
-        Decide(choice, player, DecisionQuery.ChooseOne(several.map(suit =>
-          DecisionOption.FavorBank(DecisionOptionRef.FavorBank(suit))),
+        bank.ask(player, several)(DecisionQuery.ChooseOne(_,
           heading = Some("Silver Tongue: take a favor from a bank"))),
-        take(player, pending => pending.answered.collectFirst {
-          case Answered(`choice`, DecisionAnswer.ChooseOneAnswer(
-            DecisionOptionRef.FavorBank(suit)), _) => suit
-        }.toRight(OathViolation.InvalidEventOrder(
-          s"no Silver Tongue bank is recorded for $choice"))))
+        take(player, pending => bank.chosen(pending.answered)
+          .toRight(OathViolation.InvalidEventOrder(
+            s"no Silver Tongue bank is recorded for ${bank.id}"))))
     }),
       Note(id, NoteSupport.tookNote(source, player), covers = true))))
 
   def contributions: Map[PowerWindow, Vector[Contribution]] =
-    Map(PowerWindow.SearchPlayAdviser -> Vector(limit.contribution))
-
-  /** The adviser limit Silver Tongue sets on `player`: its holder, and only
-    * while it is faceup.
-    */
-  def limitFor(ready: ReadyGame, player: PlayerId): Option[Int] =
-    limit.limitFor(ready, player)
+    Map(PowerWindow.SearchPlayAdviser -> Vector(adviserLimit.contribution))
 
   /** Suits of faceup denizens and edifices at the player's pawn site whose
     * bank holds favor, in suit order.
@@ -82,7 +75,7 @@ case object SilverTongue extends PhasePower with ContributingPower:
         case EdificeState(card, _, _) => card: CardId
       })
     val suits = cards.flatMap(catalog.suitOf(_)).toSet
-    Suit.all.filter(suit => suits(suit) && ready.banks.favor.getOrElse(suit, 0) > 0)
+    FavorBankChoice.stocked(ready).filter(suits)
 
   private def take(player: PlayerId,
       suit: PendingTree => Either[OathViolation, Suit]): Operation =

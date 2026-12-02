@@ -33,7 +33,7 @@ class SelectedModifierSuite extends munit.FunSuite:
 
   private def ctx(ready: ReadyGame, power: SelectedModifier,
       window: PowerWindow): PowerCtx = PowerCtx(catalog, ready, actor,
-    power.source, window, Vector.empty, Sequence(Vector.empty, Some(window)))
+    window, Vector.empty, Sequence(Vector.empty, Some(window)))
 
   private def selectable(ready: ReadyGame, power: SelectedModifier,
       window: PowerWindow = PowerWindow.TravelModifierSelection): Boolean =

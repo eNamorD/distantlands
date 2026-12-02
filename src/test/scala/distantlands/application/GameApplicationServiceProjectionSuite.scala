@@ -3,7 +3,7 @@ package distantlands.application
 import distantlands.catalog.Site
 import distantlands.gameplay.cards.{AncientCitySite, BrokenPeaksSite,
   BuriedGiantSite, DeepWoodsSite, DesolateShoreSite, DunesSite, FairIsleSite,
-  GoldenValleySite}
+  GoldenValleySite, MinesSite, ShroudedWoodsSite, SolitaryPillarSite}
 import distantlands.gameplay.powers.action.{FaeMerchantCard, SecondChanceCard}
 import distantlands.gameplay.powers.campaign.{CursedCauldronCard,
   NatureWorshipCard, StickyFireCard, WrestlersCard}
@@ -11,8 +11,7 @@ import distantlands.gameplay.powers.economy.BirdsongCard
 import distantlands.gameplay.powers.search.ErrandBoyCard
 import distantlands.gameplay.powers.whenplayed.{ThreateningRoarCard,
   WizardsConclaveCard}
-import distantlands.protocol.projection.{ActivePlayerResourcesProjection,
-  CurrentSiteResourcesProjection, SiteForcesProjection}
+import distantlands.protocol.projection.SiteForcesProjection
 import distantlands.model._
 import distantlands.model.DecisionAnswer.{ChooseManyAnswer, ChooseOneAnswer,
   PartitionAnswer}
@@ -58,12 +57,9 @@ class GameApplicationServiceProjectionSuite extends munit.FunSuite:
     assertEquals(own.phase, "wake-menu-walker-decision")
     assert(own.walkerDecision.nonEmpty)
     assertEquals(public.walkerDecision, None)
-    assertEquals(own.activePlayerResources,
-      Some(ActivePlayerResourcesProjection(favor = 1, faceUpSecrets = 1,
-        faceDownSecrets = 0, committedSecrets = 0, totalSecrets = 1,
-        supply = 7)))
-    assertEquals(own.currentSiteResources, Some(CurrentSiteResourcesProjection(
-      BrokenPeaksSite.id.value, favor = 0, secrets = 2)))
+    // The Recover panel reads the acting player's Supply off their board.
+    assertEquals(own.playerBoards.find(_.playerId == active.value)
+      .map(_.supply), Some(7))
 
     val ended = accepted(service.handle(
       "game-projection-wake",
@@ -172,8 +168,7 @@ class GameApplicationServiceProjectionSuite extends munit.FunSuite:
       wireSites.find(_("siteId").str == ancientCity.value),
       "Ancient City on the wire")("forces")
     assertEquals(wirePlayerForces.obj.keySet,
-      Set("forceKind", "count", "rulerKind", "rulerPlayerId", "label",
-        "colorToken"))
+      Set("forceKind", "count", "rulerPlayerId", "label", "colorToken"))
     assertEquals(wirePlayerForces("rulerPlayerId").str, p1.value)
     assertEquals(present(wireSites.find(_("siteId").str == brokenPeaks.value),
       "Broken Peaks on the wire")("forces"), ujson.Null)
@@ -210,6 +205,14 @@ class GameApplicationServiceProjectionSuite extends munit.FunSuite:
       site.siteId -> _)).toMap,
       bySite(BrokenPeaksSite -> 4, BuriedGiantSite -> 6, DesolateShoreSite -> 5,
         DunesSite -> 4, FairIsleSite -> 3))
+
+  test("only a site whose card prints starting resources says it prints them"):
+    val sites = ownDetails.world.flatMap(_.sites)
+    val printing = Set(BrokenPeaksSite, FairIsleSite, MinesSite,
+      ShroudedWoodsSite, SolitaryPillarSite).map(_.id.value)
+    assert(sites.exists(_.siteId == BrokenPeaksSite.id.value))
+    assertEquals(sites.filter(_.printsStartingResources).map(_.siteId).toSet,
+      printing.intersect(sites.map(_.siteId).toSet))
 
   /** The hand is a preview, not a question: it is drawn while the walker is
     * asking about something else (the starting site), and goes quiet the

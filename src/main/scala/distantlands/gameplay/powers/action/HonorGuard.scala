@@ -2,8 +2,7 @@ package distantlands.gameplay.powers.action
 
 import distantlands.catalog.{AdviserOnly, Denizen, ExecutableCatalog,
   PrintedPower}
-import distantlands.gameplay.{EffectiveSuit, NoteSupport}
-import distantlands.gameplay.powers.PowerAnswers
+import distantlands.gameplay.{AskOne, EffectiveSuit, OptionKind}
 import distantlands.model._
 
 object HonorGuardCard extends Denizen(DenizenId("251"), "Honor Guard", Suit.Order) with AdviserOnly:
@@ -50,6 +49,9 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
 
   private final case class Candidate(owner: PlayerId, card: DenizenState)
 
+  /** The faceup adviser to bury. */
+  private val burial = AskOne(decisionId, OptionKind.denizen)
+
   private def ordered(catalog: ExecutableCatalog,
       ready: ReadyGame, owner: PlayerState): Boolean =
     owner.advisers.exists {
@@ -73,28 +75,26 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
       ready: ReadyGame, actor: PlayerId): Vector[Operation] =
     candidates(catalog, ready, actor) match
       case Vector() => Vector.empty
-      case found => Vector(Decide(decisionId, actor, DecisionQuery.ChooseOne(
-        found.map(c => DecisionOption.Denizen(
-          DecisionOptionRef.Denizen(c.card.id))),
-        heading = Some("Honor Guard: bury a faceup adviser of a player at " +
-          "your site with no Order adviser"))))
+      case found => Vector(burial.ask(actor, found.map(_.card.id))(
+        DecisionQuery.ChooseOne(_,
+          heading = Some("Honor Guard: bury a faceup adviser of a player " +
+            "at your site with no Order adviser"))))
 
   /** No answer means no adviser could be buried. */
   private def bury(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId, pending: PendingTree)
       : Either[OathViolation, Vector[CoreOperation]] =
-    PowerAnswers.one(pending, decisionId) match
+    burial.chosen(pending.answered) match
       case None => Right(Vector.empty)
-      case Some(ref) => burial(catalog, ready, actor, ref)
+      case Some(card) => buryOf(catalog, ready, actor, card)
 
-  private def burial(catalog: ExecutableCatalog,
+  private def buryOf(catalog: ExecutableCatalog,
       ready: ReadyGame, actor: PlayerId,
-      ref: DecisionOptionRef): Either[OathViolation, Vector[CoreOperation]] =
+      card: DenizenId): Either[OathViolation, Vector[CoreOperation]] =
     for
-      chosen <- candidates(catalog, ready, actor)
-        .find(c => DecisionOptionRef.Denizen(c.card.id) == ref)
+      chosen <- candidates(catalog, ready, actor).find(_.card.id == card)
         .toRight(OathViolation.InvalidEventOrder(
-          s"${ref.wireId} is not an adviser Honor Guard can bury"))
+          s"${card.value} is not an adviser Honor Guard can bury"))
       suit = EffectiveSuit.of(catalog, ready, chosen.card.id)
       _ <- Either.cond(chosen.card.tokens.favor == 0 || suit.isDefined, (),
         OathViolation.InvalidEventOrder(
@@ -108,15 +108,14 @@ case object HonorGuard extends PaidAction(HonorGuardCard.power):
       states: NoteStates, actor: PlayerId,
       source: DecisionOptionRef): Option[LogNote] =
     PowerSourceRef.of(source).flatMap(card =>
-      NoteSupport.answer(states, decisionId) match
+      burial.chosen(states.answered) match
         case None => Some(spared(card))
-        case Some(ref) => buriedLine(catalog, states, actor, card, ref))
+        case Some(chosen) => buriedLine(catalog, states, actor, card, chosen))
 
   private def buriedLine(catalog: ExecutableCatalog,
       states: NoteStates, actor: PlayerId,
-      card: PowerSourceRef, ref: DecisionOptionRef): Option[LogNote] = for
+      card: PowerSourceRef, chosen: DenizenId): Option[LogNote] = for
     step <- states.previous
-    chosen <- candidates(catalog, step._1, actor)
-      .find(c => DecisionOptionRef.Denizen(c.card.id) == ref)
-  yield buried(card, NoteArg.Player(actor), NoteArg.Card(chosen.card.id),
-    NoteArg.Player(chosen.owner))
+    found <- candidates(catalog, step._1, actor).find(_.card.id == chosen)
+  yield buried(card, NoteArg.Player(actor), NoteArg.Card(found.card.id),
+    NoteArg.Player(found.owner))
